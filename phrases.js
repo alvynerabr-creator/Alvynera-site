@@ -1,0 +1,1210 @@
+Object.assign(translations,{
+ "Central": [
+  "Hub",
+  "Central"
+ ],
+ "Minha conta": [
+  "My account",
+  "Mi cuenta"
+ ],
+ "Memórias": [
+  "Memories",
+  "Memorias"
+ ],
+ "Favoritos": [
+  "Favorites",
+  "Favoritos"
+ ],
+ "Laboratório": [
+  "Lab",
+  "Laboratorio"
+ ],
+ "Aparência": [
+  "Appearance",
+  "Apariencia"
+ ],
+ "Meus dados": [
+  "My data",
+  "Mis datos"
+ ],
+ "Novidades": [
+  "What's new",
+  "Novedades"
+ ],
+ "Status": [
+  "Status",
+  "Estado"
+ ],
+ "Memória opcional": [
+  "Optional memory",
+  "Memoria opcional"
+ ],
+ "Guarde preferências e instruções para reutilizar em conversas salvas. Você decide o que entra.": [
+  "Save preferences and instructions to reuse in saved chats. You choose what to include.",
+  "Guarda preferencias e instrucciones para reutilizarlas en chats guardados. Tú decides qué incluir."
+ ],
+ "Minhas memórias": [
+  "My memories",
+  "Mis memorias"
+ ],
+ "Nova memória": [
+  "New memory",
+  "Nueva memoria"
+ ],
+ "Você ainda não salvou uma memória.": [
+  "You haven't saved any memories yet.",
+  "Aún no has guardado ninguna memoria."
+ ],
+ "Cápsulas de contexto": [
+  "Context capsules",
+  "Cápsulas de contexto"
+ ],
+ "Reúna instruções para levar de uma conversa a outra. Confira o texto antes de aplicar.": [
+  "Take instructions from one chat to another. Review the text before applying it.",
+  "Lleva instrucciones de un chat a otro. Revisa el texto antes de aplicarlo."
+ ],
+ "Criar cápsula": [
+  "Create capsule",
+  "Crear cápsula"
+ ],
+ "Privacidade": [
+  "Privacy",
+  "Privacidad"
+ ],
+ "As memórias ficam neste navegador. Desativar a memória preserva a lista. Excluir remove o item dos próximos pedidos. Cópias já exportadas ficam fora do controle do site.": [
+  "Memories stay in this browser. Turning them off keeps your list. Deleting a memory removes it from future requests. Previously exported copies stay outside the site.",
+  "Las memorias se guardan en este navegador. Al desactivarlas se conserva la lista. Si borras un elemento, se excluye de futuras solicitudes. Las copias exportadas quedan fuera del sitio."
+ ],
+ "Mensagens favoritas": [
+  "Favorite messages",
+  "Mensajes favoritos"
+ ],
+ "Toque na estrela de uma mensagem para encontrá-la aqui.": [
+  "Tap the star on a message to find it here.",
+  "Pulsa la estrella de un mensaje para encontrarlo aquí."
+ ],
+ "Comparar modelos": [
+  "Compare models",
+  "Comparar modelos"
+ ],
+ "Compare o custo previsto do mesmo pedido nos três modelos. A IA está offline.": [
+  "Compare the estimated cost of a prompt across the three models. AI is offline.",
+  "Compara el costo estimado de un mensaje en los tres modelos. La IA está desconectada."
+ ],
+ "Inclui o contexto, os anexos e o histórico da conversa atual.": [
+  "Includes context, attachments and chat history.",
+  "Incluye el contexto, los archivos adjuntos y el historial del chat."
+ ],
+ "Modo econômico": [
+  "Economy mode",
+  "Modo económico"
+ ],
+ "Reduzir consumo": [
+  "Reduce usage",
+  "Reducir consumo"
+ ],
+ "Usa Pulse com Faísca e as duas últimas mensagens. Preserva os anexos e o contexto.": [
+  "Uses Pulse with Spark and the last two messages. Keeps attachments and context.",
+  "Usa Pulse con Chispa y los dos últimos mensajes. Conserva los archivos y el contexto."
+ ],
+ "Ativar": [
+  "Enable",
+  "Activar"
+ ],
+ "Estimativa em pontos": [
+  "Estimated points",
+  "Estimación en puntos"
+ ],
+ "Escolha um modelo para levar a mensagem ao chat. Nada será enviado automaticamente.": [
+  "Choose a model to take the message to the chat. Nothing will be sent automatically.",
+  "Elige un modelo para llevar el mensaje al chat. No se enviará nada automáticamente."
+ ],
+ "Como posso ajudar hoje?": [
+  "How can I help today?",
+  "¿Cómo puedo ayudarte hoy?"
+ ],
+ "Tema": [
+  "Theme",
+  "Tema"
+ ],
+ "Orquídea": [
+  "Orchid",
+  "Orquídea"
+ ],
+ "Mel": [
+  "Honey",
+  "Miel"
+ ],
+ "Oceano": [
+  "Ocean",
+  "Océano"
+ ],
+ "Fundo": [
+  "Background",
+  "Fondo"
+ ],
+ "Céu": [
+  "Sky",
+  "Cielo"
+ ],
+ "Noite": [
+  "Night",
+  "Noche"
+ ],
+ "Neblina": [
+  "Mist",
+  "Niebla"
+ ],
+ "Fonte": [
+  "Font",
+  "Fuente"
+ ],
+ "Sistema": [
+  "System",
+  "Sistema"
+ ],
+ "Backup protegido": [
+  "Encrypted backup",
+  "Copia protegida"
+ ],
+ "Guarde uma cópia criptografada das conversas salvas, espaços, anexos, prompts, memórias e cápsulas. A cópia não inclui saldo, credenciais ou conversas temporárias.": [
+  "Save an encrypted copy of saved chats, spaces, attachments, prompts, memories and capsules. Excludes balances, credentials and temporary chats.",
+  "Guarda una copia cifrada de tus chats, espacios, archivos adjuntos, prompts, memorias y cápsulas. Excluye saldo, credenciales y chats temporales."
+ ],
+ "Baixar backup": [
+  "Download backup",
+  "Descargar copia"
+ ],
+ "Restaurar arquivo": [
+  "Restore file",
+  "Restaurar archivo"
+ ],
+ "Limite de 12 MB por arquivo. A restauração preserva as conversas existentes.": [
+  "File size limit is 12 MB. Restoring keeps your current chats.",
+  "Límite de 12 MB por archivo. Se conservan los chats existentes."
+ ],
+ "Neste navegador": [
+  "In this browser",
+  "En este navegador"
+ ],
+ "Proteção local": [
+  "Local protection",
+  "Protección local"
+ ],
+ "Sincronizar aparelhos": [
+  "Sync devices",
+  "Sincronizar dispositivos"
+ ],
+ "A sincronização é manual. Envie a cópia protegida em um aparelho e importe no outro com a mesma conta e a senha do backup.": [
+  "Sync manually by uploading an encrypted copy and importing it on another device with the same account and backup password.",
+  "Sincroniza manualmente subiendo una copia protegida e importándola en otro dispositivo con la misma cuenta y contraseña de la copia."
+ ],
+ "Entrar": [
+  "Sign in",
+  "Iniciar sesión"
+ ],
+ "Acesso e privacidade": [
+  "Access and privacy",
+  "Acceso y privacidad"
+ ],
+ "O histórico pertence ao perfil deste aparelho. A senha do backup não pode ser recuperada.": [
+  "History belongs to the profile on this device. Backup passwords cannot be recovered.",
+  "El historial pertenece al perfil de este dispositivo. La contraseña de la copia no se puede recuperar."
+ ],
+ "Conta e segurança": [
+  "Account and security",
+  "Cuenta y seguridad"
+ ],
+ "Central de notificações": [
+  "Notification center",
+  "Centro de notificaciones"
+ ],
+ "Memórias opcionais, favoritos, modo econômico e cópias protegidas já estão disponíveis.": [
+  "Optional memory, favorites, economy mode and encrypted backups are now available.",
+  "Ya están disponibles la memoria opcional, los favoritos, el modo económico y las copias cifradas."
+ ],
+ "Conta": [
+  "Account",
+  "Cuenta"
+ ],
+ "Alertas importantes permanecem visíveis.": [
+  "Important alerts stay visible.",
+  "Los avisos importantes siguen visibles."
+ ],
+ "Vote nas próximas novidades": [
+  "Vote on upcoming features",
+  "Vota por nuevas funciones"
+ ],
+ "Um voto por conta. Você pode mudar sua escolha.": [
+  "One vote per account. Change your choice at any time.",
+  "Un voto por cuenta. Puedes cambiar tu elección."
+ ],
+ "Busca em arquivos": [
+  "File search",
+  "Búsqueda en archivos"
+ ],
+ "Votar": [
+  "Vote",
+  "Votar"
+ ],
+ "Organizador de estudos": [
+  "Study planner",
+  "Organizador de estudios"
+ ],
+ "Voz no chat": [
+  "Voice chat",
+  "Chat de voz"
+ ],
+ "Biblioteca de personagens": [
+  "Character library",
+  "Biblioteca de personajes"
+ ],
+ "Status dos serviços": [
+  "Service status",
+  "Estado de los servicios"
+ ],
+ "Loja e banco de dados": [
+  "Store and database",
+  "Tienda y base de datos"
+ ],
+ "Aguardando consulta": [
+  "Checking",
+  "Consultando"
+ ],
+ "Login com Google": [
+  "Google sign-in",
+  "Acceso con Google"
+ ],
+ "Aguardando configuração": [
+  "Awaiting setup",
+  "Pendiente de configuración"
+ ],
+ "Verificação de idade": [
+  "Age verification",
+  "Verificación de edad"
+ ],
+ "Pagamentos em reais": [
+  "Payments in BRL",
+  "Pagos en reales"
+ ],
+ "Aguardando ativação": [
+  "Awaiting activation",
+  "Pendiente de activación"
+ ],
+ "ALV Pulse, Dawn e Zenith": [
+  "ALV Pulse, Dawn and Zenith",
+  "ALV Pulse, Dawn y Zenith"
+ ],
+ "Offline": [
+  "Offline",
+  "Sin conexión"
+ ],
+ "Armazenamento local": [
+  "Local storage",
+  "Almacenamiento local"
+ ],
+ "Disponível": [
+  "Available",
+  "Disponible"
+ ],
+ "Verificar agora": [
+  "Check now",
+  "Comprobar ahora"
+ ],
+ "Acesso, proteção e controles de família": [
+  "Access, security and family settings",
+  "Acceso, seguridad y controles familiares"
+ ],
+ "Entrar na Alvynera": [
+  "Sign in to Alvynera",
+  "Inicia sesión en Alvynera"
+ ],
+ "Use sua conta para acessar a carteira, as compras e seus produtos.": [
+  "Access your wallet, purchases and products with your account.",
+  "Usa tu cuenta para acceder a la cartera, compras y productos."
+ ],
+ "Entrar com Google": [
+  "Sign in with Google",
+  "Iniciar sesión con Google"
+ ],
+ "Em breve": [
+  "Coming soon",
+  "Próximamente"
+ ],
+ "O login aguarda configuração. Você pode explorar o site como visitante.": [
+  "Sign-in is awaiting setup. You can explore as a guest.",
+  "El inicio de sesión está pendiente de configuración. Puedes explorar como visitante."
+ ],
+ "A senha da conta é digitada no provedor. Nunca envie senhas pelo chat.": [
+  "Only enter your password on the provider’s website. Never send it in chat.",
+  "Escribe tu contraseña en el sitio del proveedor. Nunca la envíes por chat."
+ ],
+ "Um serviço externo fará a verificação facial. A Alvynera receberá a faixa etária, sem guardar uma foto do seu rosto.": [
+  "An external service will handle facial verification. Alvynera will receive your age group without storing a photo of your face.",
+  "Un servicio externo hará la verificación facial. Alvynera recibirá el grupo de edad sin guardar una foto de tu rostro."
+ ],
+ "Verificar idade": [
+  "Verify age",
+  "Verificar edad"
+ ],
+ "O serviço ainda não está conectado.": [
+  "This service is not connected yet.",
+  "El servicio aún no está conectado."
+ ],
+ "Regras por idade": [
+  "Age rules",
+  "Reglas por edad"
+ ],
+ "Até 12 anos, supervisão familiar e sem personagens. Dos 13 aos 16, o responsável autoriza ações sensíveis. Aos 17, uso independente com proteção juvenil. Anúncios e pagamentos em reais exigem 18 anos.": [
+  "Up to 12, supervised use and no characters. Ages 13 to 16 require guardian approval for sensitive actions. Age 17 has independent use with youth protection. Ads and BRL payments require age 18.",
+  "Hasta los 12, supervisión y sin personajes. Entre los 13 y 16, se requiere autorización para acciones sensibles. A los 17, uso independiente con protección juvenil. Anuncios y pagos en reales a partir de los 18 años."
+ ],
+ "Conversas e anexos": [
+  "Chats and attachments",
+  "Chats y archivos adjuntos"
+ ],
+ "Proteção neste navegador": [
+  "Protection in this browser",
+  "Protección en este navegador"
+ ],
+ "Sem senha local": [
+  "No local password",
+  "Sin contraseña local"
+ ],
+ "Bloqueio automático": [
+  "Automatic lock",
+  "Bloqueo automático"
+ ],
+ "Desativado": [
+  "Off",
+  "Desactivado"
+ ],
+ "Proteger meus dados": [
+  "Protect my data",
+  "Proteger mis datos"
+ ],
+ "A verificação em duas etapas é configurada no provedor de login.": [
+  "Set up two-step verification with your sign-in provider.",
+  "Configura la verificación en dos pasos con tu proveedor de acceso."
+ ],
+ "Dispositivos e acesso": [
+  "Devices and access",
+  "Dispositivos y acceso"
+ ],
+ "Use a conta Google para recuperar o acesso e configurar a segunda etapa.": [
+  "Use your Google account for recovery and two-step verification.",
+  "Usa tu cuenta de Google para recuperar el acceso y configurar el segundo paso."
+ ],
+ "Recuperar acesso": [
+  "Recover access",
+  "Recuperar acceso"
+ ],
+ "Verificação em duas etapas": [
+  "Two-step verification",
+  "Verificación en dos pasos"
+ ],
+ "Aguarda configuração do login.": [
+  "Sign-in setup pending.",
+  "Inicio de sesión pendiente de configuración."
+ ],
+ "Serviços": [
+  "Services",
+  "Servicios"
+ ],
+ "Memórias e dados": [
+  "Memories and data",
+  "Memorias y datos"
+ ],
+ "Financeiro e pagamentos": [
+  "Billing and payments",
+  "Finanzas y pagos"
+ ],
+ "Conectores": [
+  "Connectors",
+  "Conectores"
+ ],
+ "Apoiar o ALV Pulse": [
+  "Support ALV Pulse",
+  "Apoyar ALV Pulse"
+ ],
+ "Financeiro": [
+  "Billing",
+  "Finanzas"
+ ],
+ "Pagamentos, assinatura e histórico de pedidos": [
+  "Payments, plan and order history",
+  "Pagos, suscripción e historial de pedidos"
+ ],
+ "Formas de pagamento": [
+  "Payment methods",
+  "Métodos de pago"
+ ],
+ "Reais": [
+  "Brazilian reais",
+  "Reales"
+ ],
+ "Stripe · Pix ou cartão, se habilitados": [
+  "Stripe · Pix or card if enabled",
+  "Stripe · Pix o tarjeta si están habilitados"
+ ],
+ "Saldo de teste · sem saque": [
+  "Test balance · No withdrawals",
+  "Saldo de prueba · Sin retiros"
+ ],
+ "Escolha o que quer comprar. As formas de pagamento disponíveis aparecem antes da confirmação.": [
+  "Choose an item to see available payment methods before confirming.",
+  "Elige qué comprar para ver los métodos disponibles antes de confirmar."
+ ],
+ "Cota": [
+  "Quota",
+  "Cuota"
+ ],
+ "Produtos": [
+  "Products",
+  "Productos"
+ ],
+ "Assinatura": [
+  "Subscription",
+  "Suscripción"
+ ],
+ "Sem cobrança recorrente": [
+  "No recurring payments",
+  "Sin cobros recurrentes"
+ ],
+ "Ver planos": [
+  "View plans",
+  "Ver planes"
+ ],
+ "Ganhar moedas": [
+  "Earn coins",
+  "Ganar monedas"
+ ],
+ "Pedidos em reais": [
+  "Orders in BRL",
+  "Pedidos en reales"
+ ],
+ "Entre para ver suas compras e os comprovantes de pagamento.": [
+  "Sign in to see your purchases and payment receipts.",
+  "Inicia sesión para ver tus compras y recibos de pago."
+ ],
+ "Extrato de moedas": [
+  "Coin history",
+  "Historial de monedas"
+ ],
+ "Antes de pagar": [
+  "Before you pay",
+  "Antes de pagar"
+ ],
+ "Confira o produto, o preço e a moeda. A Alvynera não pede número de cartão, código de segurança ou senha bancária no chat.": [
+  "Check the item, price and currency. Alvynera never asks for a card number, security code or banking password in chat.",
+  "Revisa el producto, el precio y la moneda. Alvynera nunca pide el número de tarjeta, código de seguridad ni contraseña bancaria en el chat."
+ ],
+ "100 moedas equivalem a R$ 1,00 na loja. Saldo de teste, sem saque.": [
+  "100 coins are worth R$ 1.00 in the store. Test balance only, no withdrawals.",
+  "100 monedas equivalen a R$ 1,00 en la tienda. Saldo de prueba sin retiros."
+ ],
+ "Equivalência na loja": [
+  "Store value",
+  "Equivalencia en la tienda"
+ ],
+ "Entre em uma conta para comprar ou resgatar moedas.": [
+  "Sign in to buy or redeem coins.",
+  "Inicia sesión para comprar o canjear monedas."
+ ],
+ "Ganhe 15 moedas": [
+  "Earn 15 coins",
+  "Gana 15 monedas"
+ ],
+ "Vídeo de 30 segundos · uma vez por dia": [
+  "30-second video · Once daily",
+  "Video de 30 segundos · Una vez al día"
+ ],
+ "Para contas com 18 anos ou mais. Sem anúncios pagos no momento.": [
+  "For accounts age 18 and up. No paid ads available now.",
+  "Para mayores de 18 años. Sin anuncios pagados por ahora."
+ ],
+ "Assistir anúncio": [
+  "Watch ad",
+  "Ver anuncio"
+ ],
+ "Outras formas de ganhar": [
+  "More ways to earn",
+  "Otras formas de ganar"
+ ],
+ "Visitar a carteira": [
+  "Visit wallet",
+  "Visitar la cartera"
+ ],
+ "Resgatar": [
+  "Claim",
+  "Canjear"
+ ],
+ "Salvar um prompt pessoal": [
+  "Save a personal prompt",
+  "Guardar un prompt personal"
+ ],
+ "Fazer agora": [
+  "Start now",
+  "Empezar"
+ ],
+ "Aplicar contexto no chat": [
+  "Apply context to chat",
+  "Aplicar contexto al chat"
+ ],
+ "Indicar amigos": [
+  "Refer friends",
+  "Invitar amigos"
+ ],
+ "100 moedas por indicação válida": [
+  "100 coins per qualified referral",
+  "100 monedas por invitación válida"
+ ],
+ "Convidar": [
+  "Invite",
+  "Invitar"
+ ],
+ "Vender produtos": [
+  "Sell products",
+  "Vender productos"
+ ],
+ "Receba moedas de teste nas vendas da sua conta.": [
+  "Earn test coins from your sales.",
+  "Recibe monedas de prueba por tus ventas."
+ ],
+ "Até 180 moedas por dia nas três missões. A contagem reinicia à meia-noite de Brasília.": [
+  "Earn up to 180 coins for three daily tasks. Resets at midnight in Brasília.",
+  "Hasta 180 monedas por las tres misiones diarias. Se reinicia a medianoche en Brasilia."
+ ],
+ "Calendário de recompensas": [
+  "Reward calendar",
+  "Calendario de recompensas"
+ ],
+ "Resgate a visita diária para marcar o dia. A semana começa na segunda.": [
+  "Claim your daily visit to mark the day. Weeks start on Monday.",
+  "Canjea la visita diaria para marcar el día. La semana empieza el lunes."
+ ],
+ "Bônus de frequência": [
+  "Attendance bonus",
+  "Bono por asistencia"
+ ],
+ "Missão semanal": [
+  "Weekly mission",
+  "Misión semanal"
+ ],
+ "Missão mensal": [
+  "Monthly mission",
+  "Misión mensual"
+ ],
+ "Cupom promocional": [
+  "Promo code",
+  "Cupón promocional"
+ ],
+ "Válido uma vez por conta.": [
+  "Valid once per account.",
+  "Válido una vez por cuenta."
+ ],
+ "Usar cupom": [
+  "Use code",
+  "Usar cupón"
+ ],
+ "Nenhuma movimentação.": [
+  "No transactions.",
+  "Sin movimientos."
+ ],
+ "30 dias de acesso. Escolha uma forma de pagamento, sem misturar saldos.": [
+  "30 days of access. Choose one payment method per purchase.",
+  "30 días de acceso. Elige un método de pago por compra."
+ ],
+ "Chat, arquivos e biblioteca pessoal": [
+  "Chat, files and personal library",
+  "Chat, archivos y biblioteca personal"
+ ],
+ "ou": [
+  "or",
+  "o"
+ ],
+ "Escolher pagamento": [
+  "Choose payment",
+  "Elegir pago"
+ ],
+ "Prata": [
+  "Silver",
+  "Plata"
+ ],
+ "Todos os pacotes de prompts": [
+  "All prompt packs",
+  "Todos los paquetes de prompts"
+ ],
+ "Ouro": [
+  "Gold",
+  "Oro"
+ ],
+ "Pacotes e ilustrações": [
+  "Packs and illustrations",
+  "Paquetes e ilustraciones"
+ ],
+ "Platina": [
+  "Platinum",
+  "Platino"
+ ],
+ "Pacotes, ilustrações e Ilha suspensa": [
+  "Packs, illustrations and Floating Island",
+  "Paquetes, ilustraciones e Isla flotante"
+ ],
+ "Diamante": [
+  "Diamond",
+  "Diamante"
+ ],
+ "Catálogo padrão completo": [
+  "Full standard catalog",
+  "Catálogo estándar completo"
+ ],
+ "Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.": [
+  "Choose BRL or coins. Payments in BRL are awaiting activation.",
+  "Elige reales o monedas. Los pagos en reales están pendientes de activación."
+ ],
+ "A cota renova à meia-noite de Brasília. Itens de criadores e exclusivos em moedas são vendidos à parte. Sem renovação automática.": [
+  "Quota resets at midnight in Brasília. Creator items and coin exclusives are sold separately. No automatic renewal.",
+  "La cuota se renueva a medianoche en Brasilia. Los productos de creadores y exclusivos en monedas se venden aparte. Sin renovación automática."
+ ],
+ "Itens avulsos para usar com qualquer plano.": [
+  "Individual items for any plan.",
+  "Productos individuales para cualquier plan."
+ ],
+ "Publicar produto": [
+  "Publish product",
+  "Publicar producto"
+ ],
+ "Todos os preços": [
+  "All prices",
+  "Todos los precios"
+ ],
+ "Só moedas": [
+  "Coins only",
+  "Solo monedas"
+ ],
+ "Reais ou moedas": [
+  "BRL or coins",
+  "Reales o monedas"
+ ],
+ "Envie o produto para análise. O administrador define o preço e libera a venda.": [
+  "Submit a product for review. An administrator sets the price and approves the sale.",
+  "Envía el producto para revisión. Un administrador define el precio y autoriza la venta."
+ ],
+ "Texto do prompt": [
+  "Prompt text",
+  "Texto del prompt"
+ ],
+ "O texto completo fica reservado para a análise e para quem adquirir o prompt.": [
+  "Full text is available to reviewers and buyers only.",
+  "El texto completo solo se muestra a revisores y compradores."
+ ],
+ "Selecionar arquivo": [
+  "Choose file",
+  "Seleccionar archivo"
+ ],
+ "ou arraste e solte aqui": [
+  "or drag and drop here",
+  "o arrastra y suelta aquí"
+ ],
+ "Salvar rascunho": [
+  "Save draft",
+  "Guardar borrador"
+ ],
+ "Enviar para análise": [
+  "Submit for review",
+  "Enviar a revisión"
+ ],
+ "Meus envios": [
+  "My submissions",
+  "Mis envíos"
+ ],
+ "Atualizar situação": [
+  "Update status",
+  "Actualizar estado"
+ ],
+ "Nenhum envio nesta conta.": [
+  "No submissions in this account.",
+  "Sin envíos en esta cuenta."
+ ],
+ "Primeira meta para pesquisar e testar um modelo próprio da Alvynera.": [
+  "First milestone for research and testing of Alvynera’s own model.",
+  "Primera meta para investigar y probar un modelo propio de Alvynera."
+ ],
+ "Somente apoios confirmados em reais entram na meta e no ranking. As moedas ficam de fora.": [
+  "Only confirmed BRL contributions count toward the goal and ranking. Coins are excluded.",
+  "Solo las contribuciones confirmadas en reales cuentan para la meta y la clasificación. No se incluyen las monedas."
+ ],
+ "Pagamentos em reais ainda indisponíveis.": [
+  "Payments in BRL are not available yet.",
+  "Pagos en reales aún no disponibles."
+ ],
+ "Ranking de apoiadores": [
+  "Supporter ranking",
+  "Clasificación de colaboradores"
+ ],
+ "Posição": [
+  "Rank",
+  "Posición"
+ ],
+ "Apoiador": [
+  "Supporter",
+  "Colaborador"
+ ],
+ "Apoio em reais": [
+  "Contributions in BRL",
+  "Apoyo en reales"
+ ],
+ "Ainda não há apoios públicos confirmados.": [
+  "No public contributions confirmed yet.",
+  "Aún no hay aportaciones públicas confirmadas."
+ ],
+ "O nome só aparece com autorização. Apoios anônimos contam para a meta.": [
+  "Names appear only with permission. Anonymous contributions count toward the goal.",
+  "Los nombres solo aparecen con permiso. Los aportes anónimos cuentan para la meta."
+ ],
+ "Pontos por dia · renovação à meia-noite de Brasília": [
+  "Daily points · Reset at midnight in Brasília",
+  "Puntos diarios · Renovación a medianoche en Brasilia"
+ ],
+ "Disponíveis hoje": [
+  "Available today",
+  "Disponibles hoy"
+ ],
+ "A IA está offline. A estimativa não desconta pontos. Com a cota cheia, a redefinição fica bloqueada.": [
+  "AI is offline. Estimates don’t consume points. Reset is unavailable at full quota.",
+  "La IA está desconectada. Las estimaciones no consumen puntos. No se puede restablecer la cuota completa."
+ ],
+ "Cota extra": [
+  "Extra quota",
+  "Cuota extra"
+ ],
+ "Mais 100 pontos para usar em até 30 dias.": [
+  "100 extra points valid for 30 days.",
+  "100 puntos extra válidos durante 30 días."
+ ],
+ "Aumentar cota": [
+  "Increase quota",
+  "Aumentar cuota"
+ ],
+ "Mais 50 pontos por dia durante 30 dias.": [
+  "50 more points a day for 30 days.",
+  "50 puntos más al día durante 30 días."
+ ],
+ "Redefinir cota": [
+  "Reset quota",
+  "Restablecer cuota"
+ ],
+ "Recupere os pontos diários já usados. Uma vez por dia.": [
+  "Recover your used daily points once per day.",
+  "Recupera los puntos diarios usados una vez al día."
+ ],
+ "Preço de referência para 60 pontos": [
+  "Reference price for 60 points",
+  "Precio de referencia por 60 puntos"
+ ],
+ "Cota cheia": [
+  "Full quota",
+  "Cuota completa"
+ ],
+ "Como calculamos": [
+  "How we calculate usage",
+  "Cómo se calcula"
+ ],
+ "Uma pergunta curta no Pulse pode custar 1 ponto. O cálculo soma o texto, o contexto, as últimas oito mensagens e o tamanho dos anexos. A cada 1.400 bytes de texto, conte mais um bloco. O modelo e o raciocínio multiplicam a estimativa.": [
+  "A short Pulse request may cost 1 point. We count text, context, the last eight messages and attachments. Text is counted in blocks of 1,400 bytes. Model and reasoning affect the estimate.",
+  "Un mensaje corto en Pulse puede costar 1 punto. Contamos texto, contexto, los últimos ocho mensajes y archivos. El texto se mide en bloques de 1.400 bytes. El modelo y el razonamiento afectan la estimación."
+ ],
+ "Automático e Faísca ×1 · Raio ×1,5 · Aurora ×2 · Eclipse ×3": [
+  "Automatic and Spark ×1 · Bolt ×1.5 · Aurora ×2 · Eclipse ×3",
+  "Automático y Chispa ×1 · Rayo ×1,5 · Aurora ×2 · Eclipse ×3"
+ ],
+ "Exemplo com 7.000 bytes de texto, sem anexos ou histórico. Pulse com Faísca custa 5 pontos. Zenith com Eclipse custa 27 pontos.": [
+  "For 7,000 bytes of text without attachments or history, Pulse with Spark costs 5 points and Zenith with Eclipse costs 27.",
+  "Para 7.000 bytes de texto sin archivos ni historial, Pulse con Chispa cuesta 5 puntos y Zenith con Eclipse cuesta 27."
+ ],
+ "votos": [
+  "votes",
+  "votos"
+ ],
+ "dias": [
+  "days",
+  "días"
+ ],
+ "Moedas": [
+  "Coins",
+  "Monedas"
+ ],
+ "moedas": [
+  "coins",
+  "monedas"
+ ],
+ "moedas por dia": [
+  "coins per day",
+  "monedas por día"
+ ],
+ "em uso na conversa atual": [
+  "active in this chat",
+  "en uso en este chat"
+ ],
+ "pontos": [
+  "points",
+  "puntos"
+ ],
+ "ponto": [
+  "point",
+  "punto"
+ ],
+ "pontos extras": [
+  "extra points",
+  "puntos extra"
+ ],
+ "pontos por dia": [
+  "points per day",
+  "puntos al día"
+ ],
+ "Desativar": [
+  "Disable",
+  "Desactivar"
+ ],
+ "Desbloquear": [
+  "Unlock",
+  "Desbloquear"
+ ],
+ "Econômico": [
+  "Economy",
+  "Económico"
+ ],
+ "Estimativa": [
+  "Estimate",
+  "Estimación"
+ ],
+ "Offline, sem desconto": [
+  "Offline, no deduction",
+  "Sin conexión, sin descuento"
+ ],
+ "Conversa temporária. Nenhuma memória será usada.": [
+  "Temporary chat. No memories will be used.",
+  "Chat temporal. No se usará ninguna memoria."
+ ],
+ "Pausar": [
+  "Pause",
+  "Pausar"
+ ],
+ "Abrir mensagem": [
+  "Open message",
+  "Abrir mensaje"
+ ],
+ "Favoritar mensagem": [
+  "Favorite message",
+  "Añadir a favoritos"
+ ],
+ "Remover dos favoritos": [
+  "Remove favorite",
+  "Quitar de favoritos"
+ ],
+ "Mensagem favoritada.": [
+  "Message added to favorites.",
+  "Mensaje añadido a favoritos."
+ ],
+ "Favorito removido.": [
+  "Favorite removed.",
+  "Favorito eliminado."
+ ],
+ "Salvar como memória": [
+  "Save as memory",
+  "Guardar como memoria"
+ ],
+ "Editar memória": [
+  "Edit memory",
+  "Editar memoria"
+ ],
+ "Onde usar": [
+  "Where to use",
+  "Dónde usar"
+ ],
+ "Todas as conversas salvas": [
+  "All saved chats",
+  "Todos los chats guardados"
+ ],
+ "Reservar para um personagem": [
+  "Reserve for a character",
+  "Reservar para un personaje"
+ ],
+ "Nome do personagem": [
+  "Character name",
+  "Nombre del personaje"
+ ],
+ "Reservada para o futuro ALV Love. Não entra no chat comum.": [
+  "Reserved for ALV Love. Excluded from regular chat.",
+  "Reservada para ALV Love. No se usa en chats normales."
+ ],
+ "O que lembrar": [
+  "What to remember",
+  "Qué recordar"
+ ],
+ "Evite informações sensíveis, senhas e documentos.": [
+  "Avoid sensitive data, passwords and documents.",
+  "Evita datos sensibles, contraseñas y documentos."
+ ],
+ "Memória salva.": [
+  "Memory saved.",
+  "Memoria guardada."
+ ],
+ "Salva. Ative a memória para usar.": [
+  "Saved. Enable memory to use it.",
+  "Guardada. Activa la memoria para usarla."
+ ],
+ "Memória": [
+  "Memory",
+  "Memoria"
+ ],
+ "Conversa": [
+  "Chat",
+  "Conversación"
+ ],
+ "Editar cápsula": [
+  "Edit capsule",
+  "Editar cápsula"
+ ],
+ "Cápsula salva.": [
+  "Capsule saved.",
+  "Cápsula guardada."
+ ],
+ "Somente o texto acima será salvo.": [
+  "Only the text above will be saved.",
+  "Solo se guardará el texto anterior."
+ ],
+ "Revise as instruções. Os trechos selecionados serão mantidos.": [
+  "Review the instructions. Selected excerpts will be kept.",
+  "Revisa las instrucciones. Los fragmentos seleccionados se conservarán."
+ ],
+ "Buscar favoritos": [
+  "Search favorites",
+  "Buscar favoritos"
+ ],
+ "Escreva ou cole uma mensagem": [
+  "Type or paste a message",
+  "Escribe o pega un mensaje"
+ ],
+ "Excluir item?": [
+  "Delete item?",
+  "¿Eliminar elemento?"
+ ],
+ "O item será removido desta lista.": [
+  "The item will be removed from this list.",
+  "El elemento se eliminará de esta lista."
+ ],
+ "Raciocínio": [
+  "Reasoning",
+  "Razonamiento"
+ ],
+ "Nova": [
+  "New",
+  "Nueva"
+ ],
+ "Código": [
+  "Code",
+  "Código"
+ ],
+ "Escolhido": [
+  "Selected",
+  "Elegido"
+ ],
+ "Aguardando configuração.": [
+  "Awaiting setup.",
+  "Pendiente de configuración."
+ ],
+ "Enviar cópia": [
+  "Upload copy",
+  "Subir copia"
+ ],
+ "Importar cópia": [
+  "Import copy",
+  "Importar copia"
+ ],
+ "Senha do backup": [
+  "Backup password",
+  "Contraseña de la copia"
+ ],
+ "Última cópia": [
+  "Latest copy",
+  "Última copia"
+ ],
+ "Sem cópia online.": [
+  "No online copy.",
+  "Sin copia en línea."
+ ],
+ "Restaurar backup": [
+  "Restore backup",
+  "Restaurar copia"
+ ],
+ "Restaurar": [
+  "Restore",
+  "Restaurar"
+ ],
+ "Escolha uma senha exclusiva e guarde-a em um lugar seguro.": [
+  "Choose a unique password and keep it somewhere safe.",
+  "Elige una contraseña única y guárdala en un lugar seguro."
+ ],
+ "Backup e sincronização": [
+  "Backup and sync",
+  "Copia y sincronización"
+ ],
+ "Configurar": [
+  "Set up",
+  "Configurar"
+ ],
+ "Manutenção": [
+  "Maintenance",
+  "Mantenimiento"
+ ],
+ "Configurado": [
+  "Configured",
+  "Configurado"
+ ],
+ "Sem resposta": [
+  "No response",
+  "Sin respuesta"
+ ],
+ "Anúncio recompensado": [
+  "Rewarded ad",
+  "Anuncio con recompensa"
+ ],
+ "30 segundos · 15 moedas": [
+  "30 seconds · 15 coins",
+  "30 segundos · 15 monedas"
+ ],
+ "Nenhum anúncio pago disponível. A campanha de teste exige conta com 18 anos ou mais e idade verificada.": [
+  "No paid ads available. The test campaign requires a verified account age of 18 or older.",
+  "No hay anuncios pagados disponibles. La campaña de prueba requiere una cuenta con edad verificada de 18 años o más."
+ ],
+ "Entre para participar. O saldo do visitante permanece em zero.": [
+  "Sign in to participate. Guest balances stay at zero.",
+  "Inicia sesión para participar. El saldo del visitante permanece en cero."
+ ],
+ "Denunciar produto": [
+  "Report product",
+  "Denunciar producto"
+ ],
+ "Ocultar produto": [
+  "Hide product",
+  "Ocultar producto"
+ ],
+ "Produtos bloqueados": [
+  "Blocked products",
+  "Productos bloqueados"
+ ],
+ "Ver opções de login": [
+  "View sign-in options",
+  "Ver opciones de acceso"
+ ],
+ "Criador": [
+  "Creator",
+  "Creador"
+ ],
+ "Pagamento em reais indisponível.": [
+  "BRL payment unavailable.",
+  "Pago en reales no disponible."
+ ],
+ "Abrir envio online": [
+  "Open submission page",
+  "Abrir envío en línea"
+ ],
+ "Abra o envio online para publicar. Aqui você pode preparar o arquivo ou prompt.": [
+  "Open the submission page to publish. Prepare your file or prompt here.",
+  "Abre el envío en línea para publicar. Aquí puedes preparar el archivo o prompt."
+ ],
+ "Continuar no envio online": [
+  "Continue with online submission",
+  "Continuar con el envío en línea"
+ ],
+ "Entre para enviar. Salve o rascunho antes de sair.": [
+  "Sign in to submit. Save your draft before leaving.",
+  "Inicia sesión para enviar. Guarda el borrador antes de salir."
+ ],
+ "Solicitar reembolso": [
+  "Request refund",
+  "Solicitar reembolso"
+ ],
+ "Limpar notificações": [
+  "Clear notifications",
+  "Borrar notificaciones"
+ ],
+ "Análise": [
+  "Review",
+  "Revisión"
+ ],
+ "Publicar": [
+  "Publish",
+  "Publicar"
+ ],
+ "Análise de produtos": [
+  "Product review",
+  "Revisión de productos"
+ ],
+ "Alteração registrada.": [
+  "Change recorded.",
+  "Cambio registrado."
+ ],
+ "Conta atualizada.": [
+  "Account updated.",
+  "Cuenta actualizada."
+ ],
+ "Exclusivo em moedas": [
+  "Coins only",
+  "Solo monedas"
+ ],
+ "Extrato": [
+  "History",
+  "Historial"
+ ],
+ "Histórico de acessos": [
+  "Sign-in history",
+  "Historial de acceso"
+ ],
+ "Sair de todos os aparelhos": [
+  "Sign out on all devices",
+  "Cerrar sesión en todos los dispositivos"
+ ],
+ "Sair": [
+  "Sign out",
+  "Salir"
+ ],
+ "Excluir conta": [
+  "Delete account",
+  "Eliminar cuenta"
+ ],
+ "Cota de uso": [
+  "Usage quota",
+  "Cuota de uso"
+ ],
+ "Reembolso": [
+  "Refund",
+  "Reembolso"
+ ],
+ "Denúncia": [
+  "Report",
+  "Denuncia"
+ ],
+ "Recurso": [
+  "Appeal",
+  "Apelación"
+ ],
+ "Despesas registradas": [
+  "Recorded expenses",
+  "Gastos registrados"
+ ],
+ "Cupons": [
+  "Promo codes",
+  "Cupones"
+ ],
+ "Registrar despesa": [
+  "Record expense",
+  "Registrar gasto"
+ ],
+ "Ative a verificação em duas etapas no provedor da conta. A senha local protege apenas os dados salvos neste navegador.": [
+  "Enable two-step verification with your sign-in provider. The local password protects data in this browser only.",
+  "Activa la verificación en dos pasos con tu proveedor. La contraseña local solo protege los datos de este navegador."
+ ]
+});

@@ -40,7 +40,7 @@ function adBanner(){
 function financePage(){
  const bills=session.receipts||[],paid=session.summary;
  const status=!config.payments?'Aguardando ativação':band()==='adult'?'Disponível':'Exige conta adulta verificada';
- const billRows=bills.map(x=>`<div class="row"><div><b data-raw>${esc(x.title)}</b><small>${dateString(x.started)} · ${x.state==='paid'?'Confirmado':Date.now()-x.started>1860000?'A conferir':'Em aberto'}</small></div><span>${reais(x.cents)}</span>${x.state==='paid'?'':actionBtn('verify','Conferir','',x.id)}</div>`).join('');
+ const billRows=bills.map(x=>`<div class="row"><div><b data-raw>${esc(x.title)}</b><small>${dateString(x.started)} · ${x.state==='refunded'?'Reembolsado':x.state==='paid'?'Confirmado':Date.now()-x.started>1860000?'A conferir':'Em aberto'}</small></div><span>${reais(x.cents)}</span>${x.state==='refunded'?'':x.state==='paid'?toolsBtn('ticket','Solicitar reembolso','','refund:'+x.id):actionBtn('verify','Conferir','',x.id)}</div>`).join('');
  return `<div class="marketTitle"><div><h1>Financeiro</h1><p>Pagamentos, assinatura e histórico de pedidos</p></div>${session.signed?actionBtn('sync','Atualizar','RotateCcw'):openAccount()}</div>
   <div class="accountGrid">
   <div><section class="surface financeCard">
@@ -58,7 +58,7 @@ function financePage(){
     ${actionBtn('wallet','Extrato de moedas','History','','btn provider')}</section>
    <section class="surface"><div class="flex">${icon('Shield','mint')}<h3>Antes de pagar</h3></div><p>Confira o produto, o preço e a moeda. A Alvynera não pede número de cartão, código de segurança ou senha bancária no chat.</p>
    ${actionBtn('account','Conta e segurança','ShieldCheck','','btn provider')}</section></div></div>
-   ${session.admin&&session.overview?adminTotals(session.overview):''}`
+   ${session.admin&&session.overview?adminTotals(session.overview)+adminTools():''}`
 }
 function adminTotals({sales,coins}){
  const total=sales.reduce((n,s)=>n+s.cents,0);
@@ -74,7 +74,7 @@ async function leaveAccount(all){
  try{
   await api(all?'logout-all':'logout',{});
   refreshCount++;session={signed:false};modal.close();leaveDraft();await Vault.ready();
-  if(Vault.protected())await lock();else{history.replaceState(null,'',location.pathname+'#conta');location.reload()}
+  forgetSession()
  }catch{toast('Não foi possível confirmar a saída. Tente de novo.',true)}
 }
 async function startAgeCheck(){

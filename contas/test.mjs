@@ -7,10 +7,10 @@ import {generateKeyPairSync,sign,createHash} from 'node:crypto';
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
 const origin='https://auth.invalid',env={ALV_ACCOUNT_ORIGIN:origin,GOOGLE_CLIENT_ID:'fixture.invalid',GOOGLE_CLIENT_SECRET:crypto.randomUUID(),ALV_GATEWAY_SECRET:crypto.randomUUID()+crypto.randomUUID(),
- AUTH:{prepare(q){return {bind(...v){const s=db.prepare(q);return {run:()=>s.run(...v),first:()=>s.get(...v)}}}},batch:stmts=>stmts.map(s=>s.run())}};
+ AUTH:{prepare(q){return {bind(...v){const s=db.prepare(q);return {run:()=>s.run(...v),first:()=>s.get(...v),all:()=>({results:s.all(...v)})}}}},batch:stmts=>stmts.map(s=>s.run())}};
 const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
 const jwk={...publicKey.export({format:'jwk'}),use:'sig',kid:'test',alg:'RS256'};
-const target=(p,cookie='',other={})=>gateway.fetch(new Request(origin+p,{headers:{cookie,origin,'x-alvynera':'1',...other},method:p.includes('logout')?'POST':'GET'}),env);
+const target=(p,cookie='',other={})=>gateway.fetch(new Request(origin+p,{headers:{cookie,origin,'x-alvynera':'1',...other},method:p.includes('logout')||other.body?'POST':'GET',body:other.body}),env);
 const body=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
 const originalFetch=globalThis.fetch;
 let params,claims={},apiCalls=[];
@@ -51,6 +51,10 @@ try{
  assert.equal(await read(''),null);assert.equal(await read(a),'fixture');
  assert.equal(await read(a),'fixture');assert.equal(await read(b),'fixture');
  assert.equal((await target('/api/logout',a,{origin:'https://other.invalid'})).status,403);
+ const list=(await (await target('/api/devices',a)).json()).entries;
+ assert.equal(list.filter(x=>x.active).length,2);assert.equal(list.filter(x=>x.current).length,1);
+ const extra=await login();await target('/api/devices',extra,{body:JSON.stringify({id:list.find(x=>x.current).id})});
+ assert.equal(await read(a),null);assert.equal(await read(extra),'fixture');
  await target('/api/logout',a);assert.equal(await read(a),null);assert.equal(await read(b),'fixture');
  const c=await login();await target('/api/logout-all',b);
  assert.equal(await read(c),null);assert.equal(await read(b),null);

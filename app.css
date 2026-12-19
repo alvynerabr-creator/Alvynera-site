@@ -540,3 +540,60 @@ html[lang=es] .nav kbd{display:none}
  .accountGrid .row{gap:8px}
 }
 
+
+/* Central Alvynera */
+:root[data-theme=orchid]{--mint:#d6b9ff;--hover:#cbabff21}
+:root[data-theme=honey]{--mint:#ffda8f;--hover:#ffca7021}
+:root[data-theme=blue]{--mint:#94cdff;--hover:#7dafff25}
+:root[data-font=lora]{font-family:Lora,serif}
+:root[data-font=system]{font-family:system-ui,sans-serif}
+[data-theme] #side .new,[data-theme] #send:not(:disabled),.hubNav button.selected,.switcher[aria-pressed=true]{background:var(--mint);color:#0b2128}
+[data-theme] #side .hubShortcut small{display:inline-block;padding:1px 7px;margin-left:6px;border-radius:6px;font-size:.76rem;color:var(--mint);background:#ffffff10}
+.bellBtn{position:relative}
+.bellBtn i{height:7px;width:7px;border-radius:50%;background:var(--mint);position:absolute;top:7px;right:7px}
+.starred svg{color:#ffdb8b;fill:#ffdb8b}
+.hubHead,.heroStrip,.hubNav,.hubCard h3,.toolActions,.lookPreview{display:flex;align-items:center;gap:12px}
+.hubHead,.heroStrip{justify-content:space-between}
+.hubHead h1{font:400 clamp(2rem,4vw,3.1rem) Lora,serif;margin:14px 0 18px}
+.hubNav,.toolActions{gap:8px;flex-wrap:wrap}
+.hubNav{margin-bottom:22px}
+.hubNav button,.toolActions button{font-size:.9rem;min-height:39px;gap:6px}
+.hubNav button{padding-inline:12px;border-color:transparent}
+.hubNav button svg,.toolActions button svg{width:17px;height:17px}
+.heroStrip,.lookPreview{border:1px solid #c8e8ff20;border-radius:20px;margin:14px 0 18px;padding:28px;background:linear-gradient(100deg,#112539fa,#12243455),url(assets/aurora.webp) 60% 45% /cover;min-height:132px}
+.heroStrip h2,.lookPreview h2{font:400 1.68rem Lora,serif}
+.heroStrip p{margin:8px 0 0;max-width:520px;color:#d1e5eb}
+.heroStrip .btn{background-color:#122031b5}
+.heroStrip button[aria-pressed=true]{background-color:var(--mint)}
+.hubGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.hubGrid>*,.hubLine>div,.hubCard{min-width:0;overflow-wrap:anywhere}
+.hubCard{padding:22px;margin:0 0 16px;box-shadow:0 7px 30px #0001}
+.hubCard h3{margin:0 0 12px;font-size:1.08rem}
+.hubCard h3 svg{color:var(--mint)}
+.hubCard p{margin:10px 0 16px}
+.hubCard label{display:block;margin-top:13px}
+.hubCard textarea,.hubCard input,.hubCard select{display:block;width:100%;padding:12px 14px;border:1px solid #fffe; border-color:var(--stroke);border-radius:11px;background:#0b1525;margin:6px 0 12px;font:inherit}
+.hubCard small{display:block;margin-top:10px}
+.hubLine{flex-wrap:wrap}
+.hubLine small{margin-top:4px}
+.hubEmpty{padding:16px 0 2px;line-height:1.5}
+.memoryItem{margin-top:18px;border-top:1px solid var(--stroke);padding-top:12px}
+.memoryItem p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;color:#ecf4ff;margin:8px 0 12px}
+.lookPreview{min-height:174px;flex-wrap:wrap;justify-content:center}
+.lookPreview h2{color:var(--mint)}
+[data-wallpaper=night] main,[data-wallpaper=night] .lookPreview{background-image:linear-gradient(132deg,#0d1827,#05090e)}
+[data-wallpaper=mist] main,[data-wallpaper=mist] .lookPreview{background-image:radial-gradient(at 82% 20%,#3b576c,#213349 44%,#091624 85%)}
+.swatch[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+.toolActions .btn,.hubNav .btn{white-space:normal;overflow-wrap:anywhere}
+.toolActions a.btn{padding:10px;white-space:normal}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calendar span{background:#ffffff09;padding:9px 0;border-radius:8px;text-align:center;font-size:.9rem}
+.calendar .claimed{background:var(--mint);color:#091624}
+.calendar .today{outline:1px solid var(--mint)}
+#market .marketTabs[hidden],[hidden]{display:none!important}
+.msgActions{flex-wrap:wrap}
+#selectedContext{flex-wrap:wrap}
+@media(max-width:900px){.hubGrid{grid-template-columns:minmax(0,1fr);gap:0}.hubNav{gap:5px}.hubNav button{padding:8px}.heroStrip{padding:20px}}
+@media(max-width:560px){.hubHead>.btn{display:none}.hubHead h1{font-size:2rem;margin:6px 0 14px}.heroStrip{flex-direction:column;align-items:flex-start;gap:16px}.hubNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.hubNav button{justify-content:flex-start;font-size:.88rem;gap:8px;padding:9px}.hubCard{padding:17px}.hubCard h3{font-size:1rem}.bellBtn{display:none}.toolActions{gap:5px}.toolActions .btn{font-size:.84rem}.lookPreview{min-height:125px}.hubCard .hubLine{gap:9px}#side .nav{min-height:36px}}
+@media(max-height:680px){#side{overflow-y:auto}#navbody{min-height:124px}}
+

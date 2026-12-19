@@ -47,10 +47,12 @@ function newConversation(){
 }
 function renderWorkspace(){
   const c=contextNow(), chip=$('#selectedContext');
+  const memoryCount=activeMemories().length;
   const exists=!!contextText(c);
-  chip.hidden=!exists;
+  chip.hidden=!exists&&!memoryCount;
   chip.innerHTML=exists?`<button data-do="context">${icon('Layers')}${raw(c.note||c.clips[0]?.text)}</button>${btn('resetContext','X','Limpar contexto')}`:'';
-  $('#ctx').classList.toggle('on',exists);
+  if(memoryCount)chip.insertAdjacentHTML('beforeend',`<button data-do="hub" data-v="memories">${icon('Brain')}${t('Memórias')} · ${memoryCount}</button>`);
+  $('#ctx').classList.toggle('on',exists||!!memoryCount);
   const trail=$('#trail');
   trail.hidden=!current;
   if(current){
@@ -81,7 +83,7 @@ function contextEditor(){
   form('Contexto',`<p>Defina as instruções que acompanham as próximas mensagens desta conversa.</p>
   <label>Instruções<textarea id="ctxText" name="note" maxlength="5000" rows="4" placeholder="${t('Ex. Explique em português e use exemplos de Luau.')}">${esc(contextNow().note)}</textarea></label>
   ${pool.length?`<label>Trechos de outras conversas<input id="findClips" type="search" placeholder="${t('Buscar mensagens')}"></label><div id="clips"></div><small id="clipCount"></small>`:''}
-  <div class="minorActions"><button type="button" data-do="clearChoices" class="link">Limpar seleção</button></div>
+  <div class="minorActions">${toolsBtn('hub','Cápsulas de contexto','Layers','memories')}<button type="button" data-do="clearChoices" class="link">Limpar seleção</button></div>
   <small>Trechos incluídos ficam copiados nas mensagens salvas.</small>`,'Aplicar contexto',data=>{
     const note=data.get('note').trim();
     if(!temporary&&(note||chosenClips.length))goal('context');setContext({note,clips:chosenClips});modal.close();msg.focus();
@@ -117,7 +119,7 @@ function branch(index){
     ${files.length?'<p>Os anexos deste rascunho serão descartados.</p>':''}`,'Criar versão',async data=>{
       const name=data.get('title').trim();
       if(!name)return toast('Digite um nome.',true);
-      const fork={id:id(),parent:original.id,title:name,space:original.space,pin:false,at:Date.now(),messages:original.messages.slice(0,index+1).map(m=>({...m})),context:{note:original.messages[index].context||'',clips:[]}};
+      const fork={id:id(),parent:original.id,title:name,space:original.space,pin:false,at:Date.now(),messages:structuredClone(original.messages.slice(0,index+1)).map(m=>({...m,star:0})),context:{note:original.messages[index].context||'',clips:[]}};
       state.chats.push(fork);go(fork);msg.focus();if(await save())toast('Versão criada.');
     })
 }
@@ -176,7 +178,7 @@ function openTemplate(p){
 function carry(index){
   const past=(current?.messages||[]).slice(0,index===undefined?undefined:index+1);
   const draft=index===undefined&&(msg.value.trim()||files.length);
-  const selected=draft?{text:msg.value,files,context:contextText(contextNow())}:past.at(-1)||{text:'',files:[],context:contextText(contextNow())};
+  const selected=draft?{text:msg.value,files,context:preparedContext()}:past.at(-1)||{text:'',files:[],context:contextText(contextNow())};
   const previous=draft?past:past.slice(0,-1);
   show('Levar para outra IA',`<div class="content">
     <p>Revise e edite o texto antes de copiar. Nada é enviado automaticamente.</p>

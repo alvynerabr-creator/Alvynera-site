@@ -61,8 +61,12 @@ async function handle(req,env){
      const res=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body,redirect:'error'});
      if(!res.ok)return failed();
      const who=await identity((await res.json()).id_token,env.GOOGLE_CLIENT_ID,a.nonce);
+     const agent=req.headers.get('user-agent')||'';
+     const device=(/Android/.test(agent)?'Android':/iPhone|iPad/.test(agent)?'iOS':/Windows/.test(agent)?'Windows':/Macintosh/.test(agent)?'macOS':/Linux/.test(agent)?'Linux':'Dispositivo')+' · '+(/Edg/.test(agent)?'Edge':/Firefox/.test(agent)?'Firefox':/Chrome/.test(agent)?'Chrome':/Safari/.test(agent)?'Safari':'Navegador');
      const secret=random(),seconds=a.remember?2592000:43200;
-     await env.AUTH.batch([sql('DELETE FROM logins WHERE id=?',sidHash),sql('INSERT INTO logins VALUES(?,?,?,?,?)',await digest(secret),who.sub,who.email.toLowerCase(),now,now+1000*seconds)]);
+     await env.AUTH.batch([sql('DELETE FROM logins WHERE id=?',sidHash),sql('INSERT INTO logins VALUES(?,?,?,?,?)',await digest(secret),who.sub,who.email.toLowerCase(),now,now+1000*seconds),
+       sql('DELETE FROM login_activity WHERE created<?',now-90*86400000),
+       sql('INSERT INTO login_activity VALUES(?,?,?,?,?)',crypto.randomUUID(),who.sub,await digest(secret),device,now)]);
      const ref=value(req,'invite');
      return redirect(/^[a-f0-9]{16}$/.test(ref)?'/?ref='+ref+'#conta':'/#conta',reset,cookie('invite','',0),cookie('session',secret,a.remember?seconds:undefined));
    }catch{return failed()}
@@ -70,7 +74,16 @@ async function handle(req,env){
  if(path.startsWith('/auth/'))return error(404);
  const api=path.startsWith('/api/');
  if(!api&&(!get||!(path==='/'||/^\/[\w-]+\.(html|css|js)$/.test(path)||/^\/assets\/[\w.-]+$/.test(path))))return error(404);
- const account=api&&sidHash?await sql('SELECT sub,email,expires FROM logins WHERE id=? AND expires>?',sidHash,now).first():null;
+ const account=api&&sidHash?await sql('SELECT sub,email,created,expires FROM logins WHERE id=? AND expires>?',sidHash,now).first():null;
+ if(path==='/api/devices'){
+   if(!account)return error(401);
+   if(post){
+     const {id}=await req.json();
+     await sql('DELETE FROM logins WHERE sub=? AND id<>? AND id=(SELECT link FROM login_activity WHERE id=? AND sub=?)',account.sub,sidHash,id,account.sub).run();
+   }
+   const rows=await sql('SELECT a.id,a.device,a.created,a.link=? AS current, COALESCE(l.expires,0)>? AS active FROM login_activity a LEFT JOIN logins l ON l.id=a.link WHERE a.sub=? ORDER BY a.created DESC LIMIT 50',sidHash,now,account.sub).all();
+   return Response.json({entries:rows.results},{headers:base});
+ }
  if(path==='/api/logout'||path==='/api/logout-all'){
    if(!post)return error(405);
    if(account)await (path==='/api/logout-all'?sql('DELETE FROM logins WHERE sub=?',account.sub):sql('DELETE FROM logins WHERE id=?',sidHash)).run();
@@ -84,11 +97,16 @@ async function handle(req,env){
    headers.set('x-alv-gateway',env.ALV_GATEWAY_SECRET);
    headers.set('x-alv-sub',account.sub);
    headers.set('x-alv-mail',encodeURIComponent(account.email));
+   headers.set('x-alv-created',String(account.created));
    headers.set('x-alv-expires',String(account.expires));
  }
  const target=new URL(upstream);target.pathname=path;
  if(path==='/api/file')target.searchParams.set('id',params.get('id')||'');
  const result=await fetch(target,{method:req.method,headers,body:post?req.body:undefined,redirect:'error'});
+ if(path==='/api/erase'&&post&&account&&result.ok){
+   await env.AUTH.batch([sql('DELETE FROM login_activity WHERE sub=?',account.sub),sql('DELETE FROM logins WHERE sub=?',account.sub)]);
+   return Response.json({ok:true},{headers:{...base,'Set-Cookie':cookie('session','',0)}});
+ }
  const safe=new Headers();
  for(const h of ['content-type','content-disposition','referrer-policy','permissions-policy','content-security-policy','x-content-type-options','cache-control','x-frame-options'])if(result.headers.has(h))safe.set(h,result.headers.get(h));
  if(api)safe.set('cache-control','private,no-store');

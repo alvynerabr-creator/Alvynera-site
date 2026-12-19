@@ -1,0 +1,116 @@
+'use strict';
+const ticketKinds={appeal:'Recurso',report:'Denúncia',refund:'Reembolso'};
+const ticketStates={open:'Em análise',processing:'Processando',resolved:'Resolvido',denied:'Recusado',refunded:'Reembolsado'};
+const adminActionName={expense:'Despesa',budget:'Orçamento',coupon:'Cupom',stopCoupon:'Cupom encerrado',maintenance:'Manutenção',publish:'Aprovado',reject:'Recusado',hide:'Ocultado',restore:'Restaurado',suspend:'Suspensão',ban:'Banimento',deny:'Recusa',refund:'Estorno'};
+const noConnection='Aguarda configuração do login.';
+function extraSecurity(){
+ return `<div class="surface"><div class="flex">${icon('Monitor','mint')}<h3>Dispositivos e acesso</h3></div>
+ <p>Use a conta Google para recuperar o acesso e configurar a segunda etapa.</p>
+ <div class="toolActions"><a class="btn" target="_blank" rel="noopener noreferrer" href="https://accounts.google.com/signin/recovery">Recuperar acesso</a>
+ <a class="btn" target="_blank" rel="noopener noreferrer" href="https://myaccount.google.com/signinoptions/two-step-verification">Verificação em duas etapas</a></div>
+ ${session.signed?toolsBtn('devices','Histórico de acessos','Monitor','','btn provider')+toolsBtn('erase','Excluir conta','Trash2','','btn provider danger'):`<small>${noConnection}</small>`}</div>`
+}
+async function devices(drop=''){
+ try{
+   const {entries}=await api('devices',drop?{id:drop}:null);
+   show('Acessos recentes',`<div class="content"><p>Confira os aparelhos. Os nomes são aproximados. Se não reconhecer uma sessão, encerre-a e revise a segurança no Google.</p>
+    ${entries.map(e=>line(e.device,new Date(e.created).toLocaleString(state.lang)+' · '+t(e.current?'Neste aparelho':e.active?'Conectado':'Encerrado'),e.active&&!e.current?toolsBtn('dropDevice','Encerrar','Unlink',e.id):'')).join('')}
+    ${toolsBtn('logoutAll','Sair de todos os aparelhos','Unlink')}</div>`);
+ }catch(e){toast(e.message,true)}
+}
+async function checkDevice(){
+ if(!session.signed||!session.sessionStart||unlocking)return;
+ try{
+  const {entries}=await api('devices');
+  const last=state.deviceCheck||0;
+  if(entries.some(x=>!x.current&&x.created>last)){
+    logAlert('Outro acesso registrado. Confira os aparelhos em Minha conta.');toast('Outro acesso registrado. Confira os aparelhos em Minha conta.',true)
+  }
+  state.deviceCheck=Date.now();await save();
+ }catch{toast('Não foi possível verificar os acessos.',true)}
+}
+function eraseAccount(){
+ form('Excluir conta',`<p>Entre novamente nos últimos 5 minutos. Você perderá acesso à conta, ao saldo, aos históricos desta conta neste aparelho e à cópia online. Registros financeiros desvinculados, controles antifraude e arquivos vendidos podem ser mantidos. Cópias em outros aparelhos ficam nesses aparelhos.</p>
+ <label>Digite EXCLUIR<input required name="confirm" autocomplete="off" pattern="EXCLUIR"></label>`,'Excluir definitivamente',async d=>{
+  if(d.get('confirm')!=='EXCLUIR')return;
+  try{await api('erase',{confirm:'EXCLUIR'});await Vault.erase();forgetSession()}catch(e){toast(e.message,true)}
+ },'red')
+}
+function casePanel(){
+ const r=session.restriction;
+ return `${r?`<div class="surface"><h3>Conta suspensa</h3><p data-raw>${esc(r.reason)}</p>${r.until_ms<8640000000000000?dateString(r.until_ms):'Permanente'}
+ ${toolsBtn('ticket','Recorrer','FileText','appeal:account')}</div>`:''}
+ ${session.cases?.length?card('Minhas solicitações',session.cases.map(x=>line(ticketKinds[x.kind]+' · '+t(ticketStates[x.status]),x.response||x.detail)).join(''),'ClipboardList'):''}
+ ${state.blocked.length?card('Produtos bloqueados',state.blocked.map(k=>line(product(k)?.name||'Item da loja','',toolsBtn('unhide','Desbloquear','Eye',k))).join(''),'EyeOff'):''}`
+}
+function storeProtection(p){
+ return `<div class="toolActions">${toolsBtn('ticket','Denunciar produto','CircleAlert','report:'+p.key)}
+ ${toolsBtn('hideProduct','Ocultar produto','EyeOff',p.key)}</div>`
+}
+function bonusPanel(){
+ const b=session.calendar||{days:[],today:dayKey(),bonuses:[]};
+ const [year,month]=b.today.split('-').map(Number),n=new Date(year,month,0).getDate(),prefix=b.today.slice(0,8);
+ const reward=(type,heading,start,min,amount)=>{
+  const count=b.days.filter(d=>d>=start&&d<=b.today).length;
+  return line(heading,Math.min(count,min)+' / '+min+' '+t('dias')+' · +'+amount+' '+t('moedas'),b.bonuses.includes(type)?icon('Check','mint'):count>=min?toolsBtn('bonus','Resgatar','Gift',type):'')
+ };
+ return `<div class="hubGrid">
+ ${card('Calendário de recompensas',`<p>Resgate a visita diária para marcar o dia. A semana começa na segunda.</p>
+ <div class="calendar">${Array.from({length:n},(_,i)=>{
+  const day=prefix+String(i+1).padStart(2,'0');return `<span class="${b.days.includes(day)?'claimed':''} ${b.today===day?'today':''}">${i+1}</span>`
+ }).join('')}</div>`,'CalendarDays')}
+ ${card('Bônus de frequência',reward('week','Missão semanal',b.week,5,100)+reward('month','Missão mensal',prefix+'01',20,450)+line('Cupom promocional','Válido uma vez por conta.',toolsBtn('promo','Usar cupom','Ticket')),'Gift')}</div>`
+}
+function adminTools(){
+ const p=session.panel;if(!session.admin||!p)return '';
+ const sum=(session.overview?.sales||[]).reduce((a,x)=>a+x.cents,0);
+ return `<div class="hubGrid"><div>
+ ${card('Resultado financeiro',line('Recebimentos confirmados',reais(sum))+line('Despesas registradas',reais(p.total))+line('Resultado após despesas',reais(sum-p.total))+'<small>Acumulado da plataforma, incluindo apoios. Lance tarifas e tributos como despesas.</small><div class="toolActions">'+toolsBtn('expense','Registrar despesa','Plus')+'</div>','WalletCards')}
+ ${card('Orçamento mensal de API',['Pulse','Dawn','Zenith'].map(n=>line('ALV '+n,reais(p.spending.find(s=>s.category===n)?.cents||0)+' / '+reais(p.limits[n]||0),toolsBtn('budget','Definir limite','Gauge',n))).join('')+'<small>APIs offline. Limite zero bloqueia novas reservas de custo.</small>')}
+ ${card('Últimas despesas',p.expenses.map(e=>line(e.category+' · '+e.note,dateString(e.at),reais(e.cents))).join('')||emptyNote('Nenhuma despesa.'))}
+ ${card('Cupons',toolsBtn('coupon','Novo cupom','Plus')+p.coupons.map(x=>line(x.code,x.reward+' moedas · '+x.used+'/'+x.cap,toolsBtn('stopCoupon','Encerrar','X',x.code))).join(''))}
+ </div><div>${card('Operação',line('Modo manutenção','Pausa compras, anúncios e publicações.',toolsBtn('maintenance',p.limits.maintenance?'Desativar':'Ativar','Settings')))}
+ ${card('Denúncias, recursos e reembolsos',p.requests.map(x=>line(ticketKinds[x.kind]+' · '+(x.product||x.target),x.detail,toolsBtn('decision','Analisar','',x.id))).join('')||emptyNote('Nada pendente.'),'ShieldCheck')}
+ ${card('Histórico administrativo',p.audit.map(x=>line(adminActionName[x.action]||x.action,new Date(x.at).toLocaleString(state.lang)+' · '+x.target)).join('')||emptyNote('Nenhuma ação.'))}</div></div>`
+}
+function reviewCase(key){
+ const x=session.panel?.requests.find(s=>s.id===key);if(!x)return;
+ const actions=x.kind==='refund'?['refund']:x.kind==='appeal'?['restore']:x.product?['hide','suspend','ban']:[];
+ if(x.status==='open')actions.push('deny');
+ const labels={refund:x.status==='processing'?'Conferir estorno':'Estornar valor integral',restore:'Retirar suspensão',hide:'Ocultar produto',suspend:'Ocultar e suspender por 7 dias',ban:'Ocultar e suspender permanentemente',deny:'Recusar pedido'};
+ form('Analisar solicitação',`<p data-raw>${esc(x.detail)}</p><small data-raw>${esc(x.product||x.target)}</small><label>Decisão<select name="action" required><option value="">Escolha uma ação</option>${actions.map(a=>`<option value="${a}">${labels[a]}</option>`).join('')}</select></label>
+ <label>Resposta<textarea name="reply" required maxlength="240"></textarea></label>`,'Revisar',d=>confirmBox('Confirmar decisão?',labels[d.get('action')]+' · '+x.target,()=>manage(d.get('action'),{id:key,response:d.get('reply')})));
+}
+async function manage(action,data={}){
+ if(!session.admin)return;
+ try{await api('manage',{action,...data});modal.close();await refreshStore();toast('Alteração registrada.')}
+ catch(e){toast(e.message,true)}
+}
+function controlAction(a,v){
+ switch(a){
+ case 'devices':devices();break;
+ case 'dropDevice':devices(v);break;
+ case 'erase':eraseAccount();break;
+ case 'hideProduct':if(!state.blocked.includes(v))state.blocked.push(v);hubSave('Produto ocultado.');break;
+ case 'unhide':state.blocked=state.blocked.filter(k=>k!==v);hubSave();break;
+ case 'ticket':{
+  const [action,target]=v.split(':');
+  if(!session.signed){gate();break}
+  form(ticketKinds[action],`<label>Explique o motivo<textarea name="detail" minlength="5" maxlength="500" required></textarea></label><small>Não inclua dados pessoais ou bancários.</small>`,'Enviar',d=>mutateProfile('community',{action,target,detail:d.get('detail')}));break
+ }
+ case 'promo':if(gate())form('Usar cupom','<label>Código<input name="code" minlength="5" maxlength="24" required></label>','Resgatar',d=>mutateProfile('community',{action:'promo',code:d.get('code').trim().toUpperCase()}));break;
+ case 'bonus':if(gate())mutateProfile('community',{action:'bonus',period:v});break;
+ case 'decision':if(session.admin)reviewCase(v);break;
+ case 'maintenance':confirmBox('Alterar manutenção?','Isso altera o acesso à loja para todos os usuários.',()=>manage('maintenance',{enabled:!session.panel?.limits.maintenance}));break;
+ case 'stopCoupon':confirmBox('Encerrar cupom?',v,()=>manage('stopCoupon',{code:v}));break;
+ case 'coupon':form('Criar cupom',`<label>Código<input required name="code" minlength="5" maxlength="24"></label>
+ ${[['reward','Moedas',10000],['cap','Resgates',1000],['days','Dias',365]].map(([k,title,max])=>`<label>${title}<input type="number" required name="${k}" min="1" max="${max}"></label>`).join('')}`,'Criar',d=>manage('coupon',{code:d.get('code').trim().toUpperCase(),reward:+d.get('reward'),cap:+d.get('cap'),days:+d.get('days')}));break;
+ case 'expense':case 'budget':{
+  const expense=a==='expense';
+  form(expense?'Registrar despesa':'Limite mensal · '+v,`${expense?'<label>Categoria<select name="category"><option>Infraestrutura</option><option>Pulse</option><option>Dawn</option><option>Zenith</option><option>Outros</option></select></label><label>Descrição<input name="note" required maxlength="100"></label>':''}
+  <label>Valor em reais<input required type="number" min="${expense?'0.01':'0'}" max="1000000" name="amount" step="0.01"></label>`,'Salvar',d=>manage(a,{cents:Math.round(+d.get('amount')*100),note:d.get('note'),category:expense?d.get('category'):v}));break
+ }
+ default:return false
+ }
+ return true
+}

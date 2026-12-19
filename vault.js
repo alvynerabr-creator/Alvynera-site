@@ -6,12 +6,12 @@ const Vault = (() => {
     req.onsuccess=()=>resolve(req.result);
     req.onerror=()=>reject(req.error);
   });
-  let key=null, salt=null, revision=0, queue=Promise.resolve();
+  let slot="state",key=null, salt=null, revision=0, queue=Promise.resolve();
   const enc=new TextEncoder();
   const get=async()=>{
     const conn=await db;
     return new Promise((resolve,reject)=>{
-      const read=conn.transaction("local").objectStore("local").get("state");
+      const read=conn.transaction("local").objectStore("local").get(slot);
       read.onsuccess=()=>resolve(read.result);
       read.onerror=()=>reject(read.error);
     });
@@ -20,10 +20,10 @@ const Vault = (() => {
     const conn=await db;
     return new Promise((resolve,reject)=>{
       const tx=conn.transaction("local","readwrite"), store=tx.objectStore("local");
-      const old=store.get("state");
+      const old=store.get(slot);
       old.onsuccess=()=>{
         if((old.result?.revision||0)!==revision){tx.abort();return}
-        store.put({...data,revision:revision+1},"state");
+        store.put({...data,revision:revision+1},slot);
       };
       tx.oncomplete=()=>{revision++;resolve()};
       tx.onabort=()=>reject(tx.error||Error('conflict'));
@@ -68,5 +68,15 @@ const Vault = (() => {
     const trial=await derive(pass,saved.salt);
     await crypto.subtle.decrypt({name:'AES-GCM',iv:saved.iv},trial,saved.cipher);
   }
-  return {open,verify,save,protected:()=>!!key,ready:()=>queue};
+  async function erase(){
+    await queue;
+    const conn=await db;
+    await new Promise((resolve,reject)=>{
+      const tx=conn.transaction('local','readwrite');
+      tx.objectStore('local').delete(slot);
+      tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+    });
+  }
+  function select(uid){slot=uid?'profile:'+uid:'state';key=null;salt=null;revision=0}
+  return {select,derive,erase,open,verify,save,protected:()=>!!key,ready:()=>queue};
 })();

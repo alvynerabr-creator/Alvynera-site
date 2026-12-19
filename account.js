@@ -11,6 +11,7 @@ const actionBtn=(a,l,i,v='',css='btn')=>`<button type="button" class="${css}" da
 const openAccount=()=>actionBtn('account',session.signed?'Minha conta':'Entrar','UserRound','','btn');
 const gateMessage=()=>!session.signed?'Entre em uma conta para comprar ou resgatar moedas.':!profile()?'Verifique sua idade para continuar.':band()==='child'?'Compras e vendas ficam desativadas para esta faixa etária.':'Vincule uma conta responsável para continuar.';
 function gate(){
+  if(session.restriction){toast('Conta suspensa. Consulte Minha conta para recorrer.',true);return false}
   if(usable())return true;
   show('Minha conta',`<div class="content"><p>${gateMessage()}</p><div class="foot">${actionBtn('account',session.signed?'Idade e família':'Ver opções de login','UserRound','','primary')}</div></div>`);
   return false;
@@ -29,7 +30,8 @@ function identityPage(){
        ${session.admin?actionBtn('admin','Painel administrativo','ShieldCheck','','btn provider'):''}
        </div>${familyPanel(me)}`}
       ${agePanel()}</div>
-      <div>${securityPanel()}<div class="surface"><h3>Serviços</h3>
+      <div>${casePanel()}${securityPanel()}${extraSecurity()}<div class="surface"><h3>Serviços</h3>
+      ${toolsBtn('hub','Memórias e dados','Layers','data','btn provider')}
       ${actionBtn('finance','Financeiro e pagamentos','WalletCards','','btn provider')}
       ${actionBtn('connectors','Conectores','Unlink','','btn provider')}
       ${actionBtn('limits','Cota de uso','Gauge','','btn provider')}
@@ -72,10 +74,7 @@ function connectorPanel(){
 }
 
 
-function costPreview(){
-  const history=(current?.messages||[]).slice(-8).map(x=>x.text).join('\n');
-  return rateLimit({text:msg.value,context:contextText(contextNow()),history,files,model:state.model,think:state.think})
-}
+function costPreview(){return estimate()}
 function meter(){
   const el=$('#usageMeter');if(!el||!state.store)return;
   const visible=!!(msg.value.trim()||files.length);
@@ -185,7 +184,7 @@ function adPanel(){
 
 
 async function mutateProfile(path,payload){
-  try{await api(path,payload);modal.close();await refreshStore();render();toast('Conta atualizada.')}catch(e){toast(e.message,true)}
+  try{await api(path,payload);modal.close();await refreshStore();logAlert('Conta atualizada.');await save();render();toast('Conta atualizada.')}catch(e){toast(e.message,true)}
 }
 function extrasAction(a,v){
   switch(a){

@@ -7,3 +7,8 @@ CREATE TABLE IF NOT EXISTS logins (
 CREATE INDEX IF NOT EXISTS login_accounts ON logins(sub, expires);
 CREATE INDEX IF NOT EXISTS expires_attempts ON attempts(expires);
 CREATE INDEX IF NOT EXISTS expires_logins ON logins(expires);
+
+CREATE TABLE IF NOT EXISTS login_activity(
+ id TEXT PRIMARY KEY, sub TEXT NOT NULL, link TEXT UNIQUE NOT NULL, device TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS devices ON login_activity(sub,created);

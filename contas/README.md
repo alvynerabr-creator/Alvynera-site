@@ -30,7 +30,7 @@ A API usa uma página de pagamento hospedada pela Stripe. Pix e cartão dependem
 
 * Configure o webhook na origem da API comercial, no caminho `/api/stripe`, para `checkout.session.completed` e `checkout.session.async_payment_succeeded`. A API valida a assinatura e confere a sessão com a Stripe. A tela de pedidos também permite consultar manualmente o pagamento.
 * Segredos exclusivos da API comercial são `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET`. A cobrança fica desligada enquanto `STRIPE_ENABLE` for diferente de `yes`. O registro financeiro aceita apenas confirmações de produção. Os testes locais usam dublês sem acesso à rede.
-* Antes de operar com dinheiro, valide em ambiente separado toda a conciliação com o provedor, inclusive pedidos simultâneos, reembolsos, contestações e pagamentos tardios. A automatização de estornos e repasses a criadores ainda não foi implementada. O painel mostra receita bruta confirmada. Moedas de teste não permitem saque. A campanha de 30 segundos é interna.
+* Antes de operar com dinheiro, valide em ambiente separado toda a conciliação com o provedor, inclusive pedidos simultâneos, reembolsos, contestações e pagamentos tardios. Os pedidos de reembolso integral passam pela fila administrativa e pela confirmação da Stripe. Repasses a criadores e estornos parciais ainda não estão automatizados. O painel mostra receita bruta confirmada. Moedas de teste não permitem saque. A campanha de 30 segundos é interna.
 * O catálogo de demonstração contém materiais distribuídos com a interface. Para vender arquivos exclusivos em produção, mantenha o conteúdo pago em armazenamento privado, como no envio de produtos para análise.
 
 ## Testes
@@ -39,3 +39,14 @@ Execute `node contas/test.mjs` com Node 24 no repositório. O teste usa um Googl
 
 Para conferir a proteção local, abra **Minha conta → Proteger meus dados**, crie uma senha exclusiva, use **Bloquear agora** e recarregue a página. A senha local nunca deve ser a senha do Google. A cópia JSON exportada não é criptografada. O código de armazenamento está em [vault.js](../vault.js).
 
+
+
+## Central e administração
+
+Aplique novamente o arquivo de estrutura do banco de sessões antes de usar a versão 0.7. Ele cria a tabela de histórico de aparelhos sem apagar sessões. As alterações do banco da loja são aplicadas pela hospedagem da API.
+
+* A Central separa perfis por conta e mantém a memória desligada até o usuário ativá-la. O modo temporário ignora memórias. Conversas antigas de visitantes continuam no perfil local de visitante. Faça um backup com senha ao trocar de endereço ou aparelho.
+* O envio e a importação de cópias são manuais. Não há compartilhamento automático de históricos. Uma cópia online por conta verificada é mantida, com limite de 12 MB. Memórias importadas começam pausadas. A senha da cópia não é enviada à loja.
+* Na aba Financeiro, a conta administradora pode registrar custos, definir limites de reserva de API por modelo, gerenciar cupons, aplicar manutenção e revisar solicitações. O valor após despesas depende dos gastos lançados. As APIs de inferência permanecem offline. Antes de conectá-las, use a reserva atômica de custo no servidor e concilie o valor efetivo após cada chamada.
+* Login e idade verificada são necessários para usar a carteira. As missões de conteúdo local registram o tipo da ação no servidor sem transferir os textos. Não atribua valor de saque às moedas. Essa validação não comprova que a pessoa realizou o trabalho ou que duas contas são de pessoas distintas.
+* Reembolsos confirmados saem da receita e do ranking. Não há cobrança ativa nesta versão. Teste a integração real em ambiente apropriado antes de aceitar valores. A moderação dos personagens entrará em outra etapa.
