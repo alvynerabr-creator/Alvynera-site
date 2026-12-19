@@ -27,7 +27,7 @@ function hubPage(){
 function openHub(key){
  hubTab=Object.hasOwn(hubPages,key)?key:'memories';hubFind='';
  if(hubTab==='lab'&&labDraft===null)labDraft=msg.value;
- if(hubTab==='news'&&state.lastRelease!=='7'){state.lastRelease='7';save()}
+ if(hubTab==='news'&&state.lastRelease!=='8'){state.lastRelease='8';save()}
  enterShop('hub');
 }
 function activeMemories(){
@@ -99,7 +99,8 @@ function compareModels(){
  if(!$('#labText'))return;
  const think=Number($('#labThink').value);
  labDraft=$('#labText').value;
- $('#compareResult').innerHTML=models.map(([n,ic,desc],i)=>line('ALV '+n,t(desc)+' · '+num(estimate(labDraft,i,think,false))+' '+t('pontos'),toolsBtn('chooseLab','Usar',ic,i))).join('')+line('Econômico',num(estimate(labDraft,0,1,true))+' '+t('pontos'),toolsBtn('chooseLab','Usar','Zap','eco'));
+ const points=n=>num(n)+' '+t(n===1?'ponto':'pontos');
+ $('#compareResult').innerHTML=models.map(([n,ic,desc],i)=>line('ALV '+n,t(desc)+' · '+points(estimate(labDraft,i,think,false)),toolsBtn('chooseLab','Usar',ic,i))).join('')+line('Econômico',points(estimate(labDraft,0,1,true)),toolsBtn('chooseLab','Usar','Zap','eco'));
 }
 function estimate(text=msg.value,model=state.model,think=state.think,eco=state.eco){
  const history=(current?.messages||[]).slice(eco?-2:-8).map(x=>x.text).join('\n');
@@ -116,7 +117,7 @@ function appearancePage(){
  ${Object.entries(looks).map(([kind,choices],i)=>card(['Tema','Fundo','Fonte'][i],`<div class="toolActions">${choices.map(([key,name])=>`<button class="btn swatch ${key}" data-do="stylePick" data-v="${kind}:${key}" aria-pressed="${state.look[kind]===key}">${state.look[kind]===key?icon('Check'):''} ${t(name)}</button>`).join('')}</div>`)).join('')}`
 }
 function newsPage(){
- return `<div class="hubGrid"><div>${card('Central de notificações',`<div class="notice">${icon('Sparkles')}<div><b>Alvynera 0.7</b><p>Memórias opcionais, favoritos, modo econômico e cópias protegidas já estão disponíveis.</p></div></div>
+ return `<div class="hubGrid"><div>${card('Central de notificações',`<div class="notice">${icon('Sparkles')}<div><b>Alvynera 0.8</b><p>Experimente as 12 molduras de perfil.</p>${toolsBtn("frames","Molduras","Gem")}</div></div>
  ${state.alerts.map(a=>line(a.title,new Date(a.at).toLocaleString(state.lang))).join('')}
  ${state.alerts.length?toolsBtn('clearAlerts','Limpar notificações','Trash2'):''}`,'Bell')}
  ${card('Conta',line('Avisos de confirmação','Alertas importantes permanecem visíveis.',toolsBtn('noticeToggle',state.notices?'Desativar':'Ativar'))+toolsBtn('account','Conta e segurança','ShieldCheck'))}</div>

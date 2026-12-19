@@ -30,12 +30,15 @@ function agePanel(){
   <details><summary>Regras por idade</summary><p>Até 12 anos, supervisão familiar e sem personagens. Dos 13 aos 16, o responsável autoriza ações sensíveis. Aos 17, uso independente com proteção juvenil. Anúncios e pagamentos em reais exigem 18 anos.</p></details></section>`
 }
 function adBanner(){
- const done=wallet().ledger.some(x=>x.ref==='ad:'+dayKey());
+ if(profile()&&band()!=='adult')return '';
+ const done=activeQuota().demoChat===1;
  return `<section class="videoCard">
-  <div class="videoBadge"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8Z"/></svg></div>
-  <div class="videoInfo"><strong>Ganhe 15 moedas</strong><p>Vídeo de 30 segundos · uma vez por dia</p>
-  <small>${done?'Você já recebeu a recompensa de hoje.':'Para contas com 18 anos ou mais. Sem anúncios pagos no momento.'}</small></div>
-  <button class="primary" data-do="internalAd" ${done?'disabled':''}>${done?'Recebido':'Assistir anúncio'}</button></section>`
+  <div class="videoBadge">${icon('Zap')}</div>
+  <div class="videoInfo"><strong>Crédito de chat · Simulação</strong>
+   <p>30 segundos opcionais · 1 ponto de teste por dia</p>
+   <small>${done?'Crédito de teste ativo até a renovação da cota.':'Pular mantém a cota grátis. Sem moedas, compras, transferências ou saque.'}</small>
+   <small>Somente para contas com 18 anos ou mais e idade verificada.</small></div>
+  <button class="primary" data-do="internalAd" ${done?'disabled':''}>${done?'Recebido':'Simular anúncio'}</button></section>`
 }
 function financePage(){
  const bills=session.receipts||[],paid=session.summary;

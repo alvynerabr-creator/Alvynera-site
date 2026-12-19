@@ -21,7 +21,7 @@ const t=s=>translations[s]?.[{'en':0,'es':1}[state.lang]]??s;
 const user=()=>state.name||t('Visitante');
 const spaceTitle=s=>s.initial?t(s.title):s.title;
 const spaceBy=key=>state.spaces.find(s=>s.id===key);
-const avatar=(img=state.photo)=>`<span class="avatar">${img?`<img src="${esc(img)}" alt="">`:esc(Array.from(user())[0].toUpperCase())}</span>`;
+const avatar=(img=state.photo)=>frameAvatar(img);
 const btn=(action,name,label,cls='icon',value='')=>`<button type="button" class="${cls}" data-do="${action}" data-v="${esc(value)}" title="${esc(t(label))}" aria-label="${esc(t(label))}">${icon(name)}</button>`;
 const nav=(act,ic,label,v='',cls='',sub='',on=false)=>`<button type="button" class="nav ${cls} ${on?'selected':''}" data-do="${act}" data-v="${esc(v)}">${icon(ic)}<span class="spacer">${esc(t(label))} ${sub?`<small>${esc(t(sub))}</small>`:''}</span>${on?icon('Check'):''}</button>`;
 function html(el,source){
@@ -60,11 +60,11 @@ function side(){
   html($('#side'),`<div class="brand flex">${logo}<b>Alvynera</b><span class="spacer"></span>${btn('sidebar','PanelLeft','Recolher menu')}</div>
     <button class="new" data-do="new">${icon('SquarePen')}Nova conversa</button>
     <button class="nav" data-do="search">${icon('Search')}<span>Buscar conversas</span><kbd>Ctrl K</kbd></button>
-    ${nav('hub','Layers','Central','memories','hubShortcut',state.lastRelease==='7'?'':'Nova',shopTab==='hub')}
+    ${nav('hub','Layers','Central','memories','hubShortcut',state.lastRelease==='8'?'':'Nova',shopTab==='hub')}
     ${nav('prompts','BookMarked','Prompts')}
     ${nav('library','Files','Arquivos')}
     ${hasChar()?nav('characters','MessageCircle','Personagens'):''}
-    ${nav('market','Store','Loja','','','',shopTab==='market')}
+    ${nav('market','Store','Loja','','','',shopTab==='market'||shopTab==='frames')}
     ${nav('finance','WalletCards','Financeiro','','','',shopTab==='finance')}
     <div id="navbody">
     <div class="sectionHead"><button data-do="folders">Espaços ${icon(collapsed?'ChevronRight':'ChevronDown')}</button>${btn('addSpace','Plus','Criar espaço')}</div>
@@ -83,7 +83,7 @@ function header(){
     <button id="model" data-do="models" aria-haspopup="true" title="${t('Alterar modelo')}">${icon(m[1])}ALV ${m[0]} ${icon('ChevronDown')}</button>
     <button id="off" data-do="offline" title="${t('Modelo indisponível')}" aria-label="${t('Modelos offline')}">Offline</button>
     <div class="spacer"></div>
-    <button class="icon bellBtn" data-do="hub" data-v="news" aria-label="${t('Notificações')}">${icon('Bell')}${state.lastRelease==='7'?'':'<i></i>'}</button>
+    <button class="icon bellBtn" data-do="hub" data-v="news" aria-label="${t('Notificações')}">${icon('Bell')}${state.lastRelease==='8'?'':'<i></i>'}</button>
     <button class="icon accountIcon"  data-do="account" aria-label="${t(session.signed?'Minha conta':'Entrar')}">${icon(session.signed?'CircleUserRound':'UserRound')}</button>
     <button id="quota"  class="${remaining()<=5?'empty':''}" data-do="quota" title="${t('Cota de uso')}">${icon('Gauge')}${remaining()} / ${state.usage.limit}</button>
     <button id="temporary" class="icon ${temporary?'selected':''}" data-do="temp" aria-label="${t('Conversa temporária')}" aria-pressed="${temporary}" title="${t('Conversa temporária')}">${icon('MessageCircleDashed')}</button>
@@ -331,7 +331,7 @@ function settingsPage(tab=0){
   let body=[
     `<form id="profileForm"><div class="photoRow">${avatar()}<button class="btn" type="button" data-do="photo">Alterar foto</button>${btn('removePhoto','Trash2','Remover foto')}</div>
       <label>Nome de exibição<input data-raw name="display" maxlength="36" value="${esc(state.name)}" placeholder="${t('Visitante')}"></label>
-      <p>Perfil local neste navegador.</p>${openAccount()} ${actionBtn("connectors","Conectores","Unlink")}
+      <p>Perfil local neste navegador.</p>${actionBtn("frames","Molduras","Gem")} ${openAccount()} ${actionBtn("connectors","Conectores","Unlink")}
       <div class="foot"><button class="primary" type="submit">Salvar alterações</button></div></form>`,
     `<p>Proteja o perfil, os anexos e o histórico neste navegador com uma senha local.</p>
       <div class="row"><span>Criptografia local<small>${locked?'Ativada':'Desativada'}</small></span><button class="btn" data-do="password" ${storageOK&&crypto.subtle?'':'disabled'}>${locked?'Alterar senha':'Criar senha'}</button></div>

@@ -511,10 +511,6 @@ Object.assign(translations,{
   "Sign in to buy or redeem coins.",
   "Inicia sesión para comprar o canjear monedas."
  ],
- "Ganhe 15 moedas": [
-  "Earn 15 coins",
-  "Gana 15 monedas"
- ],
  "Vídeo de 30 segundos · uma vez por dia": [
   "30-second video · Once daily",
   "Video de 30 segundos · Una vez al día"
@@ -1071,10 +1067,6 @@ Object.assign(translations,{
   "Rewarded ad",
   "Anuncio con recompensa"
  ],
- "30 segundos · 15 moedas": [
-  "30 seconds · 15 coins",
-  "30 segundos · 15 monedas"
- ],
  "Nenhum anúncio pago disponível. A campanha de teste exige conta com 18 anos ou mais e idade verificada.": [
   "No paid ads available. The test campaign requires a verified account age of 18 or older.",
   "No hay anuncios pagados disponibles. La campaña de prueba requiere una cuenta con edad verificada de 18 años o más."
@@ -1206,5 +1198,251 @@ Object.assign(translations,{
  "Ative a verificação em duas etapas no provedor da conta. A senha local protege apenas os dados salvos neste navegador.": [
   "Enable two-step verification with your sign-in provider. The local password protects data in this browser only.",
   "Activa la verificación en dos pasos con tu proveedor. La contraseña local solo protege los datos de este navegador."
+ ]
+});
+Object.assign(translations,{
+ "Molduras": [
+  "Frames",
+  "Marcos"
+ ],
+ "Molduras de perfil": [
+  "Profile frames",
+  "Marcos de perfil"
+ ],
+ "Todas": [
+  "All",
+  "Todos"
+ ],
+ "Minhas": [
+  "My frames",
+  "Mis marcos"
+ ],
+ "Efeitos": [
+  "Effects",
+  "Efectos"
+ ],
+ "Veja como ficam no seu perfil antes de escolher.": [
+  "Preview them on your profile before choosing.",
+  "Prueba cómo quedan en tu perfil antes de elegir."
+ ],
+ "Experimente com a sua foto": [
+  "Try with your photo",
+  "Pruébalos con tu foto"
+ ],
+ "Durante a assinatura": [
+  "While subscribed",
+  "Durante la suscripción"
+ ],
+ "Em uso": [
+  "Equipped",
+  "En uso"
+ ],
+ "Na coleção": [
+  "Owned",
+  "En tu colección"
+ ],
+ "Você ainda não tem molduras.": [
+  "Your collection is empty.",
+  "Aún no tienes marcos."
+ ],
+ "Entre para ver suas molduras.": [
+  "Sign in to see your frames.",
+  "Inicia sesión para ver tus marcos."
+ ],
+ "Ver todas": [
+  "View all",
+  "Ver todos"
+ ],
+ "As molduras avulsas ficam na sua coleção. A moldura de cada plano dura enquanto ele estiver ativo.": [
+  "Individual purchases stay in your collection. Plan frames are available while that plan is active.",
+  "Los marcos comprados se quedan en tu colección. Cada plan ofrece un marco mientras esté activo."
+ ],
+ "As compras em reais ainda estão desativadas.": [
+  "Payments in BRL are currently disabled.",
+  "Las compras en reales siguen desactivadas."
+ ],
+ "Movimento reduzido no aparelho": [
+  "Reduced motion is enabled on your device",
+  "Movimiento reducido en el dispositivo"
+ ],
+ "Remover moldura": [
+  "Remove frame",
+  "Quitar marco"
+ ],
+ "Usar no perfil": [
+  "Equip frame",
+  "Usar en el perfil"
+ ],
+ "Ver assinaturas": [
+  "View plans",
+  "Ver suscripciones"
+ ],
+ "Entrar para comprar": [
+  "Sign in to buy",
+  "Inicia sesión para comprar"
+ ],
+ "Comprar com moedas": [
+  "Buy with coins",
+  "Comprar con monedas"
+ ],
+ "Comprar em reais": [
+  "Buy in BRL",
+  "Comprar en reales"
+ ],
+ "Exclusiva deste plano enquanto a assinatura estiver ativa.": [
+  "Exclusive to this plan while the subscription is active.",
+  "Exclusivo de este plan mientras esté activo."
+ ],
+ "Compra única em reais. A moldura fica na sua coleção.": [
+  "One-time BRL purchase. The frame stays in your collection.",
+  "Compra única en reales. El marco se queda en tu colección."
+ ],
+ "Compra única com moedas. A moldura fica na sua coleção.": [
+  "One-time coin purchase. The frame stays in your collection.",
+  "Compra única con monedas. El marco se queda en tu colección."
+ ],
+ "Moldura anterior": [
+  "Previous frame",
+  "Marco anterior"
+ ],
+ "Próxima moldura": [
+  "Next frame",
+  "Siguiente marco"
+ ],
+ "Trocar foto de teste": [
+  "Change preview photo",
+  "Cambiar foto de prueba"
+ ],
+ "Testar com foto": [
+  "Try with a photo",
+  "Probar con una foto"
+ ],
+ "Retirar foto de teste": [
+  "Remove preview photo",
+  "Quitar foto de prueba"
+ ],
+ "A foto de teste fica só nesta prévia.": [
+  "Your test photo stays in this preview.",
+  "La foto de prueba solo se usa en esta vista previa."
+ ],
+ "Use uma foto JPG, PNG ou WebP de até 5 MB.": [
+  "Choose a JPG, PNG or WebP photo up to 5 MB.",
+  "Usa una foto JPG, PNG o WebP de hasta 5 MB."
+ ],
+ "Não foi possível abrir a imagem.": [
+  "Could not open this image.",
+  "No se pudo abrir la imagen."
+ ],
+ "Moldura aplicada.": [
+  "Frame equipped.",
+  "Marco aplicado."
+ ],
+ "Moldura removida.": [
+  "Frame removed.",
+  "Marco retirado."
+ ],
+ "Maré de Pérola": [
+  "Pearl Tide",
+  "Marea de Perlas"
+ ],
+ "Cerejeira": [
+  "Cherry Blossom",
+  "Cerezo"
+ ],
+ "Órbita Lilás": [
+  "Lilac Orbit",
+  "Órbita Lila"
+ ],
+ "Fênix Solar": [
+  "Solar Phoenix",
+  "Fénix Solar"
+ ],
+ "Dragão das Marés": [
+  "Tidal Dragon",
+  "Dragón de las Mareas"
+ ],
+ "Rosa da Meia-noite": [
+  "Midnight Rose",
+  "Rosa de Medianoche"
+ ],
+ "Asas Celestes": [
+  "Celestial Wings",
+  "Alas Celestiales"
+ ],
+ "Louros de Bronze": [
+  "Bronze Laurels",
+  "Laureles de Bronce"
+ ],
+ "Lua de Prata": [
+  "Silver Moon",
+  "Luna de Plata"
+ ],
+ "Coroa de Ouro": [
+  "Golden Crown",
+  "Corona de Oro"
+ ],
+ "Prisma de Platina": [
+  "Platinum Prism",
+  "Prisma de Platino"
+ ],
+ "Asas de Diamante": [
+  "Diamond Wings",
+  "Alas de Diamante"
+ ],
+ "Crédito de chat · Simulação": [
+  "Chat credit · Demo",
+  "Crédito de chat · Simulación"
+ ],
+ "30 segundos opcionais · 1 ponto de teste por dia": [
+  "Optional 30 seconds · 1 demo point per day",
+  "30 segundos opcionales · 1 punto de prueba al día"
+ ],
+ "Crédito de teste ativo até a renovação da cota.": [
+  "Demo credit is active until your quota renews.",
+  "Crédito activo hasta que se renueve tu cuota."
+ ],
+ "Pular mantém a cota grátis. Sem moedas, compras, transferências ou saque.": [
+  "Skipping keeps your free quota. No coins, purchases, transfers or cash out.",
+  "Si lo omites conservas tu cuota gratis. Sin monedas, compras, transferencias ni retiros."
+ ],
+ "Somente para contas com 18 anos ou mais e idade verificada.": [
+  "For verified accounts aged 18 and over.",
+  "Solo para cuentas verificadas de 18 años o más."
+ ],
+ "Simular anúncio": [
+  "Simulate ad",
+  "Simular anuncio"
+ ],
+ "30 segundos · 1 ponto de teste": [
+  "30 seconds · 1 demo point",
+  "30 segundos · 1 punto de prueba"
+ ],
+ "Pular": [
+  "Skip",
+  "Omitir"
+ ],
+ "Assistir por 30 s": [
+  "Watch for 30 s",
+  "Ver durante 30 s"
+ ],
+ "Crédito de teste confirmado para o chat.": [
+  "Demo chat credit confirmed.",
+  "Crédito de prueba confirmado para el chat."
+ ],
+ "Simulação sem receita. Você recebe 1 ponto de teste só para o chat até a renovação diária. A contagem pausa ao sair da aba.": [
+  "This demo generates no revenue. Get 1 test point for chat until the daily reset. The timer pauses in the background.",
+  "Simulación sin ingresos. Obtienes 1 punto de prueba solo para el chat hasta la renovación diaria. El contador se pausa al salir de la pestaña."
+ ],
+ "O anúncio de teste oferece crédito de chat.": [
+  "The demo ad offers chat credit.",
+  "El anuncio de prueba ofrece crédito de chat."
+ ],
+ "Ver cota": [
+  "View quota",
+  "Ver cuota"
+ ],
+ "Experimente as 12 molduras de perfil.": [
+  "Try all 12 profile frames.",
+  "Prueba los 12 marcos de perfil."
  ]
 });

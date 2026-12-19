@@ -43,18 +43,40 @@ function rateLimit({text='',context='',history='',files=[],model=0,think=0}){
   return Math.ceil(Math.max(1,textCost+fileCost)*factor*depth)
 }
 function quotaSnapshot(rows,tier,now){
-  let limit=plans[tier].limit,used=0,extra=0,reset=false;
+  let limit=plans[tier].limit,used=0,extra=0,demoChat=0,reset=false;
   for(const r of rows){
     if(r.expires<=now)continue;
     if(r.kind==='raise')limit+=r.units;
     if(r.kind==='boost')extra+=r.units;
     if(r.day===dayKey(now)){
+      if(r.kind==='chat_demo')demoChat=1;
       if(r.kind==='debit')used+=r.units;
       if(r.kind==='reset'){used-=r.units;reset=true}
     }
   }
-  return {limit,extra,used:Math.max(0,used),left:Math.max(0,limit-Math.max(0,used))+extra,reset};
+  return {limit,extra,demoChat,used:Math.max(0,used),left:Math.max(0,limit-Math.max(0,used))+extra,reset};
 }
 function resetCost(q){return Math.max(1,Math.ceil(Math.min(q.used,q.limit)*quotaGoods.reset.price/60))}
 
 const itemNames={island:'Ilha suspensa',dunes:'Dunas de Vênus',studio:'Laboratório de código',gems:'Cristais de Órion',moon:'Serra lunar',story:'Oficina de histórias',mentor:'Professor particular',mapa:'Arquiteto de mundos',review:'Revisor de redação',pitch:'Do jogo ao protótipo'};
+
+// O canal define a unidade do preço. Um plano concede a moldura do próprio nível.
+const frameCatalog=[
+ ['mare','Maré de Pérola','coins',350],
+ ['sakura','Cerejeira','coins',600],
+ ['orbita','Órbita Lilás','coins',950],
+ ['fenix','Fênix Solar','cash',690],
+ ['dragao','Dragão das Marés','cash',990],
+ ['rosa','Rosa da Meia-noite','cash',1290],
+ ['asas','Asas Celestes','cash',1490],
+ ['bronze','Louros de Bronze','plan',0,1],
+ ['prata','Lua de Prata','plan',0,2],
+ ['ouro','Coroa de Ouro','plan',0,3],
+ ['platina','Prisma de Platina','plan',0,4],
+ ['diamante','Asas de Diamante','plan',0,5]
+].map(([key,name,channel,price,tier=0],index)=>({key:'ring-'+key,name,channel,price,tier,index}));
+const findFrame=key=>frameCatalog.find(f=>f.key===key);
+function hasFrame(w,f,at=Date.now()){
+ if(!f||!w)return false;
+ return f.channel==='plan'?w.plan===f.tier&&w.expires>at:w.items.includes(f.key);
+}

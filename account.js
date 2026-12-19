@@ -20,6 +20,7 @@ function identityPage(){
   const me=profile();
   return `<div class="marketTitle"><div><h1>Minha conta</h1><p>Acesso, proteção e controles de família</p></div>
     ${session.signed?actionBtn('logout','Sair','Unlink'):''}</div>
+    ${profileFrameLink()}
     <div class="accountGrid">
       <div>${!session.signed?accountPanel():!me?'<div class="surface"><h3>Conta conectada</h3><p>Verifique sua idade para liberar o acesso.</p></div>':
       `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>Conta conectada</b></div>
@@ -83,12 +84,18 @@ function meter(){
   el.classList.toggle('over',amount>remaining());
   el.textContent=t('Estimativa')+' · '+num(amount)+' '+t(amount===1?'ponto':'pontos')+' · '+t('Offline, sem desconto');
 }
-const activeQuota=()=>session.wallet?.quota||{limit:60,used:0,left:60,extra:0,reset:false};
+// Only the chat simulator includes demo credit. Store credit and the actual quota are separate.
+const activeQuota=()=>{
+ const q=session.wallet?.quota||{limit:60,used:0,left:60,extra:0,reset:false};
+ const bonus=q.demoChat===1?1:0;
+ return {...q,extra:q.extra+bonus,left:q.left+bonus};
+};
 function limitPage(){
   const q=activeQuota();
   return `<div class="marketTitle"><div><h1>Cota de uso</h1><p>Pontos por dia · renovação à meia-noite de Brasília</p></div></div>
     <div class="balance"><div><span>Disponíveis hoje</span><h2>${num(q.left)} / ${num(q.limit+q.extra)} ${t('pontos')}</h2></div><span>${num(q.extra)} ${t('pontos extras')}</span></div>
     <div class="notice">${icon('Info')}<span>A IA está offline. A estimativa não desconta pontos. Com a cota cheia, a redefinição fica bloqueada.</span></div>
+    ${adBanner()}
     <div class="plansGrid extras">${Object.entries(quotaGoods).map(([k,p])=>{
       const unavailable=k==='reset'&&(!q.used||q.reset)||k==='raise'&&q.limit>=planNow().limit+250;
       return `<article class="planBox"><div class="flex">${icon(p.icon)}<h3>${p.name}</h3></div>
@@ -116,7 +123,7 @@ function pulsePage(){
     <small>O nome só aparece com autorização. Apoios anônimos contam para a meta.</small>
    </div>`;
 }
-function payChoice({sku,title,cost,only=false,creator=false,credit=0}){
+function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=false}){
   if(!gate())return;
   const help=profile().requests.find(r=>r.sku===sku&&r.cost===cost),support=sku.startsWith('support:');
   const need=band()==='teen'&&cost>0;
@@ -129,7 +136,7 @@ function payChoice({sku,title,cost,only=false,creator=false,credit=0}){
     ${sku.startsWith('plan:')?'<small>Válido por 30 dias. Sem renovação automática.</small>':''}
     ${!only&&cost?`<div class="payChoice"><div><b>Dinheiro · ${reais(cost)}</b><small>${cash?'Pagamento único em página segura.':brlReason}</small></div>
       <button class="btn" id="payCash" ${cash?'':'disabled'}>${cash?'Pagar em reais':'Indisponível'}</button></div>`:''}
-    ${support?'<label>Apelido público opcional<input id="publicAlias" maxlength="24" placeholder="Deixe vazio para apoiar anonimamente"></label>':
+    ${support?'<label>Apelido público opcional<input id="publicAlias" maxlength="24" placeholder="Deixe vazio para apoiar anonimamente"></label>':cashOnly?'':
     `<div class="payChoice"><div><b>${cost?coinTag(cost):t('Grátis')}</b><small>Saldo · ${num(wallet().balance)} ${t('moedas')}</small>
       ${!enough?`<small>Faltam ${num(cost-wallet().balance)} moedas.</small>`:ask?'<small>Autorização familiar necessária para esta compra.</small>':'<small>Sem cobrança em reais.</small>'}</div>
       ${!enough?actionBtn('wallet','Ganhar moedas','Coins'):`<button class="primary" id="payCoins" ${ask&&help?'disabled':''}>${ask?(help?'Aguardando':'Pedir autorização'):(cost?'Usar moedas':'Obter')}</button>`}</div>`}
@@ -147,27 +154,31 @@ function payChoice({sku,title,cost,only=false,creator=false,credit=0}){
         if(cashMode){if(result.url?.startsWith('https://checkout.stripe.com/'))location.assign(result.url);return}
         modal.close();previewQuota=null;
         await refreshStore();render();toast(req?'Pedido enviado ao responsável.':'Compra confirmada.');
-        if(!req&&sku.startsWith('buy:'))detailsOf(product(sku.slice(4)));
+        if(!req&&sku.startsWith('buy:')){
+          const frame=findFrame(sku.slice(4));
+          if(frame)showFrame(frame);else detailsOf(product(sku.slice(4)));
+        }
       }catch(err){toast(err.message,true)}
     });
   }
 }
 function adPanel(){
   if(!session.signed||band()!=='adult'){
-    show('Anúncio recompensado',`<div class="content"><h3>30 segundos · 15 moedas</h3><p>Nenhum anúncio pago disponível. A campanha de teste exige conta com 18 anos ou mais e idade verificada.</p>
+    show('Anúncio recompensado',`<div class="content"><h3>30 segundos · 1 ponto de teste</h3><p>Nenhum anúncio pago disponível. A campanha de teste exige conta com 18 anos ou mais e idade verificada.</p>
     <p>${!session.signed?'Entre para participar. O saldo do visitante permanece em zero.':!profile()?'Verifique sua idade em Minha conta.':'Esta campanha não está disponível para sua faixa etária.'}</p>
     <div class="foot">${openAccount()}</div></div>`);return;
   }
-  const done=wallet().ledger.some(x=>x.ref==='ad:'+dayKey());
+  const done=activeQuota().demoChat===1;
   show('Anúncio recompensado',`<div class="content">
    <div class="houseAd">${logo}<h2>Conheça o ALV Pulse</h2><p id="adLine">Campanha interna da Alvynera · 30 segundos</p></div>
-   <progress id="adTime" value="0" max="30"></progress><small>Campanha de teste sem receita publicitária. Até 15 moedas por dia. A contagem pausa ao sair da aba.</small>
-   <div class="foot"><button id="adPlay" class="primary" ${done?'disabled':''}>${done?'Recebido':'Assistir por 30 s'}</button></div></div>`);
+   <progress id="adTime" value="0" max="30"></progress><small>Simulação sem receita. Você recebe 1 ponto de teste só para o chat até a renovação diária. A contagem pausa ao sair da aba.</small>
+   <div class="foot">${actionBtn("close","Pular")}<button id="adPlay" class="primary" ${done?'disabled':''}>${done?'Recebido':'Assistir por 30 s'}</button></div></div>`);
   const b=$('#adPlay');
   b.onclick=async()=>{
     b.disabled=true;
     try{
       const {ticket}=await api('ad',{start:true});
+      if(!modal.open||!b.isConnected)return;
       let n=0;clearInterval(adTimer);
       adTimer=setInterval(async()=>{
         if(!modal.open||!b.isConnected){clearInterval(adTimer);return}
@@ -175,7 +186,7 @@ function adPanel(){
         n++;$('#adTime').value=n;b.textContent=(30-n)+' s';
         $('#adLine').textContent=['O primeiro projeto independente da Alvynera.','A meta inicial financia pesquisa e testes.','Acompanhe o progresso em Apoiar o ALV Pulse.'][Math.min(2,Math.floor(n/10))];
         if(n>=30){
-          clearInterval(adTimer);try{await api('ad',{ticket});modal.close();await refreshStore();toast('15 moedas recebidas.')}catch(err){toast(err.message,true)}
+          clearInterval(adTimer);try{const r=await api('ad',{ticket});if(!r.simulation)throw Error('Simulação inválida.');if(b.isConnected)modal.close();await refreshStore();toast('Crédito de teste confirmado para o chat.')}catch(err){toast(err.message,true)}
         }
       },1000);
     }catch(e){b.disabled=false;toast(e.message,true)}
