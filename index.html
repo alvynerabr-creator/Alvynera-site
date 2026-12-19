@@ -9,11 +9,14 @@
 <title>Alvynera — Chat</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="preload" as="image" href="assets/aurora.webp">
-<link rel="stylesheet" href="app.css">
-<script src="icons.js" defer></script>
-<script src="languages.js" defer></script>
-<script src="vault.js" defer></script>
-<script src="app.js" defer></script>
+<link rel="stylesheet" href="app.css?v=3">
+<script src="icons.js?v=3" defer></script>
+<script src="languages.js?v=3" defer></script>
+<script src="vault.js?v=3" defer></script>
+<script src="workspace.js?v=3" defer></script>
+<script src="products.js?v=3" defer></script>
+<script src="store.js?v=3" defer></script>
+<script src="app.js?v=3" defer></script>
 </head>
 <body>
 <div id="app" hidden>
@@ -23,10 +26,12 @@
     <header id="top"></header>
     <section id="stage">
       <div id="hero"></div>
+      <div id="trail" hidden></div>
       <div id="scroll" hidden><div id="thread" role="log" aria-live="polite"></div></div>
       <div id="inputBox">
         <div id="banner" role="status" hidden></div>
         <div id="composer">
+          <div id="selectedContext" hidden></div>
           <div id="attachments" hidden></div>
           <textarea id="msg" maxlength="20000" rows="1" aria-label="Mensagem" placeholder="Pergunte à Alvynera..."></textarea>
           <div id="controls"></div>
@@ -34,6 +39,7 @@
         <div id="starts"></div>
       </div>
     </section>
+    <section id="market" hidden></section>
   </main>
 </div>
 <div id="pop" hidden></div>

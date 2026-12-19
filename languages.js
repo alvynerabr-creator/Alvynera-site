@@ -689,3 +689,622 @@ Object.assign(translations,{
  "Simulação":["Simulation","Simulación"],
  "Encerrar simulação":["End simulation","Finalizar simulación"]
 });
+Object.assign(translations,{
+ "Loja": [
+  "Shop",
+  "Tienda"
+ ],
+ "Vender": [
+  "Sell",
+  "Vender"
+ ],
+ "Assinaturas": [
+  "Subscriptions",
+  "Suscripciones"
+ ],
+ "Planos": [
+  "Plans",
+  "Planes"
+ ],
+ "Gratuito": [
+  "Free",
+  "Gratis"
+ ],
+ "Moedas": [
+  "Coins",
+  "Monedas"
+ ],
+ "Chat, arquivos e prompts": [
+  "Chat, files and prompts",
+  "Chat, archivos y prompts"
+ ],
+ "Pacotes de prompts incluídos": [
+  "Prompt packs included",
+  "Paquetes de prompts incluidos"
+ ],
+ "Todo o catálogo da Alvynera incluído": [
+  "Full Alvynera catalog included",
+  "Todo el catálogo de Alvynera incluido"
+ ],
+ "Boas-vindas": [
+  "Welcome bonus",
+  "Bono de bienvenida"
+ ],
+ "Tudo": [
+  "All",
+  "Todo"
+ ],
+ "Modelos 3D": [
+  "3D models",
+  "Modelos 3D"
+ ],
+ "Ilustrações": [
+  "Illustrations",
+  "Ilustraciones"
+ ],
+ "Curtidos": [
+  "Liked",
+  "Me gusta"
+ ],
+ "Meus itens": [
+  "My items",
+  "Mis artículos"
+ ],
+ "Outros": [
+  "Other",
+  "Otros"
+ ],
+ "Vitrine de teste neste navegador. Sem dinheiro real.": [
+  "Test storefront in this browser. No real money.",
+  "Tienda de prueba en este navegador. Sin dinero real."
+ ],
+ "Buscar na loja": [
+  "Search the shop",
+  "Buscar en la tienda"
+ ],
+ "Descurtir": [
+  "Unlike",
+  "Ya no me gusta"
+ ],
+ "Curtir": [
+  "Like",
+  "Me gusta"
+ ],
+ "Grátis": [
+  "Free",
+  "Gratis"
+ ],
+ "Nenhum produto encontrado.": [
+  "No products found.",
+  "No se encontraron productos."
+ ],
+ "Girar modelo": [
+  "Rotate model",
+  "Girar modelo"
+ ],
+ "Anúncio local. Só você pode ver este item.": [
+  "Local listing. Only you can see this item.",
+  "Anuncio local. Solo tú puedes ver este artículo."
+ ],
+ "Comprar": [
+  "Buy",
+  "Comprar"
+ ],
+ "Obter": [
+  "Get",
+  "Obtener"
+ ],
+ "Adicionar aos prompts": [
+  "Add to prompts",
+  "Añadir a prompts"
+ ],
+ "Baixar": [
+  "Download",
+  "Descargar"
+ ],
+ "Restaurar fundo": [
+  "Reset background",
+  "Restablecer fondo"
+ ],
+ "Usar no chat": [
+  "Use in chat",
+  "Usar en el chat"
+ ],
+ "Remover anúncio": [
+  "Remove listing",
+  "Eliminar anuncio"
+ ],
+ "Comentários": [
+  "Comments",
+  "Comentarios"
+ ],
+ "Visíveis apenas neste navegador.": [
+  "Only visible in this browser.",
+  "Visibles solo en este navegador."
+ ],
+ "Excluir comentário": [
+  "Delete comment",
+  "Eliminar comentario"
+ ],
+ "Escreva um comentário": [
+  "Write a comment",
+  "Escribe un comentario"
+ ],
+ "Comentar": [
+  "Comment",
+  "Comentar"
+ ],
+ "Preencha os campos.": [
+  "Fill in the fields.",
+  "Completa los campos."
+ ],
+ "Teste por 30 dias com moedas locais. Sem cobrança ou renovação automática.": [
+  "Try for 30 days with local coins. No charges or auto-renewal.",
+  "Prueba 30 días con monedas locales. Sin cobros ni renovación automática."
+ ],
+ "Os modelos estão offline. As cotas são simuladas. Recomendamos continuar no plano gratuito por enquanto.": [
+  "Models are offline. Quotas are simulated. We recommend staying on the free plan for now.",
+  "Los modelos están desconectados. Las cuotas son simuladas. Recomendamos seguir con el plan gratuito por ahora."
+ ],
+ "/ 30 dias": [
+  "/ 30 days",
+  "/ 30 días"
+ ],
+ "mensagens de teste": [
+  "test messages",
+  "mensajes de prueba"
+ ],
+ "Plano atual": [
+  "Current plan",
+  "Plan actual"
+ ],
+ "Até": [
+  "Until",
+  "Hasta"
+ ],
+ "Voltar ao gratuito": [
+  "Back to free",
+  "Volver al gratuito"
+ ],
+ "Testar plano": [
+  "Try plan",
+  "Probar plan"
+ ],
+ "Saldo de teste neste navegador. Sem valor em dinheiro, saque ou transferência.": [
+  "Test balance in this browser. No cash value, withdrawal or transfer.",
+  "Saldo de prueba en este navegador. Sin valor en dinero, retiros ni transferencias."
+ ],
+ "Saldo disponível": [
+  "Available balance",
+  "Saldo disponible"
+ ],
+ "Bônus já recebido": [
+  "Bonus claimed",
+  "Bono recibido"
+ ],
+ "Receber bônus diário": [
+  "Claim daily bonus",
+  "Recibir bono diario"
+ ],
+ "Extrato": [
+  "Activity",
+  "Movimientos"
+ ],
+ "Saldo insuficiente": [
+  "Insufficient balance",
+  "Saldo insuficiente"
+ ],
+ "Faltam moedas": [
+  "More coins needed",
+  "Faltan monedas"
+ ],
+ "Confirmar compra": [
+  "Confirm purchase",
+  "Confirmar compra"
+ ],
+ "Saldo após a compra": [
+  "Balance after purchase",
+  "Saldo tras la compra"
+ ],
+ "Simulação local. Nenhum valor será cobrado em dinheiro.": [
+  "Local simulation. No real money will be charged.",
+  "Simulación local. No se cobrará dinero real."
+ ],
+ "O plano substitui o atual por 30 dias, sem reembolso de moedas. O acesso aos itens incluídos termina com o plano.": [
+  "This replaces your plan for 30 days. Coins are non-refundable. Access to included items ends with the plan.",
+  "El plan sustituye al actual por 30 días, sin devolución de monedas. El acceso a los artículos incluidos termina con el plan."
+ ],
+ "Confirmar": [
+  "Confirm",
+  "Confirmar"
+ ],
+ "Plano de teste ativado.": [
+  "Test plan activated.",
+  "Plan de prueba activado."
+ ],
+ "Descrição": [
+  "Description",
+  "Descripción"
+ ],
+ "Categoria": [
+  "Category",
+  "Categoría"
+ ],
+ "Preço em moedas": [
+  "Price in coins",
+  "Precio en monedas"
+ ],
+ "Arquivo digital": [
+  "Digital file",
+  "Archivo digital"
+ ],
+ "Salvar anúncio": [
+  "Save listing",
+  "Guardar anuncio"
+ ],
+ "O arquivo e os comentários deste anúncio serão excluídos.": [
+  "The file and comments for this listing will be deleted.",
+  "Se eliminarán el archivo y los comentarios de este anuncio."
+ ],
+ "Bônus diário": [
+  "Daily bonus",
+  "Bono diario"
+ ],
+ "Os benefícios terminam agora. Não há reembolso de moedas.": [
+  "Benefits end now. Coins are non-refundable.",
+  "Los beneficios terminan ahora. No se reembolsan monedas."
+ ],
+ "Ilha suspensa": [
+  "Floating island",
+  "Isla flotante"
+ ],
+ "Uma ilha flutuante com pinheiros e rochas. A prévia usa cores ilustrativas. O OBJ inclui a geometria sem materiais.": [
+  "A floating island with pines and rocks. The colors are illustrative. The OBJ includes geometry without materials.",
+  "Una isla flotante con pinos y rocas. Los colores son ilustrativos. El OBJ incluye geometría sin materiales."
+ ],
+ "Dunas de Vênus": [
+  "Venus dunes",
+  "Dunas de Venus"
+ ],
+ "Papel de parede vetorial em tons de pôr do sol. Baixe ou use como fundo do chat.": [
+  "A vector sunset wallpaper. Download or use as a chat background.",
+  "Fondo vectorial con tonos de atardecer. Descárgalo o úsalo en el chat."
+ ],
+ "Laboratório de código": [
+  "Code lab",
+  "Laboratorio de código"
+ ],
+ "Três prompts para planejar, testar e revisar um projeto de programação.": [
+  "Three prompts for planning, testing and reviewing a coding project.",
+  "Tres prompts para planificar, probar y revisar un proyecto de programación."
+ ],
+ "Cristais de Órion": [
+  "Orion crystals",
+  "Cristales de Orión"
+ ],
+ "Quatro cristais facetados para cenários e jogos. A prévia usa cores ilustrativas. O OBJ inclui a geometria sem materiais.": [
+  "Four faceted crystals for scenes and games. The colors are illustrative. The OBJ includes geometry without materials.",
+  "Cuatro cristales facetados para escenarios y juegos. Los colores son ilustrativos. El OBJ incluye geometría sin materiales."
+ ],
+ "Serra lunar": [
+  "Moonlit peaks",
+  "Sierra lunar"
+ ],
+ "Uma paisagem vetorial sob a lua. Baixe ou use como fundo do chat.": [
+  "A moonlit vector landscape. Download or use as a chat background.",
+  "Un paisaje vectorial bajo la luna. Descárgalo o úsalo como fondo del chat."
+ ],
+ "Oficina de histórias": [
+  "Story workshop",
+  "Taller de historias"
+ ],
+ "Três prompts para criar um universo, desenvolver personagens e estruturar cenas.": [
+  "Three prompts for world building, character development and scene structure.",
+  "Tres prompts para crear un universo, desarrollar personajes y estructurar escenas."
+ ]
+});
+Object.assign(translations,{
+ "Limpar contexto": [
+  "Clear context",
+  "Borrar contexto"
+ ],
+ "Conversa original": [
+  "Original chat",
+  "Conversación original"
+ ],
+ "Versões": [
+  "Versions",
+  "Versiones"
+ ],
+ "Versão": [
+  "Version",
+  "Versión"
+ ],
+ "Levar para outra IA": [
+  "Take to another AI",
+  "Llevar a otra IA"
+ ],
+ "Contexto": [
+  "Context",
+  "Contexto"
+ ],
+ "Defina as instruções que acompanham as próximas mensagens desta conversa.": [
+  "Set instructions for subsequent messages in this chat.",
+  "Define las instrucciones para los próximos mensajes de esta conversación."
+ ],
+ "Instruções": [
+  "Instructions",
+  "Instrucciones"
+ ],
+ "Ex. Explique em português e use exemplos de Luau.": [
+  "E.g. Explain in English and use Luau examples.",
+  "Ej. Explica en español y usa ejemplos de Luau."
+ ],
+ "Trechos de outras conversas": [
+  "Excerpts from chats",
+  "Fragmentos de conversaciones"
+ ],
+ "Buscar mensagens": [
+  "Search messages",
+  "Buscar mensajes"
+ ],
+ "Limpar seleção": [
+  "Clear selection",
+  "Borrar selección"
+ ],
+ "Trechos incluídos ficam copiados nas mensagens salvas.": [
+  "Selected excerpts are copied into saved messages.",
+  "Los fragmentos seleccionados se copian en los mensajes guardados."
+ ],
+ "Aplicar contexto": [
+  "Apply context",
+  "Aplicar contexto"
+ ],
+ "Selecionados": [
+  "Selected",
+  "Seleccionados"
+ ],
+ "Selecione até 8 trechos.": [
+  "Select up to 8 excerpts.",
+  "Selecciona hasta 8 fragmentos."
+ ],
+ "Ramificar conversa": [
+  "Branch chat",
+  "Ramificar conversación"
+ ],
+ "Crie uma versão até a mensagem escolhida e continue sem alterar a original.": [
+  "Create a version up to the selected message and continue without changing the original.",
+  "Crea una versión hasta el mensaje elegido y continúa sin cambiar el original."
+ ],
+ "Criar versão": [
+  "Create version",
+  "Crear versión"
+ ],
+ "Versão criada.": [
+  "Version created.",
+  "Versión creada."
+ ],
+ "Explorar uma ideia": [
+  "Explore an idea",
+  "Explorar una idea"
+ ],
+ "Escrever um texto": [
+  "Write a text",
+  "Escribir un texto"
+ ],
+ "Resolver um bug": [
+  "Fix a bug",
+  "Resolver un error"
+ ],
+ "Aprender passo a passo": [
+  "Learn step by step",
+  "Aprender paso a paso"
+ ],
+ "Retomar um projeto": [
+  "Resume a project",
+  "Retomar un proyecto"
+ ],
+ "Revisar um texto": [
+  "Review a text",
+  "Revisar un texto"
+ ],
+ "Buscar prompts": [
+  "Search prompts",
+  "Buscar prompts"
+ ],
+ "Novo": [
+  "New",
+  "Nuevo"
+ ],
+ "Digite / no início de uma mensagem para abrir os prompts.": [
+  "Type / at the start of a message to open prompts.",
+  "Escribe / al inicio del mensaje para abrir los prompts."
+ ],
+ "Editar prompt": [
+  "Edit prompt",
+  "Editar prompt"
+ ],
+ "Excluir prompt": [
+  "Delete prompt",
+  "Eliminar prompt"
+ ],
+ "Nenhum prompt encontrado.": [
+  "No prompts found.",
+  "No se encontraron prompts."
+ ],
+ "Salvar como prompt": [
+  "Save as prompt",
+  "Guardar como prompt"
+ ],
+ "Use {tema} ou {objetivo} para criar campos preenchíveis.": [
+  "Use {topic} or {goal} to create fillable fields.",
+  "Usa {tema} u {objetivo} para crear campos rellenables."
+ ],
+ "Prompt salvo.": [
+  "Prompt saved.",
+  "Prompt guardado."
+ ],
+ "Você pode editar a mensagem antes de enviar.": [
+  "You can edit the message before sending.",
+  "Puedes editar el mensaje antes de enviarlo."
+ ],
+ "Inserir na conversa": [
+  "Insert into chat",
+  "Insertar en el chat"
+ ],
+ "O texto ultrapassa 20.000 caracteres.": [
+  "Text exceeds 20,000 characters.",
+  "El texto supera los 20.000 caracteres."
+ ],
+ "Revise e edite o texto antes de copiar. Nada é enviado automaticamente.": [
+  "Review and edit the text before copying. Nothing is sent automatically.",
+  "Revisa y edita el texto antes de copiarlo. No se envía nada automáticamente."
+ ],
+ "Mensagens anteriores": [
+  "Previous messages",
+  "Mensajes anteriores"
+ ],
+ "Nomes dos anexos": [
+  "Attachment names",
+  "Nombres de los archivos"
+ ],
+ "Texto para copiar": [
+  "Text to copy",
+  "Texto para copiar"
+ ],
+ "O conteúdo dos arquivos não é incluído.": [
+  "File contents are excluded.",
+  "No se incluye el contenido de los archivos."
+ ],
+ "Modelos offline": [
+  "Offline models",
+  "Modelos sin conexión"
+ ],
+ "Os modelos ainda não geram respostas. Você já pode montar um pedido e levá-lo para outra IA.": [
+  "Models cannot generate replies yet. You can prepare a request and take it to another AI.",
+  "Los modelos aún no generan respuestas. Puedes preparar una solicitud y llevarla a otra IA."
+ ],
+ "Excluir prompt?": [
+  "Delete prompt?",
+  "¿Eliminar prompt?"
+ ],
+ "O prompt será removido da biblioteca.": [
+  "The prompt will be removed from your library.",
+  "El prompt se eliminará de tu biblioteca."
+ ],
+ "Selecione e copie o texto manualmente.": [
+  "Select and copy the text manually.",
+  "Selecciona y copia el texto manualmente."
+ ],
+ "Versão anterior": [
+  "Previous version",
+  "Versión anterior"
+ ],
+ "Próxima versão": [
+  "Next version",
+  "Siguiente versión"
+ ],
+ "Editar mensagem": [
+  "Edit message",
+  "Editar mensaje"
+ ],
+ "Os anexos serão mantidos.": [
+  "Attachments will be kept.",
+  "Se conservarán los archivos adjuntos."
+ ],
+ "Você pode voltar à versão anterior pelas setas na mensagem.": [
+  "Use the arrows on the message to restore the previous version.",
+  "Usa las flechas del mensaje para volver a la versión anterior."
+ ],
+ "Escreva uma mensagem.": [
+  "Write a message.",
+  "Escribe un mensaje."
+ ],
+ "Mensagem atualizada.": [
+  "Message updated.",
+  "Mensaje actualizado."
+ ],
+ "Ver contexto desta mensagem": [
+  "View message context",
+  "Ver contexto del mensaje"
+ ],
+ "Descartar o rascunho e o contexto atuais?": [
+  "Discard the current draft and context?",
+  "¿Descartar el borrador y el contexto actuales?"
+ ]
+});
+Object.assign(translations,{
+ "Sugira cinco ideias sobre {tema}. Para cada uma, explique a vantagem e o primeiro passo para testar.": [
+  "Suggest five ideas about {topic}. For each, explain the benefit and the first step to test it.",
+  "Sugiere cinco ideas sobre {tema}. Para cada una, explica la ventaja y el primer paso para probarla."
+ ],
+ "Escreva um texto sobre {tema} para {público}. Use um tom {tom} e inclua exemplos.": [
+  "Write a text about {topic} for {audience}. Use a {tone} tone and include examples.",
+  "Escribe un texto sobre {tema} para {público}. Usa un tono {tono} e incluye ejemplos."
+ ],
+ "Estou usando {linguagem}. Esperava {resultado}, mas aconteceu {problema}. Identifique a causa provável e proponha uma correção com um teste.": [
+  "I am using {language}. I expected {result}, but got {problem}. Identify the likely cause and propose a fix with a test.",
+  "Uso {lenguaje}. Esperaba {resultado}, pero ocurrió {problema}. Identifica la causa probable y propón una solución con una prueba."
+ ],
+ "Ensine {assunto} para alguém de nível {nível}. Explique com um exemplo, proponha um exercício e espere minha resposta antes de corrigir.": [
+  "Teach {subject} at a {level} level. Explain with an example, give an exercise, and wait for my answer before correcting it.",
+  "Enséñame {tema} a nivel {nivel}. Explica con un ejemplo, propón un ejercicio y espera mi respuesta antes de corregirlo."
+ ],
+ "Vamos continuar {projeto}. Já fiz {progresso}. Meu próximo objetivo é {objetivo}. Comece pela próxima ação concreta.": [
+  "Let's continue {project}. I've done {progress}. My next goal is {goal}. Start with the next concrete action.",
+  "Continuemos con {proyecto}. Ya hice {progreso}. Mi próximo objetivo es {objetivo}. Empieza por la próxima acción concreta."
+ ],
+ "Revise a clareza e a gramática do texto abaixo. Preserve a minha voz e mostre as principais mudanças.\\n\\n{texto}": [
+  "Review the clarity and grammar of the text below. Preserve my voice and show key changes.\\n\\n{text}",
+  "Revisa la claridad y gramática del texto. Conserva mi voz y muestra los cambios principales.\\n\\n{texto}"
+ ],
+ "Planejar um programa": [
+  "Plan a program",
+  "Planificar un programa"
+ ],
+ "Planeje um programa em {linguagem} para {objetivo}. Divida em módulos e comece pela menor versão que funcione.": [
+  "Plan a program in {language} for {goal}. Divide it into modules and start with the smallest working version.",
+  "Planifica un programa en {lenguaje} para {objetivo}. Divídelo en módulos y comienza por la versión mínima funcional."
+ ],
+ "Testar código": [
+  "Test code",
+  "Probar código"
+ ],
+ "Crie testes de casos comuns e extremos para {função}. Mostre entradas, saídas esperadas e como executar.": [
+  "Create tests for common and edge cases for {function}. Show inputs, expected outputs and how to run them.",
+  "Crea pruebas de casos comunes y extremos para {función}. Muestra las entradas, las salidas esperadas y cómo ejecutarlas."
+ ],
+ "Revisar um script": [
+  "Review a script",
+  "Revisar un script"
+ ],
+ "Análise": [
+  "Analysis",
+  "Análisis"
+ ],
+ "Criar um universo": [
+  "Build a world",
+  "Crear un universo"
+ ],
+ "Crie um mundo com base em {ideia}. Defina as regras, os conflitos e os limites.": [
+  "Build a world around {idea}. Define its rules, conflicts and limits.",
+  "Crea un mundo a partir de {idea}. Define las reglas, los conflictos y los límites."
+ ],
+ "Construir um personagem": [
+  "Build a character",
+  "Crear un personaje"
+ ],
+ "Crie uma ficha para {personagem} com objetivo, contradição e uma decisão difícil.": [
+  "Write a profile for {character} with a goal, a contradiction and a hard decision.",
+  "Crea una ficha de {personaje} con un objetivo, una contradicción y una decisión difícil."
+ ],
+ "Roteirizar uma cena": [
+  "Script a scene",
+  "Escribir una escena"
+ ],
+ "Transforme {situação} em uma cena de {gênero}. Faça o diálogo revelar um segredo.": [
+  "Turn {situation} into a {genre} scene. Let the dialogue reveal a secret.",
+  "Transforma {situación} en una escena de {género}. Haz que el diálogo revele un secreto."
+ ]
+});
+translations['Analise este código em {linguagem}. Explique os erros e mostre uma correção mínima.\n\n{código}']=['Review this code in {language}. Explain any errors and show a minimal fix.\n\n{code}','Analiza este código en {lenguaje}. Explica los errores y muestra una corrección mínima.\n\n{código}'];

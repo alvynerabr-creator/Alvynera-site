@@ -37,6 +37,7 @@ function html(el,source){
 }
 function toast(text,err=false){
   if(!err&&!state.notices)return;
+  if(!err)document.querySelectorAll('#alerts .toast:not(.err)').forEach(n=>n.remove());
   if(modal.open){let note=$('#modalNotice');if(!note){note=document.createElement('div');note.id='modalNotice';note.role='alert';modal.append(note)}note.textContent=t(text);return}
   const el=document.createElement('div');el.className='toast'+(err?' err':'');el.role=err?'alert':'status';
   el.innerHTML=icon(err?'TriangleAlert':'CircleCheck')+'<span>'+esc(t(text))+'</span>'+btn('dismiss','X','Fechar');
@@ -55,7 +56,9 @@ function side(){
   html($('#side'),`<div class="brand flex">${logo}<b>Alvynera</b><span class="spacer"></span>${btn('sidebar','PanelLeft','Recolher menu')}</div>
     <button class="new" data-do="new">${icon('SquarePen')}Nova conversa</button>
     <button class="nav" data-do="search">${icon('Search')}<span>Buscar conversas</span><kbd>Ctrl K</kbd></button>
+    ${nav('prompts','BookMarked','Prompts')}
     ${nav('library','Files','Arquivos')}
+    ${nav('market','Store','Loja','','','',shopTab==='market')}
     <div id="navbody">
     <div class="sectionHead"><button data-do="folders">Espaços ${icon(collapsed?'ChevronRight':'ChevronDown')}</button>${btn('addSpace','Plus','Criar espaço')}</div>
     ${collapsed?'':state.spaces.map(s=>`<div class="item ${s.id===scope?'active':''}"><button class="nav" data-do="space" data-v="${s.id}"> <span class="flex c${s.c}">${icon('Folder')}</span>${raw(spaceTitle(s))}</button>${btn('spaceMenu','Ellipsis','Opções do espaço','icon',s.id)}</div>`).join('')}
@@ -63,13 +66,15 @@ function side(){
     ${recent.map(c=>`<div class="item ${c===current?'active':''}"><button class="nav" data-do="chat" data-v="${c.id}">${icon(c.pin?'Pin':'MessageSquare','muted')}${raw(c.title)}</button>${btn('chatMenu','Ellipsis','Opções da conversa','icon',c.id)}</div>`).join('')||'<p class="emptyNote">Nenhuma conversa ainda.</p>'}
     </div>
     ${Vault.protected()?nav('lock','LockKeyhole','Bloquear agora'):''}
-    <div id="account"><button id="profile" data-do="settings">${avatar()}<span class="fit"><b data-raw class="block fit">${esc(user())}</b><small class="block">Testador grátis</small></span></button>${btn('preferences','Settings','Configurações')}</div>`);
+    <div id="walletNav"><button data-do="plans">${icon('Crown')}Planos</button><button data-do="wallet" title="${t('Moedas')}">${coinTag(bank().balance)}</button></div>
+    <div id="account"><button id="profile" data-do="settings">${avatar()}<span class="fit"><b data-raw class="block fit">${esc(user())}</b><small class="block">${t(planNow().title)}</small></span></button>${btn('preferences','Settings','Configurações')}</div>`);
   $('#navbody').scrollTop=top;
 }
 function header(){
   const m=models[state.model];
   html($('#top'),`<button class="icon" id="openSide" data-do="sidebar" aria-label="${t('Abrir menu')}">${icon(matchMedia('(max-width:820px)').matches?'Menu':'PanelLeft')}</button>
     <button id="model" data-do="models" aria-haspopup="true" title="${t('Alterar modelo')}">${icon(m[1])}ALV ${m[0]} ${icon('ChevronDown')}</button>
+    <button id="off" data-do="offline" title="${t('Modelo indisponível')}" aria-label="${t('Modelos offline')}">Offline</button>
     <div class="spacer"></div>
     <button id="quota" class="${remaining()<=5?'empty':''}" data-do="quota" title="${t('Cota de uso')}">${icon('Gauge')}${remaining()} / ${state.usage.limit}</button>
     <button id="temporary" class="icon ${temporary?'selected':''}" data-do="temp" aria-label="${t('Conversa temporária')}" aria-pressed="${temporary}" title="${t('Conversa temporária')}">${icon('MessageCircleDashed')}</button>
@@ -78,7 +83,7 @@ function header(){
 function render(){
   document.documentElement.lang=state.lang;
   document.title='Alvynera — Chat';
-  side();header();
+  applyPlan();side();header();
   const reading=!!current?.messages.length;
   $('main').classList.toggle('reading',reading);
   $('#stage').classList.toggle('thread',reading);
@@ -92,12 +97,13 @@ function render(){
   $('#banner').hidden=!note;
   $('#banner').innerHTML=previewQuota!==null?icon('TriangleAlert')+'<span class="spacer">'+t('Simulação')+' · '+esc(note)+'</span>'+btn('endSimulation','X','Encerrar simulação'):note?icon(left<=5?'TriangleAlert':'Info')+'<span class="spacer">'+esc(note)+'</span>'+btn(left<=5?'quota':'privacy','Settings','Configurações'):'';
   msg.disabled=left<=0;
-  renderTurns();controls();renderFiles();resize();
+  renderTurns();controls();renderFiles();renderWorkspace();resize();if(shopTab)shopView();
 }
 function controls(){
   const think=thought[state.think];
   html($('#controls'),`<button id="plus" class="icon" data-do="add" title="${t('Anexar e usar ferramentas')}" aria-label="${t('Anexar e usar ferramentas')}" aria-haspopup="true">${icon('Plus')}</button>
     <button id="think" class="${state.think?'on':''}" data-do="thinking" aria-haspopup="true">${icon(state.think?think[1]:'Brain')}${t(state.think?think[0]:'Pensar')} ${icon('ChevronDown')}</button>
+    <button id="ctx" data-do="context" title="${t('Contexto')}" aria-label="${t('Contexto')}">${icon('Layers')}<span>Contexto</span></button>
     <div class="spacer"></div>
     ${rec?'<span class="danger small">● REC</span>':''}
     <button class="icon ${rec?'recording':''}" id="mic" data-do="record" title="${t(rec?'Finalizar áudio':'Gravar áudio')}" aria-label="${t(rec?'Finalizar áudio':'Gravar áudio')}">${icon(rec?'Square':'Mic')}</button>
@@ -119,12 +125,20 @@ function renderFiles(){
 }
 function renderTurns(){
   html($('#thread'),current?.messages.map((m,i)=>`<article class="turn">
-    <div class="bubble"><span data-raw>${esc(m.text)}</span>${m.files.length?'<div class="fileList">'+m.files.map((f,j)=>attachChip(f,i+'-'+j,false)).join('')+'</div>':''}</div>
+    <div class="messageBody" data-pos="${i}"><div class="bubble"><span data-raw>${esc(m.text)}</span>${m.files.length?'<div class="fileList">'+m.files.map((f,j)=>attachChip(f,i+'-'+j,false)).join('')+'</div>':''}</div>
     <div class="flex msgActions"><small>ALV ${models[m.model][0]} · ${t(thought[m.think][0])}</small>
-    ${m.text?btn('copy','Copy','Copiar','icon',i):''} ${btn('reuse','Pencil','Editar e reenviar','icon',i)}</div>
-    <div class="failure" role="alert">${icon('CloudOff')}<div><b>Modelo indisponível</b>
+    ${versionPicker(m,i)}
+    ${m.text?btn('copy','Copy','Copiar','icon',i):''} ${btn('editMessage','Pencil','Editar mensagem','icon',i)}
+    <div class="messageTools">
+    ${m.context?btn('snapshot','Layers','Ver contexto desta mensagem','icon',i):''}
+    ${m.text?btn('bookmark','BookmarkPlus','Salvar como prompt','icon',i):''}
+    ${!temporary?btn('fork','GitBranch','Ramificar conversa','icon',i):''}
+    ${btn('carry','ClipboardCopy','Levar para outra IA','icon',i)}
+    </div></div></div>
+    ${i===current.messages.length-1?`<div class="failure" role="alert">${icon('CloudOff')}<div><b>Modelo indisponível</b>
     <p>ALV ${models[m.model][0]} ${t('está sem conexão com a API. A mensagem ficou neste dispositivo e não consumiu sua cota.')}</p>
-    <button class="link" data-do="reuse" data-v="${i}">Reutilizar mensagem</button></div></div>
+    <button class="link" data-do="reuse" data-v="${i}">Reutilizar mensagem</button>
+    <button class="link" data-do="carry" data-v="${i}">Levar para outra IA</button></div></div>`:''}
     </article>`).join('')||'');
   requestAnimationFrame(()=>{$('#scroll').scrollTop=$('#scroll').scrollHeight});
 }
@@ -132,23 +146,30 @@ async function send(){
   if(remaining()<=0){render();return}
   if($('#send').disabled)return;
   const text=msg.value.trim(), stamp=Date.now();
+  const attached=contextText(contextNow());
+  const note=structuredClone(contextNow());
+  clearCurrentDraft();
   if(!current){
     current={id:id(),title:(text||files[0].name).slice(0,65),messages:[],space:scope,pin:false,at:stamp};
     if(!temporary)state.chats.push(current);
   }
   // Offline sends consume zero quota. Only a future trusted server may charge usage.
-  current.messages.push({text,at:stamp,files,model:state.model,think:state.think});
+  current.context=note;
+  current.messages.push({text,context:attached,at:stamp,files,model:state.model,think:state.think});
   current.at=stamp; files=[]; msg.value='';render();
   if(!temporary)await save();
 }
 function go(chat=null,folder='',temp=!state.history){
+  exitShop();
   if(rec){toast('Finalize o áudio primeiro.',true);return}
+  leaveDraft();
   attachVersion++;files=[];msg.value='';current=chat;scope=chat?chat.space:folder;temporary=chat?false:temp;
+  restoreDraft();
   app.classList.remove('open');closePop();modal.close();render();
 }
 function replaceDraft(fn){
-  if(msg.value||files.length||temporary&&current){
-    confirmBox('Continuar?',temporary&&current?'A conversa temporária será descartada.':'O rascunho atual será substituído.',fn);
+  if(files.length||temporary&&(current||msg.value)){
+    confirmBox('Continuar?',temporary?'A conversa temporária será descartada.':'Os anexos deste rascunho serão descartados.',fn);
   }else fn();
 }
 function closePop(){pop.hidden=true;menuAnchor=null}
@@ -244,7 +265,7 @@ function download(name,href){
   const link=document.createElement('a');link.href=href;link.download=name;link.click();
 }
 function exportChats(){
-  const url=URL.createObjectURL(new Blob([JSON.stringify({chats:state.chats,spaces:state.spaces},null,2)],{type:'application/json'}));
+  const url=URL.createObjectURL(new Blob([JSON.stringify({chats:state.chats,spaces:state.spaces,prompts:state.prompts,drafts:state.drafts},null,2)],{type:'application/json'}));
   download('alvynera-chats.json',url);setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 let previewFile,libFiles=[];
@@ -304,7 +325,7 @@ function settingsPage(tab=0){
       ${locked?`<label>Bloquear por inatividade<select data-option="lock">${[1,5,15,30].map(m=>`<option value="${m}" ${state.lock===m?'selected':''}>${m} min</option>`).join('')}</select></label>
       <div class="foot"><button class="btn danger" data-do="removePassword">Remover senha</button><button class="primary" data-do="lock">Bloquear agora</button></div>`:''}
       <div class="row"><small>A autenticação em duas etapas depende de uma conta online e ainda não está ativa.</small></div>`,
-    `<b>Testador grátis</b><div class="row"><span>Mensagens disponíveis</span><strong>${remaining()} / ${state.usage.limit}</strong></div>
+    `<b>${t(planNow().title)}</b><div class="row"><span>Mensagens disponíveis</span><strong>${remaining()} / ${state.usage.limit}</strong></div>
     <progress max="${state.usage.limit}" value="${remaining()}"></progress>
     <p>Cota de demonstração. Os modelos estão offline. Tentativas de envio não descontam mensagens.</p>
     <label>Simular aviso de cota<select data-option="simulation">
@@ -335,10 +356,10 @@ modal.addEventListener('change',async e=>{
   if(k==='simulation'){
     const value=Number(e.target.value);
     previewQuota=value===60?null:value;
-    modal.close();app.classList.remove('open');render();return;
+    modal.close();app.classList.remove('open');exitShop();render();return;
   }
   state[k]=e.target.type==='checkbox'?e.target.checked:k==='lock'?Number(e.target.value):e.target.value;
-  if(k==='history'&&!current)temporary=!state.history;
+  if(k==='history'&&!current&&!msg.value&&!files.length&&!contextText(contextNow())){temporary=!state.history;restoreDraft()}
   render();if(k==='lang'){try{localStorage.setItem('alv-ui-lang',state.lang)}catch{}settingsPage(4)}await save();
 });
 function password(remove=false){
@@ -358,6 +379,7 @@ function activity(){lastUse=Date.now()}
 for(const event of ['pointerdown','pointermove','keydown','input','touchstart'])document.addEventListener(event,activity,{passive:true});
 async function lock(){
   if(locking||!Vault.protected())return;
+  leaveDraft();
   locking=true;app.hidden=true;modal.close();closePop();$('#alerts').replaceChildren();
   mediaStream?.getTracks().forEach(t=>t.stop());await Vault.ready();location.reload();
 }
@@ -386,11 +408,14 @@ document.addEventListener('click',async e=>{
   if(!b){if(!pop.contains(e.target))closePop();return}
   const a=b.dataset.do,v=b.dataset.v||'',n=Number(v),s=spaceBy(v),c=state.chats.find(x=>x.id===v);
   if(!['models','add','thinking','spaceMenu','chatMenu'].includes(a))closePop();
+  if(storeAction(a,v,b))return;
+  if(['new','search','library','prompts','space','chat','exitSpace'].includes(a))exitShop();
+  if(workspaceAction(a,v,b))return;
   switch(a){
     case 'close': if(!unlocking)modal.close();break;
     case 'dismiss': b.closest('.toast').remove();break;
     case 'sidebar': app.classList.toggle(innerWidth<=820?'open':'closed');break;
-    case 'new': replaceDraft(()=>go(null,scope));break;
+    case 'new':newConversation();break;
     case 'search':findChats();break;
     case 'library':library();break;
     case 'temp':replaceDraft(()=>go(null,scope,!temporary));break;
@@ -405,10 +430,10 @@ document.addEventListener('click',async e=>{
     case 'removePhoto':avatarDraft='';$('.photoRow .avatar').outerHTML=avatar('');break;
     case 'password':password();break;
     case 'removePassword':password(true);break;
-    case 'export':exportChats();break;
+    case 'export':leaveDraft();exportChats();break;
     case 'clearChats':confirmBox('Excluir histórico?','Todas as conversas salvas e seus anexos serão excluídos deste navegador.',async()=>{
-      state.chats=[];libFiles=[];previewFile=null;
-      if(!temporary){current=null;scope='';render()}else render();await save()
+      state.chats=[];state.drafts={};state.lastDraft='';clearTimeout(draftTimer);draftChanged=false;libFiles=[];previewFile=null;
+      if(!temporary){current=null;scope='';msg.value='';files=[];attachVersion++;restoreDraft();render()}else render();await save()
     });break;
     case 'models':
       menu(b,'<div class="intro"><span>Modelos</span><span>Offline</span></div>'+models.map(([name,ic,copy],i)=>nav('model',ic,'ALV '+name,i,'c'+[3,0,2][i],copy,i===state.model)).join(''),false,true);break;
@@ -416,9 +441,10 @@ document.addEventListener('click',async e=>{
     case 'thinking':
       menu(b,'<div class="intro">Raciocínio</div>'+thought.map(([name,ic,copy],i)=>nav('think',ic,name,i,'',copy,state.think===i)).join(''),true,true);break;
     case 'think':state.think=n;controls();await save();break;
-    case 'start':msg.value=t(starts[n][2].trim())+' '+msg.value;msg.focus();resize();break;
+    case 'start':openTemplate(builtins()[n]);break;
     case 'add':menu(b,
       nav('files','Paperclip','Anexar arquivo')+nav('image','Image','Adicionar imagem')+nav('snippet','CodeXml','Colar código')+
+      '<div class="line"></div>'+nav('prompts','BookMarked','Prompts')+nav('saveDraft','BookmarkPlus','Salvar como prompt')+nav('carryDraft','ClipboardCopy','Levar para outra IA')+
       '<div class="line"></div>'+nav('temp','MessageCircleDashed','Conversa temporária','','','',temporary)+
       '<div class="intro">Até 4 arquivos de 5 MB cada</div>',true);break;
     case 'files':choose(false);break;
@@ -436,8 +462,10 @@ document.addEventListener('click',async e=>{
     case 'download':download(previewFile.name,previewFile.data);break;
     case 'send':await send();break;
     case 'copy':try{await navigator.clipboard.writeText(current.messages[n].text);toast('Mensagem copiada.')}catch{toast('Não foi possível copiar.',true)}break;
+    case 'editMessage':editTurn(n);break;
+    case 'revision':{const [index,next]=v.split(':').map(Number);changeTurn(index,next);break}
     case 'reuse':{
-      const m=current.messages[n];const reuse=()=>{msg.value=m.text;files=m.files.slice();renderFiles();resize();msg.focus()};
+      const m=current.messages[n];const reuse=()=>{msg.value=m.text;scheduleDraft();files=m.files.slice();renderFiles();resize();msg.focus()};
       if(msg.value||files.length)confirmBox('Continuar?','O rascunho atual será substituído.',reuse);else reuse();break
     }
     case 'folders':collapsed=!collapsed;side();break;
@@ -449,28 +477,29 @@ document.addEventListener('click',async e=>{
     case 'color':$('.colors .selected').classList.remove('selected');b.classList.add('selected');break;
     case 'deleteSpace':confirmBox('Excluir espaço?','As conversas ficarão em Recentes.',async()=>{
       state.spaces=state.spaces.filter(f=>f!==s);state.chats.forEach(chat=>{if(chat.space===v)chat.space=''});
-      if(scope===v)scope='';render();await save()
+      if(scope===v)scope='';delete state.drafts[v];render();await save()
     });break;
     case 'chat':if(c)replaceDraft(()=>go(c));break;
     case 'chatMenu':menu(b,nav('rename','Pencil','Renomear',v)+nav('pin',c.pin?'PinOff':'Pin',c.pin?'Desafixar':'Fixar',v)+nav('moveChat','FolderInput','Mover conversa',v)+nav('deleteChat','Trash2','Excluir conversa',v,'danger'));break;
     case 'rename':form('Renomear',`<label>Título<input autofocus name="title" maxlength="90" required value="${esc(c.title)}"></label>`,'Salvar',async d=>{
       if(!d.get('title').trim())return toast('Digite um nome.',true);
-      c.title=d.get('title').trim();modal.close();side();await save()
+      c.title=d.get('title').trim();modal.close();side();renderWorkspace();await save()
     });break;
     case 'pin':c.pin=!c.pin;side();await save();break;
     case 'moveChat':moveTo(c);break;
     case 'move':{
       const [key,target]=v.split(':'),chat=state.chats.find(x=>x.id===key);
       chat.space=target;if(current===chat)scope=target;
-      modal.close();side();await save();toast('Conversa movida.');break
+      modal.close();side();renderWorkspace();await save();toast('Conversa movida.');break
     }
     case 'deleteChat':confirmBox('Excluir conversa?','A conversa e os anexos serão excluídos deste navegador.',async()=>{
-      state.chats=state.chats.filter(x=>x!==c);if(current===c){current=null;render()}else side();await save()
+      state.chats=state.chats.filter(x=>x!==c);if(current===c){clearTimeout(draftTimer);draftChanged=false;current=null;msg.value='';files=[];attachVersion++;restoreDraft();render()}else side();await save()
     });break;
   }
 });
-msg.addEventListener('input',resize);
+msg.addEventListener('input',()=>{resize();scheduleDraft()});
 msg.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!msg.value&&!e.ctrlKey&&!e.metaKey){e.preventDefault();promptLibrary();return}
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&((state.enter&&matchMedia('(pointer:fine)').matches)||e.ctrlKey||e.metaKey)){
     e.preventDefault();send();
   }
@@ -481,7 +510,7 @@ msg.addEventListener('paste',e=>{
 document.addEventListener('keydown',e=>{
   if(modal.open)return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();findChats()}
-  if(e.key==='Escape'){if(menuAnchor){menuAnchor.focus();closePop()}else app.classList.remove('open')}
+  if(e.key==='Escape'){if(shopTab){exitShop();return}if(menuAnchor){menuAnchor.focus();closePop()}else app.classList.remove('open')}
   if(!pop.hidden&&['ArrowUp','ArrowDown'].includes(e.key)){
     e.preventDefault();const list=[...pop.querySelectorAll('button')];list[(list.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1)+list.length)%list.length].focus()
   }
@@ -492,7 +521,17 @@ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#composer').cla
 document.addEventListener('drop',e=>{
   e.preventDefault();$('#composer').classList.remove('drag');if(!modal.open&&e.dataTransfer.files.length)attach([...e.dataTransfer.files])
 });
-function start(){activity();temporary=!state.history;app.hidden=false;render()}
+function start(){
+  activity();temporary=!state.history;app.hidden=false;
+  initStore();state.prompts??=[];state.drafts??={};
+  if(!temporary){
+    const chat=state.chats.find(c=>c.id===state.lastDraft&&c.draft);
+    if(chat){current=chat;scope=chat.space}
+    else if(state.lastDraft&&state.drafts[state.lastDraft]&&spaceBy(state.lastDraft))scope=state.lastDraft;
+    restoreDraft();
+  }
+  render();openSection()
+}
 (async()=>{
   try{
     const stored=await Vault.open();

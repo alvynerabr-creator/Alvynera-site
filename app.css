@@ -238,3 +238,161 @@ main{background-size:145% 100%}
 #controls{min-width:0}
 #account .fit{text-align:left}
 @media(max-width:370px){#controls{gap:5px}#think{padding:0 9px;gap:5px}#starts button{padding:0 10px}#model{font-size:.92rem}}
+/* Conversation tools */
+#off{font-size:.8rem;color:#c7d3e2;gap:6px;padding:6px;margin-left:-12px}
+#off:before{content:'';border-radius:50%;background:#ffc579;width:7px;height:7px}
+#ctx{border:1px solid #bbd5f63b;font-size:.91rem;gap:8px;height:38px;border-radius:30px;color:#e1e9f2;padding:0 12px}
+#ctx svg,#selectedContext svg{width:17px;height:17px}
+#ctx.on,#selectedContext{color:var(--mint);border-color:#81dac063;background:#92efd512}
+#selectedContext{border-radius:11px;display:flex;width:fit-content;max-width:100%;align-items:center;margin:0 0 12px}
+#selectedContext button:first-child{padding:8px 11px;min-width:0;font-size:.88rem}
+#selectedContext .icon{width:32px;height:32px}
+#trail{display:flex;width:min(100%,760px);align-items:center;gap:8px;padding:5px 0 10px;border-bottom:1px solid var(--stroke)}
+.trailTitle,.revision,.messageTools{display:flex;align-items:center;gap:7px;min-width:0}
+.trailTitle{font-weight:bold;color:#d1dae7}
+#trail .btn{padding:7px 10px;gap:5px;min-height:36px;font-size:.88rem}
+#trail .btn svg{width:16px}
+.msgActions{flex-wrap:wrap;gap:2px}
+.messageTools,.revision{gap:0}
+.revision button{width:24px}
+.failure .link+.link{margin-left:0}
+#catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:53dvh;overflow:auto;margin:12px auto}
+.template{border:1px solid var(--stroke);border-radius:13px;display:flex;flex-direction:column;background:#162438}
+.promptText{width:100%;text-align:left;align-items:stretch;justify-content:flex-start;flex-direction:column;white-space:normal;flex:1;padding:16px}
+.promptText b{white-space:nowrap}
+.excerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;color:#b8c7d8;font-size:.91rem;line-height:1.5}
+.editorTools{display:flex;justify-content:flex-end;padding:0 6px 5px}
+.promptExample{white-space:pre-wrap;overflow-wrap:anywhere;padding:15px;border-radius:14px;background:#091423;color:#cedeef;line-height:1.55;max-height:28vh;overflow:auto}
+#clips{max-height:26dvh;overflow:auto}
+.content label.clip,#carryOptions label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin:3px 0;padding:9px 5px}
+.clip span{min-width:0;overflow-wrap:anywhere}
+.clip:hover{background:var(--hover)}
+#clips input,#carryOptions input{appearance:auto;height:18px;width:18px;accent-color:var(--mint)}
+#clips input:before,#carryOptions input:before{display:none}
+#carryOptions{display:flex;align-items:center;flex-wrap:wrap;column-gap:15px}
+.minorActions{text-align:right}
+.content textarea{resize:vertical;line-height:1.45;max-height:45dvh}
+textarea:not(#msg):focus-visible{outline:2px solid var(--mint)}
+#side .nav span.spacer{white-space:normal}
+#side .nav[data-do=search]{gap:9px}
+@media(max-width:1050px),(pointer:coarse){.nav kbd{display:none}}
+html[lang=es] .nav kbd{display:none}
+@media(max-width:550px){
+#ctx{width:38px;padding:0;flex-shrink:0}
+#ctx span,#controls .danger{display:none}
+#catalog{grid-template-columns:1fr}
+#controls{gap:6px}
+#think{gap:5px}
+#think svg:last-child{display:none}
+#off{margin-left:-10px}
+#trail .btn{font-size:.8rem}
+.msgActions button{width:33px;height:36px}
+.msgActions small:first-child{font-size:.77rem}
+#thread{padding:16px 0}
+.failure{padding:13px 14px;gap:9px}
+.failure .link{white-space:normal;text-align:left}
+#top .spacer{min-width:0}
+}
+@media(max-width:420px){#off{font-size:0;gap:0;margin-left:-13px}#top{gap:3px;padding:5px 9px}#model{padding-right:12px}#controls{gap:4px}}
+@media(max-width:355px){#think svg:first-child,#quota svg{display:none}#controls{gap:3px}#top{gap:1px}#off{padding:4px}#trail .btn span{display:none}#starts button{font-size:.81rem;padding:0 8px}}
+
+/* Store and demo wallet */
+.coins{display:inline-flex;align-items:center;gap:6px;color:#ffdb8d;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.coins svg{width:18px;height:18px}
+#walletNav{display:flex;gap:9px;padding:10px 1px 16px}
+#walletNav button,.value{background:#ffffff08;border:1px solid #ffffff19;color:#e3e9f1;padding:8px 10px;gap:7px;font-size:.92rem}
+#walletNav button:first-child{flex:1}
+#walletNav button:first-child svg{width:18px;color:var(--mint)}
+#walletNav button:hover,.value:hover{background:#ffffff15}
+#market{background:linear-gradient(175deg,#0f1e30 0,#0a1421 38%,#09111e 100%);width:100%;overflow:auto;flex:1}
+.marketBar,.marketTabs,.marketTitle,.goodsInfo,.buyRow,.balance,.planAmount,.searchGoods,.notice{display:flex;align-items:center;gap:12px}
+.marketBar{padding:17px 4%;border-bottom:1px solid var(--stroke)}
+.backChat{padding:9px;font-size:.94rem}
+.storePage{width:min(1070px,91%);margin:22px auto max(32px,env(safe-area-inset-bottom))}
+.marketTabs{gap:8px;flex-wrap:wrap}
+.marketTabs button,#filters button{padding:9px 14px;color:#abb9ca;font-size:.94rem;gap:7px}
+.marketTabs button svg{width:18px;height:18px}
+.marketTabs button.active,#filters button[aria-pressed=true]{color:var(--mint);background:#7cead218}
+.marketTitle{justify-content:space-between;margin:28px 0 24px}
+.marketTitle p{margin-top:8px}
+.storePage p,.storePage small,.details p{color:#aabace;line-height:1.54}
+.storePage p{font-size:.94rem}
+.marketTitle h1{font-size:clamp(2.15rem,3.6vw,3.15rem);letter-spacing:-.05em}
+.searchGoods{max-width:100%;padding:0 15px;color:#889bb2;border:1px solid #cfedff25;border-radius:14px;background:#101d2d}
+.searchGoods:focus-within{border-color:var(--mint)}
+.searchGoods input{flex:1;min-width:0;color:var(--ink);height:45px;background:none;border:none;outline:none}
+#filters{display:flex;overflow:auto;gap:7px;margin:14px 0 17px;padding:2px 0 6px}
+#filters button{font-size:.86rem;border:1px solid var(--stroke);border-radius:25px;padding:8px 14px}
+#goods,.plansGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.goodsCard,.planBox,.balance,.ledger{border:1px solid #ffffff16;background:#122031;position:relative;border-radius:18px}
+.goodsCard{transition:transform .18s,border-color .18s}
+.goodsCard:hover{transform:translateY(-2px);border-color:#ffffff42}
+.openGoods{display:block;text-align:left;width:100%;border-radius:inherit;overflow:hidden}
+.picture{position:relative;aspect-ratio:1.62;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:radial-gradient(at 35% 20%,#477e93,#253c64 70%)}
+.picture.island{background:radial-gradient(at 45% 32%,#85dcca,#337a85 65%,#2e4b70)}
+.picture.gems{background:radial-gradient(at 52% 45%,#967cd6,#514589 60%,#302a58)}
+.picture.story{background:radial-gradient(at 30% 10%,#ffa693,#a75370 54%,#613f6f)}
+.picture.studio{background:radial-gradient(at 26% 12%,#78b3f4,#3868b1 54%,#213e7f)}
+.picture .art,.picture img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.picture .fileArt{width:30%;height:50%;opacity:.7}
+.format,.goodsCard .heart{position:absolute;background:#061323a8;backdrop-filter:blur(10px);border:1px solid #ffffff24}
+.format{bottom:11px;left:12px;border-radius:7px;font-size:.73rem;padding:4px 8px;color:white}
+.heart{border-radius:50%;color:#fff}
+.goodsCard .heart{top:10px;right:10px;width:33px;height:33px}
+.goodsCard .heart:hover{background:#071525db}
+.heart svg{width:17px}
+.heart[aria-pressed=true] svg{color:#ff90ac;fill:currentColor}
+.goodsInfo{padding:14px 16px 17px;justify-content:space-between}
+.goodsInfo b{font-size:1.01rem;margin-top:3px}
+.deck{width:33%;aspect-ratio:.82;position:relative;transform:rotate(11deg);color:#ffece3}
+.deck>span{display:grid;place-items:center;position:absolute;inset:0;border-radius:15%;border:1px solid #ffffffb3;background:linear-gradient(145deg,#ffe2b6,#d97169);box-shadow:0 12px 24px #29183b54}
+.deck.studio>span{background:linear-gradient(145deg,#90d6fc,#486bd7);color:white}
+.deck>span:first-child{transform:rotate(-32deg) translate(-24%,4%)}
+.deck>span:nth-child(2){transform:rotate(-16deg) translate(-12%,2%)}
+.deck>span svg{width:55%;height:55%}
+.detailGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:0 0 20px}
+.picture.large{border-radius:14px}
+.details{min-width:0}
+.details .flex{margin-bottom:6px}
+.buyRow{margin-top:15px;flex-wrap:wrap;gap:9px}
+.buyRow button{white-space:normal}
+.content label.rotate{display:flex;align-items:center;gap:8px;font-size:.85rem}
+.content label.rotate input{min-width:0;flex:1;padding:0;accent-color:var(--mint)}
+.notice{background:#f3c3770b;color:#f5d397;border:1px solid #ddab533b;border-radius:13px;padding:15px;line-height:1.5;margin:0 0 20px;font-size:.92rem}
+.planBox,.ledger,.balance{padding:24px}
+.planBox{display:flex;flex-direction:column;gap:10px;min-height:280px}
+.planBox h3{margin:0}
+.currentPlan{border-color:#8cddc579;background:linear-gradient(145deg,#1a3b42,#142839)}
+.planAmount{margin:13px 0}
+.planAmount .coins{font-size:1.7rem}
+.balance{background:linear-gradient(125deg,#16394a,#16213a);justify-content:space-between;margin-bottom:29px;flex-wrap:wrap}
+.balance>div .coins{font-size:2.6rem}
+.balance>div .coins svg{width:30px;height:30px}
+.balance button .coins{color:inherit}
+.ledger{padding-block:8px}
+@media(max-width:1080px){#goods{grid-template-columns:repeat(2,minmax(0,1fr))}.plansGrid{gap:12px}.planBox{padding:18px}}
+@media(max-width:680px){
+.storePage{margin-top:14px;width:92%}
+.marketBar{padding:9px 3%}
+.marketTabs,.marketTitle{gap:6px}
+.marketTabs button{font-size:.88rem;gap:5px;padding:9px}
+.marketTitle{margin:22px 0 18px}
+.marketTitle p{font-size:.86rem}
+#goods{gap:11px}
+.goodsInfo{padding:10px 11px;display:block}
+.goodsInfo .fit{display:block}
+.goodsInfo b{font-size:.92rem;margin:0 0 6px}
+.goodsInfo .coins{font-size:.88rem}
+.goodsCard .heart{right:6px;top:6px;width:30px;height:30px}
+.format{font-size:.69rem;bottom:6px;left:6px;padding:2px 5px}
+.detailGrid,.plansGrid{grid-template-columns:minmax(0,1fr);gap:10px}
+.planBox{min-height:auto}
+.planAmount{margin:0}
+.marketTitle button{padding-inline:10px;gap:5px}
+#filters{margin-bottom:10px}
+#filters button{padding:8px 11px}
+.balance{padding:18px}
+}
+@media(max-width:400px){.marketTabs button svg{display:none}.marketTabs button{padding-inline:10px}.goodsCard .picture{aspect-ratio:1.32}}
+@media(max-width:345px){#goods{grid-template-columns:minmax(0,1fr)}.goodsCard .picture{aspect-ratio:1.8}}
+@media(max-height:620px){#side{overflow:auto}#navbody{min-height:125px}.brand{height:55px}#walletNav{padding-block:5px}}
