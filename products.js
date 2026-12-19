@@ -90,3 +90,14 @@ const catalog=[
     ['Roteirizar uma cena','Transforme {situação} em uma cena de {gênero}. Faça o diálogo revelar um segredo.']]}
 ];
 
+
+catalog.push(
+ {key:'mentor',name:'Professor particular',kind:'Prompts',format:'1 prompt',info:'Estude um assunto por vez, com pistas e correção depois da sua resposta.',prompts:[['Professor particular','Quero estudar {assunto} no nível {nível}. Explique o conceito com um exemplo e faça uma pergunta por vez. Aguarde minha tentativa e dê uma pista antes de revelar a solução.']]},
+ {key:'mapa',name:'Arquiteto de mundos',kind:'Prompts',format:'1 prompt',info:'Planeje o mapa de um jogo com regiões, pontos de interesse e rotas.',prompts:[['Arquiteto de mundos','Crie um mapa para {gênero} com a temática {tema}. Organize regiões, rotas e objetivos. Dê escala, coordenadas e uma sequência de construção começando por uma área jogável.']]},
+ {key:'review',name:'Revisor de redação',kind:'Prompts',format:'1 prompt',info:'Revise argumentos e clareza com exemplos tirados da própria redação.',prompts:[['Revisor de redação','Leia minha redação sobre {tema}. Indique onde a argumentação perde clareza. Selecione três trechos para melhorar e justifique cada sugestão sem reescrever o texto inteiro.\n\n{redação}']]},
+ {key:'pitch',name:'Do jogo ao protótipo',kind:'Prompts',format:'1 prompt',info:'Transforme uma ideia em um plano de testes para o primeiro protótipo.',prompts:[['Do jogo ao protótipo','Quero fazer um jogo sobre {ideia} em {engine}. Defina uma mecânica central, o menor cenário para testá-la e três critérios observáveis para melhorar o protótipo.']]}
+);
+for(const p of catalog){
+ [p.price,p.minPlan,p.coinsOnly=false]=itemRules[p.key];
+}
+

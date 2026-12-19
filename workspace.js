@@ -84,7 +84,7 @@ function contextEditor(){
   <div class="minorActions"><button type="button" data-do="clearChoices" class="link">Limpar seleção</button></div>
   <small>Trechos incluídos ficam copiados nas mensagens salvas.</small>`,'Aplicar contexto',data=>{
     const note=data.get('note').trim();
-    setContext({note,clips:chosenClips});modal.close();msg.focus();
+    if(!temporary&&(note||chosenClips.length))goal('context');setContext({note,clips:chosenClips});modal.close();msg.focus();
   });
   function paint(){
     if(!pool.length)return;
@@ -156,7 +156,7 @@ function editPrompt(p={},seed=''){
       const text=data.get('text').trim(),name=data.get('name').trim();
       if(!text||!name)return toast('Preencha os campos.',true);
       if(p.id)Object.assign(p,{name,text});else state.prompts.unshift({id:id(),name,text});
-      modal.close();if(await save())toast('Prompt salvo.');
+      modal.close();goal('prompt');if(await save())toast('Prompt salvo.');
     })
 }
 function openTemplate(p){

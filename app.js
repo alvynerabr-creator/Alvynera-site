@@ -66,7 +66,7 @@ function side(){
     ${recent.map(c=>`<div class="item ${c===current?'active':''}"><button class="nav" data-do="chat" data-v="${c.id}">${icon(c.pin?'Pin':'MessageSquare','muted')}${raw(c.title)}</button>${btn('chatMenu','Ellipsis','Opções da conversa','icon',c.id)}</div>`).join('')||'<p class="emptyNote">Nenhuma conversa ainda.</p>'}
     </div>
     ${Vault.protected()?nav('lock','LockKeyhole','Bloquear agora'):''}
-    <div id="walletNav"><button data-do="plans">${icon('Crown')}Planos</button><button data-do="wallet" title="${t('Moedas')}">${coinTag(bank().balance)}</button></div>
+    <div id="walletNav"><button data-do="plans">${icon('Crown')}Planos</button><button data-do="wallet" title="${t('Moedas')}">${coinTag(wallet().balance)}</button></div>
     <div id="account"><button id="profile" data-do="settings">${avatar()}<span class="fit"><b data-raw class="block fit">${esc(user())}</b><small class="block">${t(planNow().title)}</small></span></button>${btn('preferences','Settings','Configurações')}</div>`);
   $('#navbody').scrollTop=top;
 }
@@ -325,11 +325,11 @@ function settingsPage(tab=0){
       ${locked?`<label>Bloquear por inatividade<select data-option="lock">${[1,5,15,30].map(m=>`<option value="${m}" ${state.lock===m?'selected':''}>${m} min</option>`).join('')}</select></label>
       <div class="foot"><button class="btn danger" data-do="removePassword">Remover senha</button><button class="primary" data-do="lock">Bloquear agora</button></div>`:''}
       <div class="row"><small>A autenticação em duas etapas depende de uma conta online e ainda não está ativa.</small></div>`,
-    `<b>${t(planNow().title)}</b><div class="row"><span>Mensagens disponíveis</span><strong>${remaining()} / ${state.usage.limit}</strong></div>
+    `<b>${t(planNow().title)}</b><div class="row"><span>Mensagens por dia</span><strong>${remaining()} / ${state.usage.limit}</strong></div>
     <progress max="${state.usage.limit}" value="${remaining()}"></progress>
-    <p>Cota de demonstração. Os modelos estão offline. Tentativas de envio não descontam mensagens.</p>
+    <p>A cota renova à meia-noite de Brasília. Modelos offline não descontam mensagens.</p>
     <label>Simular aviso de cota<select data-option="simulation">
-    ${[[60,'Sem simulação'],[5,'5 mensagens restantes'],[0,'Cota esgotada']].map(([k,l])=>`<option value="${k}" ${remaining()===k?'selected':''}>${t(l)}</option>`).join('')}</select></label>
+    ${[[60,'Sem simulação'],[5,'5 mensagens restantes'],[0,'Cota esgotada']].map(([k,l])=>`<option value="${k}" ${(previewQuota??60)===k?'selected':''}>${t(l)}</option>`).join('')}</select></label>
     ${models.map(m=>`<div class="row"><span>ALV ${m[0]}</span><small>Offline</small></div>`).join('')}`,
     `${toggle('history','Salvar novas conversas','Desative para iniciar conversas temporárias.')}
       <div class="row"><span>Conversas salvas</span><b>${state.chats.length}</b></div>
@@ -530,7 +530,7 @@ function start(){
     else if(state.lastDraft&&state.drafts[state.lastDraft]&&spaceBy(state.lastDraft))scope=state.lastDraft;
     restoreDraft();
   }
-  render();openSection()
+  render();openSection();requestTransfer()
 }
 (async()=>{
   try{
