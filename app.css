@@ -508,3 +508,35 @@ html[lang=es] .nav kbd{display:none}
 @media(max-width:440px){.marketTabs button{font-size:.78rem;padding:9px 6px}.marketTabs{gap:2px}.marketTitle{margin:12px 0 16px}.progressPulse .foot .btn{padding:10px 7px;font-size:.84rem}.payChoice{align-items:stretch;flex-direction:column}.payChoice button{max-width:none}.explain{font-size:.9rem}#quota{padding-inline:8px}#top{gap:4px}}
 @media(max-width:390px){#app:not(.closed) #top .accountIcon,#top .accountIcon{display:none}.marketTabs button{font-size:.77rem;padding:8px 5px}}
 
+
+/* Wallet, financial records and account access */
+.videoCard{display:flex;align-items:center;gap:22px;padding:24px;border:1px solid #ffdb8a44;border-radius:18px;background:radial-gradient(ellipse at 5% 0,#ffdc8020,transparent 55%),linear-gradient(112deg,#1d2c3c,#142338);margin:16px 0 28px}
+.videoInfo{flex:1}
+.videoCard strong{font-size:1.22rem;color:#ffe3a0}
+.videoCard .videoInfo p{margin:4px 0 0;color:#eef5ff}
+.videoCard button.primary{padding:12px 20px;background:#ffde92;color:#2c271d}
+.videoBadge{background:#ffdd891a;box-shadow:inset 0 0 0 1px #ffe19b38;color:#ffdf97;display:grid;place-items:center;border-radius:50%;width:58px;height:58px}
+.videoBadge svg{width:29px;height:29px}
+.financeCard{background:radial-gradient(ellipse at top right,#65e9dc15,transparent 67%),#122031}
+.financeCard .row b,.accountGrid .row>b{text-align:right;font-size:.95rem}
+.financeCard .row b{color:var(--mint)}
+.financeActions,.missionTitle,.rememberMe{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.missionTitle{justify-content:space-between;margin-bottom:10px}
+.financeActions>*{flex:1}
+.rememberMe input{width:18px;height:18px;accent-color:var(--mint)}
+.providerPanel button.primary:disabled{opacity:1;color:#b9d8d5;background:#89ead810;border:1px solid #89ead83d}
+.providerPanel .primary small{color:inherit;font-weight:400}
+.accountGrid .row>div{min-width:0;overflow-wrap:anywhere}
+.accountGrid details{margin-top:14px;font-size:.94rem}
+.accountGrid .row{flex-wrap:wrap}
+@media(max-width:700px){
+ .videoCard{display:grid;grid-template-columns:38px 1fr;gap:14px;padding:18px}
+ .videoBadge{width:38px;height:38px}
+ .videoBadge svg{width:22px;height:22px}
+ .videoCard button.primary{grid-column:1/-1;width:100%}
+ .missionTitle h3{font-size:1rem}
+ .financeActions{gap:6px}
+ .financeActions .btn{padding:9px}
+ .accountGrid .row{gap:8px}
+}
+

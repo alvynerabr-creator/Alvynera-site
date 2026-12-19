@@ -9,46 +9,35 @@ const hasChar=()=>profile()?.characters&&state.characters!==false;
 const groupPrice=(label,coins,body)=>`<div class="row"><div><b>${label}</b><small>${body}</small></div>${priceBlock({price:coins})}</div>`;
 const actionBtn=(a,l,i,v='',css='btn')=>`<button type="button" class="${css}" data-do="${a}" data-v="${esc(v)}">${i?icon(i):''}${esc(t(l))}</button>`;
 const openAccount=()=>actionBtn('account',session.signed?'Minha conta':'Entrar','UserRound','','btn');
-const gateMessage=()=>!session.signed?'Entre em uma conta para comprar ou resgatar moedas.':!profile()?'Escolha sua faixa etária para continuar.':band()==='child'?'Compras e vendas ficam desativadas para esta faixa etária.':'Vincule uma conta responsável para continuar.';
+const gateMessage=()=>!session.signed?'Entre em uma conta para comprar ou resgatar moedas.':!profile()?'Verifique sua idade para continuar.':band()==='child'?'Compras e vendas ficam desativadas para esta faixa etária.':'Vincule uma conta responsável para continuar.';
 function gate(){
   if(usable())return true;
   show('Minha conta',`<div class="content"><p>${gateMessage()}</p><div class="foot">${actionBtn('account',session.signed?'Idade e família':'Ver opções de login','UserRound','','primary')}</div></div>`);
   return false;
 }
-function loginPanel(){
-  const link=onSite?loginLink('#conta'):external('#conta','Abrir conta online');
-  return `<div class="surface providerPanel">
-   <h3>Entrar na Alvynera</h3><p>Entre para usar a carteira, comprar e acompanhar seus produtos.</p>
-   ${link}
-   <div class="line"></div>
-   ${['Google','Apple','Microsoft','Discord'].map(name=>`<button class="btn provider" disabled><b>${name}</b><small>Em breve</small></button>`).join('')}
-   <small>Os logins em preparação não coletam senhas. Conversas e anexos continuam neste navegador.</small>
-  </div>`;
-}
 function identityPage(){
   const me=profile();
-  return `<div class="marketTitle"><div><h1>Minha conta</h1><p>Login, segurança e controles de família</p></div>
-    ${session.signed?'<a href="/signout-with-chatgpt?return_to=%2F" class="btn" target="_top">Sair</a>':''}</div>
+  return `<div class="marketTitle"><div><h1>Minha conta</h1><p>Acesso, proteção e controles de família</p></div>
+    ${session.signed?actionBtn('logout','Sair','Unlink'):''}</div>
     <div class="accountGrid">
-      <div>${!session.signed?loginPanel():!me?`<div class="surface"><h3>Qual é a sua faixa etária?</h3><p>Usamos apenas a faixa para definir permissões. Essa declaração não comprova idade. A faixa fica vinculada à conta e não pode ser trocada pelo navegador.</p>
-       ${Object.entries(ageBands).map(([k,n])=>actionBtn('chooseAge',n,'ChevronRight',k,'btn provider')).join('')}</div>`:
+      <div>${!session.signed?accountPanel():!me?'<div class="surface"><h3>Conta conectada</h3><p>Verifique sua idade para liberar o acesso.</p></div>':
       `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>Conta conectada</b></div>
-       <div class="row"><span>Faixa informada</span><b>${t(ageBands[me.band])}</b></div>
+       <div class="row"><span>Faixa verificada</span><b>${t(ageBands[me.band])}</b></div>
        <div class="row"><span>Assinatura</span><b>${t(planNow().title)}</b></div>
        <p>${({child:'Chat supervisionado. Sem personagens, anúncios, compras ou vendas.',teen:'Proteção reforçada. Personagens e publicação dependem de autorização. Cada compra precisa de aprovação.',seventeen:'Uso independente e personagens com proteção juvenil. Compras com moedas sem autorização familiar.',adult:'Uso independente. Controle as permissões da família e as preferências dos personagens.'})[band()]}</p>
        ${me.characters?`<div class="row"><span>Mostrar personagens</span>${actionBtn('toggleCharacters',state.characters===false?'Ativar':'Ocultar','')}</div>`:''}
        ${session.admin?actionBtn('admin','Painel administrativo','ShieldCheck','','btn provider'):''}
-       </div>${familyPanel(me)}${orderList()}`}
-      </div>
-      <div><div class="surface"><h3>Preferências</h3>
-      ${actionBtn('privacyPanel','Segurança local','ShieldCheck','','btn provider')}
+       </div>${familyPanel(me)}`}
+      ${agePanel()}</div>
+      <div>${securityPanel()}<div class="surface"><h3>Serviços</h3>
+      ${actionBtn('finance','Financeiro e pagamentos','WalletCards','','btn provider')}
       ${actionBtn('connectors','Conectores','Unlink','','btn provider')}
       ${actionBtn('limits','Cota de uso','Gauge','','btn provider')}
       ${hasChar()?actionBtn('characters','Personagens','MessageCircle','','btn provider'):''}
       ${actionBtn('pulse','Apoiar o ALV Pulse','Heart','','btn provider')}
       </div>
       ${independence()?referralPanel():''}
-      <div class="surface"><h3>Idade e privacidade</h3><p>Até 12 anos, a conta é supervisionada e não tem personagens. Dos 13 aos 16, o responsável controla ações sensíveis. Aos 17, o uso é independente com proteção juvenil. Os controles são de teste e ainda dependem de verificação de idade.</p></div>
+
       </div>
     </div>`;
 }
@@ -75,14 +64,11 @@ function referralPanel(){
   <code class="invite">${esc(code)}</code>${actionBtn('copyInvite','Copiar link de convite','Copy','','btn provider')}
   ${!profile().referred?actionBtn('useInvite','Usar convite nos primeiros 7 dias','Ticket','','btn provider'):'<p>Convite registrado.</p>'}</div>`;
 }
-function orderList(){
-  return !session.receipts?.length?'':`<div class="surface"><h3>Pedidos em reais</h3>${session.receipts.map(x=>`<div class="row"><span data-raw>${esc(x.title)}<small>${reais(x.cents)}</small></span>${x.state==='paid'?'Confirmado':actionBtn('verify','Conferir','',x.id)}</div>`).join('')}</div>`;
-}
 function connectorPanel(){
   show('Conectores',`<div class="content"><p>Você decide o que anexar a cada conversa.</p>
     <div class="row"><span>Arquivos do dispositivo<small>Disponível · escolha manual</small></span>${actionBtn('localFile','Selecionar','Paperclip')}</div>
     <div class="row"><span>Outras conversas<small>Escolha trechos salvos</small></span>${actionBtn('myClips','Escolher','Layers')}</div>
-    ${['Google Drive','GitHub','OneDrive','Dropbox','Discord'].map(k=>`<div class="row"><span>${k}</span><small>Em breve</small></div>`).join('')}</div>`)
+    ${['Google Drive','GitHub','OneDrive','Dropbox'].map(k=>`<div class="row"><span>${k}</span><small>Em breve</small></div>`).join('')}</div>`)
 }
 
 
@@ -168,7 +154,11 @@ function payChoice({sku,title,cost,only=false,creator=false,credit=0}){
   }
 }
 function adPanel(){
-  if(!gate()||band()!=='adult')return;
+  if(!session.signed||band()!=='adult'){
+    show('Anúncio recompensado',`<div class="content"><h3>30 segundos · 15 moedas</h3><p>Nenhum anúncio pago disponível. A campanha de teste exige conta com 18 anos ou mais e idade verificada.</p>
+    <p>${!session.signed?'Entre para participar. O saldo do visitante permanece em zero.':!profile()?'Verifique sua idade em Minha conta.':'Esta campanha não está disponível para sua faixa etária.'}</p>
+    <div class="foot">${openAccount()}</div></div>`);return;
+  }
   const done=wallet().ledger.some(x=>x.ref==='ad:'+dayKey());
   show('Anúncio recompensado',`<div class="content">
    <div class="houseAd">${logo}<h2>Conheça o ALV Pulse</h2><p id="adLine">Campanha interna da Alvynera · 30 segundos</p></div>
@@ -210,7 +200,17 @@ function extrasAction(a,v){
     case 'quotaBuy':{const q=quotaGoods[v];payChoice({sku:'quota:'+v,title:q.name,cost:v==='reset'?resetCost(activeQuota()):q.price});break}
     case 'contribute':payChoice({sku:'support:'+v,title:'Apoio ao ALV Pulse',cost:Number(v)});break;
     case 'verify':mutateProfile('verify',{id:v});break;
-    case 'chooseAge':form('Confirmar faixa etária',`<h3>${t(ageBands[v])}</h3><p>Você não poderá alterar a faixa pelo navegador. Confirme que selecionou a opção correta.</p>`,'Confirmar',()=>mutateProfile('age',{band:v}));break;
+    case 'google':if(config.host&&new URL(config.host).protocol==='https:'){
+      let ref='';try{ref=localStorage.getItem('alvynera-invite')||''}catch{}
+      const target=new URL('/auth/google',config.host);
+      if($('#rememberMe')?.checked)target.searchParams.set('remember','1');
+      if(/^[a-f0-9]{16}$/.test(ref))target.searchParams.set('ref',ref);
+      location.assign(target.href);
+    }break;
+    case 'logout':leaveAccount(false);break;
+    case 'logoutAll':confirmBox('Sair de todos os aparelhos?','As sessões da Alvynera serão encerradas, inclusive esta.',()=>leaveAccount(true));break;
+    case 'ageStart':startAgeCheck();break;
+    case 'ageCheck':mutateProfile('age',{action:'finish'});break;
     case 'makeCode':mutateProfile('family',{action:'invite'});break;
     case 'pair':case 'useInvite':{
       const family=a==='pair',ref=new URLSearchParams(location.search).get('ref')||localStorage.getItem('alvynera-invite')||'';
@@ -230,6 +230,7 @@ function extrasAction(a,v){
 }
 function initReferral(){
   const params=new URLSearchParams(location.search),ref=params.get('ref'),receipt=params.get('receipt');
+  if(params.get('login')==='failed'){history.replaceState(null,'',location.pathname+'#conta');toast('Não foi possível entrar com o Google. Tente novamente.',true)}
   if(ref&&/^[a-f0-9]{16}$/.test(ref))try{localStorage.setItem('alvynera-invite',ref)}catch{}
   if(onSite&&receipt&&/^[a-f0-9]{32}$/.test(receipt)){
     history.replaceState(null,'','/#conta');

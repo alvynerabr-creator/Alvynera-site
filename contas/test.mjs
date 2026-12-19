@@ -1,0 +1,60 @@
+// Local provider simulation only. No credentials or remote calls.
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import gateway from './gateway.mjs';
+import {generateKeyPairSync,sign,createHash} from 'node:crypto';
+const db=new DatabaseSync(':memory:');
+db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+const origin='https://auth.invalid',env={ALV_ACCOUNT_ORIGIN:origin,GOOGLE_CLIENT_ID:'fixture.invalid',GOOGLE_CLIENT_SECRET:crypto.randomUUID(),ALV_GATEWAY_SECRET:crypto.randomUUID()+crypto.randomUUID(),
+ AUTH:{prepare(q){return {bind(...v){const s=db.prepare(q);return {run:()=>s.run(...v),first:()=>s.get(...v)}}}},batch:stmts=>stmts.map(s=>s.run())}};
+const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+const jwk={...publicKey.export({format:'jwk'}),use:'sig',kid:'test',alg:'RS256'};
+const target=(p,cookie='',other={})=>gateway.fetch(new Request(origin+p,{headers:{cookie,origin,'x-alvynera':'1',...other},method:p.includes('logout')?'POST':'GET'}),env);
+const body=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
+const originalFetch=globalThis.fetch;
+let params,claims={},apiCalls=[];
+globalThis.fetch=async(url,opts)=>{
+ if(String(url)==='https://www.googleapis.com/oauth2/v3/certs')return Response.json({keys:[jwk]});
+ if(String(url)==='https://oauth2.googleapis.com/token'){
+   assert.equal(createHash('sha256').update(opts.body.get('code_verifier')).digest('base64url'),params.get('code_challenge'));
+   const iat=Math.floor(Date.now()/1000);
+   const signed=body({kid:'test',alg:'RS256'})+'.'+body({iss:'https://accounts.google.com',sub:'fixture',aud:env.GOOGLE_CLIENT_ID,iat,exp:iat+600,nonce:params.get('nonce'),email_verified:true,email:'test@example.invalid',...claims});
+   return Response.json({id_token:signed+'.'+sign('sha256',Buffer.from(signed),privateKey).toString('base64url')});
+ }
+ assert.equal(url.pathname,'/api/me');assert(!opts.headers.has('cookie'));
+ apiCalls.push(opts.headers);return Response.json({ok:true});
+};
+function cookies(r){return r.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')}
+async function login(remember=true,patch={}){
+ claims=patch;
+ const begin=await target('/auth/google?remember='+(remember?'1':'0'));
+ assert.equal(begin.status,303);
+ params=new URL(begin.headers.get('location')).searchParams;
+ const path='/auth/google/return?code=fixture&state='+params.get('state');
+ assert.match((await target(path)).headers.get('location'),/failed/);
+ const back=await target(path,cookies(begin));
+ assert.match((await target(path,cookies(begin))).headers.get('location'),/failed/);
+ if(Object.keys(patch).length){assert.match(back.headers.get('location'),/failed/);return}
+ assert.equal(back.headers.get('location'),'/#conta');
+ const cookie=back.headers.getSetCookie().find(s=>s.startsWith('__Host-alv-session='));
+ assert.match(cookie,/; Secure; HttpOnly; SameSite=Lax/);
+ assert.equal(cookie.includes('Max-Age=2592000'),remember);
+ return cookie.split(';')[0];
+}
+try{
+ await login(true,{aud:'invalid'});await login(true,{email_verified:false});await login(true,{nonce:'wrong'});await login(true,{exp:1});
+ const a=await login(),b=await login(false);
+ const read=async token=>{
+   await target('/api/me',token,{'x-alv-sub':'untrusted','x-alv-gateway':'untrusted'});return apiCalls.at(-1).get('x-alv-sub')
+ };
+ assert.equal(await read(''),null);assert.equal(await read(a),'fixture');
+ assert.equal(await read(a),'fixture');assert.equal(await read(b),'fixture');
+ assert.equal((await target('/api/logout',a,{origin:'https://other.invalid'})).status,403);
+ await target('/api/logout',a);assert.equal(await read(a),null);assert.equal(await read(b),'fixture');
+ const c=await login();await target('/api/logout-all',b);
+ assert.equal(await read(c),null);assert.equal(await read(b),null);
+ const d=await login();db.exec('UPDATE logins SET expires=0');assert.equal(await read(d),null);
+ console.log('OK: Google simulation, PKCE, nonce, expiry, claims, session persistence, rejection of untrusted headers, local/global logout.');
+}finally{globalThis.fetch=originalFetch}
+

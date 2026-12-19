@@ -60,6 +60,7 @@ function side(){
     ${nav('library','Files','Arquivos')}
     ${hasChar()?nav('characters','MessageCircle','Personagens'):''}
     ${nav('market','Store','Loja','','','',shopTab==='market')}
+    ${nav('finance','WalletCards','Financeiro','','','',shopTab==='finance')}
     <div id="navbody">
     <div class="sectionHead"><button data-do="folders">Espaços ${icon(collapsed?'ChevronRight':'ChevronDown')}</button>${btn('addSpace','Plus','Criar espaço')}</div>
     ${collapsed?'':state.spaces.map(s=>`<div class="item ${s.id===scope?'active':''}"><button class="nav" data-do="space" data-v="${s.id}"> <span class="flex c${s.c}">${icon('Folder')}</span>${raw(spaceTitle(s))}</button>${btn('spaceMenu','Ellipsis','Opções do espaço','icon',s.id)}</div>`).join('')}
@@ -328,7 +329,7 @@ function settingsPage(tab=0){
       <div class="row"><span>Criptografia local<small>${locked?'Ativada':'Desativada'}</small></span><button class="btn" data-do="password" ${storageOK&&crypto.subtle?'':'disabled'}>${locked?'Alterar senha':'Criar senha'}</button></div>
       ${locked?`<label>Bloquear por inatividade<select data-option="lock">${[1,5,15,30].map(m=>`<option value="${m}" ${state.lock===m?'selected':''}>${m} min</option>`).join('')}</select></label>
       <div class="foot"><button class="btn danger" data-do="removePassword">Remover senha</button><button class="primary" data-do="lock">Bloquear agora</button></div>`:''}
-      <div class="row"><small>A autenticação em duas etapas depende de uma conta online e ainda não está ativa.</small></div>`,
+      <div class="row"><small>Ative a verificação em duas etapas no provedor da conta. A senha local protege apenas os dados salvos neste navegador.</small></div>`,
     `<b>${t(planNow().title)}</b><div class="row"><span>Pontos disponíveis</span><strong>${remaining()} / ${state.usage.limit}</strong></div>
     <progress max="${state.usage.limit}" value="${remaining()}"></progress>
     <p>A cota renova à meia-noite de Brasília. Modelos offline não descontam mensagens.</p>
@@ -365,18 +366,19 @@ modal.addEventListener('change',async e=>{
   }
   state[k]=e.target.type==='checkbox'?e.target.checked:k==='lock'?Number(e.target.value):e.target.value;
   if(k==='history'&&!current&&!msg.value&&!files.length&&!contextText(contextNow())){temporary=!state.history;restoreDraft()}
-  render();if(k==='lang'){try{localStorage.setItem('alv-ui-lang',state.lang)}catch{}settingsPage(4)}await save();
+  render();if(k==='lock'&&shopTab==='account')shopView();if(k==='lang'){try{localStorage.setItem('alv-ui-lang',state.lang)}catch{}settingsPage(4)}await save();
 });
 function password(remove=false){
   const old=Vault.protected();
   form(remove?'Remover senha':old?'Alterar senha':'Criar senha',`
-    <p>${remove?'Os dados locais deixarão de ser criptografados.':'Use pelo menos 10 caracteres. Se perder a senha, não será possível recuperar o histórico protegido.'}</p>
+    <p>${remove?'Os dados locais deixarão de ser criptografados.':'Use ao menos 12 caracteres e uma senha exclusiva para este aparelho. Se perder a senha, não será possível recuperar o histórico protegido.'}</p>
     ${old?'<label>Senha atual<input name="old" type="password" autocomplete="current-password" required></label>':''}
-    ${remove?'':'<label>Nova senha<input name="pass" type="password" minlength="10" maxlength="160" autocomplete="new-password" required></label><label>Repetir senha<input type="password" name="again" autocomplete="new-password" required></label>'}`,
+    ${remove?'':'<label>Nova senha<input name="pass" type="password" minlength="12" maxlength="160" autocomplete="new-password" required></label><label>Repetir senha<input type="password" name="again" autocomplete="new-password" required></label>'}`,
     remove?'Remover senha':'Salvar',async data=>{
+      if(!remove&&data.get('pass').trim().length<12)return toast('Use pelo menos 12 caracteres, sem contar espaços nas pontas.',true);
       if(!remove&&data.get('pass')!==data.get('again'))return toast('As senhas não coincidem.',true);
       if(old){try{await Vault.verify(data.get('old'))}catch{return toast('Senha incorreta.',true)}}
-      if(await save(remove?'':data.get('pass'))){modal.close();side();toast('Segurança atualizada.')}
+      if(await save(remove?'':data.get('pass'))){modal.close();side();if(shopTab)shopView();toast('Segurança atualizada.')}
     });
 }
 let lastUse=Date.now(),locking=false;
@@ -399,9 +401,10 @@ function unlock(){
   modal.showModal();
   submit=async data=>{
     try{state=await Vault.open(data.get('pass'));unlocking=false;modal.close();start()}
-    catch{toast('Senha incorreta.',true)}
+    catch{const input=modal.querySelector('input[type=password]');if(input)input.value='';toast('Senha incorreta.',true)}
   };
 }
+modal.addEventListener('close',()=>{if(!modal.open){modal.querySelectorAll('input[type=password]').forEach(el=>{el.value=''});modal.replaceChildren();submit=null}});
 modal.addEventListener('cancel',e=>{if(unlocking)e.preventDefault()});
 modal.addEventListener('click',e=>{
   const r=modal.getBoundingClientRect();
@@ -435,7 +438,7 @@ document.addEventListener('click',async e=>{
     case 'removePhoto':avatarDraft='';$('.photoRow .avatar').outerHTML=avatar('');break;
     case 'password':password();break;
     case 'removePassword':password(true);break;
-    case 'export':leaveDraft();exportChats();break;
+    case 'export':recoverLocal();break;
     case 'clearChats':confirmBox('Excluir histórico?','Todas as conversas salvas e seus anexos serão excluídos deste navegador.',async()=>{
       state.chats=[];state.drafts={};state.lastDraft='';clearTimeout(draftTimer);draftChanged=false;libFiles=[];previewFile=null;
       if(!temporary){current=null;scope='';msg.value='';files=[];attachVersion++;restoreDraft();render()}else render();await save()

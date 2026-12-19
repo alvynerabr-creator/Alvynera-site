@@ -1,9 +1,20 @@
 'use strict';
 let shopTab='',category='Tudo',term='',shopBusy=false,modeFilter='all';
-const siteOrigin='https://alvynera-aurora.duskybard1024.chatgpt.site';
-const onSite=location.origin===siteOrigin;
-const onGithub=location.hostname.endsWith('.github.io');
+const onGithub=location.hostname==='alvynerabr-creator.github.io';
+const onSite=!onGithub&&location.protocol==='https:';
+const siteOrigin=onSite?location.origin:'https://alvynera-aurora.duskybard1024.chatgpt.site';
 const online=onSite||onGithub;
+let sessionTimer,refreshCount=0;
+function armSessionTimer(){
+  clearTimeout(sessionTimer);
+  if(!session.signed)return;
+  const ttl=session.expires-Date.now();
+  if(ttl>0){sessionTimer=setTimeout(armSessionTimer,Math.min(2147483000,ttl));return}
+  session={signed:false};
+  if(!unlocking){modal.close();side();enterShop('account');toast('Sessão expirada. Entre novamente.',true)}
+}
+const salesOrigin=()=>config.host||siteOrigin;
+
 let session={signed:false},community=[],catalogError=false,accountError=false;
 const bank=()=>state.store;
 const wallet=()=>session.signed?session.wallet:bank();
@@ -17,9 +28,9 @@ const allItems=()=>[...catalog,...community];
 const product=k=>allItems().find(p=>p.key===k);
 const entitled=p=>p.mine||wallet().items.includes(p.key)||!!(p.minPlan&&planId()>=p.minPlan&&!p.coinsOnly);
 const categories=['Tudo',...offerKinds,'Curtidos','Meus itens'];
-const shopLinks={account:'#conta',limits:'#cota',pulse:'#apoio',market:'#loja',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
-const loginLink=returnTo=>`<a class="primary" target="_top" href="/signin-with-chatgpt?return_to=${encodeURIComponent('/'+returnTo)}">Entrar com ChatGPT</a>`;
-const external=(section,label)=>`<a class="primary" target="_top" href="${siteOrigin}/${section}">${label} ${icon('ArrowRight')}</a>`;
+const shopLinks={account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
+const loginLink=()=>openAccount();
+const external=(section,label)=>`<a class="primary" target="_top" href="${esc(salesOrigin())}/${section}">${label} ${icon('ArrowRight')}</a>`;
 function initStore(){
   state.store??={liked:[],comments:{},listings:[],wall:'',goals:{}};
   const w=bank();
@@ -34,15 +45,20 @@ async function api(path,data){
     headers:data?{'X-Alvynera':'1',...(form?{}:{'Content-Type':'application/json'})}:{},
     body:data?(form?data:JSON.stringify(data)):undefined});
   const value=await res.json();
+  if(res.status===401&&session.signed){refreshCount++;session={signed:false};modal.close();side();enterShop('account')}
   if(!res.ok)throw Error(value.error||'Falha na conexão.');
   return value;
 }
 async function refreshStore(){
+  const run=++refreshCount;
   await Promise.all([
+    api('config').then(v=>{config=v}).catch(()=>{config={host:'',age:false,payments:false}}),
     api('pulse').then(r=>{pulse=r;pulseError=false}).catch(()=>{pulseError=true}),
-    onSite?api('me').then(v=>{session=v;accountError=false}).catch(()=>{accountError=true}):null,
+    onSite?api('me').then(v=>{if(run!==refreshCount)return;session=v;accountError=false;
+      armSessionTimer()}).catch(()=>{if(run===refreshCount){session={signed:false};accountError=true}}):null,
     api('catalog').then(({products})=>{catalogError=false;community=products.map(p=>({...p,key:p.id,format:p.kind==='Prompts'?'Prompt':p.kind,remote:true}))}).catch(()=>{catalogError=true})
   ]);
+  if(run!==refreshCount)return;
   for(const p of community)p.mine=session.mine?.some(m=>m.id===p.id);
   if(unlocking)return;
   applyPlan();side();header();resize();if(!shopTab)render();
@@ -73,16 +89,16 @@ function enterShop(tab){
   side();shopView();$('#market').scrollTop=0;
 }
 function shopView(){
-  const names={account:'Minha conta',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Análise'};
+  const names={account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Análise'};
   const tab=(k,ic)=>`<button class="${shopTab===k?'active':''}" data-do="${k}">${icon(ic)}${names[k]}</button>`;
   document.title='Alvynera — '+t(names[shopTab]);
   html($('#market'),`<div class="marketBar">
      <button data-do="backChat" class="backChat">${icon('ArrowLeft')}Chat</button>
      <div class="spacer"></div>${openAccount()}
      <button class="value" data-do="wallet" aria-label="${t('Moedas')} · ${wallet().balance}">${coinTag(wallet().balance)}</button>
-     </div><div class="storePage"><div class="marketTabs">${tab('market','Store')}${tab('plans','Crown')}${tab('wallet','Coins')}${tab('limits','Gauge')}${tab('pulse','Heart')}${shopTab==='publish'?tab('publish','Upload'):''}${session.admin?tab('admin','ShieldCheck'):''}</div>
+     </div><div class="storePage"><div class="marketTabs">${tab('market','Store')}${tab('plans','Crown')}${tab('wallet','Coins')}${tab('finance','WalletCards')}${tab('limits','Gauge')}${tab('pulse','Heart')}${shopTab==='publish'?tab('publish','Upload'):''}${session.admin?tab('admin','ShieldCheck'):''}</div>
      ${accountError?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
-     ${({account:identityPage,limits:limitPage,pulse:pulsePage,market:shopHome,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
+     ${({account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);
   if(shopTab==='market'){
     $('#shopSearch').oninput=e=>{term=e.target.value;paintCatalog()};paintCatalog();
@@ -189,14 +205,14 @@ function walletPage(){
     <div class="balance"><div><span>Saldo disponível</span><div>${coinTag(w.balance)}</div></div>
     <div><b>${reais(w.balance)}</b><small class="block">Equivalência na loja</small></div></div>
     ${!usable()?`<div class="notice guestNotice"><span>${gateMessage()}</span>${openAccount()}</div>`:''}
-    <h3>Ganhar moedas</h3>
+    ${adBanner()}
+    <div class="missionTitle"><h3>Outras formas de ganhar</h3>${actionBtn('finance','Financeiro','WalletCards')}</div>
     <div class="ledger missions">${missions.map(m=>{
       const ready=m.id==='daily'||bank().goals[m.id]===dayKey(),done=missionDone(m.id);
       return `<div class="row"><div class="flex">${icon(m.icon,'mint')}<span>${t(m.name)}<small>+${m.amount} ${t('moedas por dia')}</small></span></div>
       <button class="${ready&&!done?'primary':'btn'}" data-do="earn" data-v="${m.id}" ${done?'disabled':''}>${done?'Recebido':ready?'Resgatar':'Fazer agora'}</button></div>`
     }).join('')}
-    ${band()==='adult'?`<div class="row"><div class="flex">${icon('Clock','mint')}<span>Assistir a um anúncio<small>Campanha interna · 30 s · 15 moedas por dia</small></span></div>${actionBtn('internalAd','Assistir','')}</div>`:''}
-    ${independence()?`<div class="row"><div class="flex">${icon('Gift','mint')}<span>Indicar amigos<small>100 moedas por indicação válida</small></span></div>${actionBtn('account','Convidar','')}</div>`:''}
+    ${(independence()||!session.signed)?`<div class="row"><div class="flex">${icon('Gift','mint')}<span>Indicar amigos<small>100 moedas por indicação válida</small></span></div>${actionBtn('account','Convidar','')}</div>`:''}
     <div class="row"><div class="flex">${icon('Store','mint')}<span>Vender produtos<small>Receba moedas de teste nas vendas da sua conta.</small></span></div><button class="btn" data-do="market">Loja</button></div></div>
     <p class="storeNote">Até 180 moedas por dia nas três missões. A contagem reinicia à meia-noite de Brasília.</p>
     <h3>Extrato</h3>
@@ -239,7 +255,7 @@ function checkout(p,tier=0){
   payChoice({sku:tier?'plan:'+tier:'buy:'+p.key,title:p.remote?p.name:t(tier?p.title:p.name),cost:price,creator:!!p.remote,only:p.coinsOnly,credit:p.price-price});
 }
 function publishPage(){
-  if(session.signed&&!profile()?.publish)return `<div class="marketTitle"><h1>Publicar produto</h1></div><div class="notice guestNotice">${!profile()?'Escolha sua faixa etária antes de publicar.':band()==='child'?'Publicação indisponível nesta faixa etária.':'Peça ao responsável para autorizar publicações.'} ${openAccount()}</div>`;
+  if(session.signed&&!profile()?.publish)return `<div class="marketTitle"><h1>Publicar produto</h1></div><div class="notice guestNotice">${!profile()?'Verifique sua idade antes de publicar.':band()==='child'?'Publicação indisponível nesta faixa etária.':'Peça ao responsável para autorizar publicações.'} ${openAccount()}</div>`;
   const gate=onGithub?external('#publicar','Abrir envio online'):onSite&&!session.signed?loginLink('#publicar'):'';
   const draft=bank().pendingForm;
   const history=session.mine||[];
@@ -319,7 +335,7 @@ function bindSeller(){
     button.disabled=true;
     try{
       if(!session.signed){
-        if(await saveDraftOffer(item)){shopView();report('Rascunho salvo. Entre com ChatGPT para enviar.');$('#market').scrollTop=0}
+        if(await saveDraftOffer(item)){shopView();report('Rascunho salvo. Entre na Alvynera para enviar.');$('#market').scrollTop=0}
         return;
       }
       const body=new FormData();
@@ -344,15 +360,15 @@ async function saveDraftOffer(item){
 let transferWindow=null,transferData=null;
 function transferDraft(item){
   transferData={...item,attachment:item.kind==='Prompts'?null:selectedFile};
-  transferWindow=window.open(siteOrigin+'/#publicar','_blank');
+  transferWindow=window.open(salesOrigin()+'/#publicar','_blank');
   $('#sendStatus').textContent=t(transferWindow?'Aguardando o envio online…':'Permita abrir a loja online ou use o link no topo.');
 }
 function requestTransfer(){
   if(onSite&&window.opener&&location.hash==='#publicar')window.opener.postMessage({action:'ready'},'https://alvynerabr-creator.github.io');
 }
 window.addEventListener('message',async e=>{
-  if(onGithub&&transferData&&e.source===transferWindow&&e.origin===siteOrigin&&e.data?.action==='ready'){
-    transferWindow.postMessage({action:'listing',item:transferData},siteOrigin);transferData=null;
+  if(onGithub&&transferData&&e.source===transferWindow&&e.origin===salesOrigin()&&e.data?.action==='ready'){
+    transferWindow.postMessage({action:'listing',item:transferData},salesOrigin());transferData=null;
     if($('#sendStatus'))$('#sendStatus').textContent=t('Continue na aba da loja online.');return;
   }
   if(!$('#sellerForm')||!onSite||e.origin!=='https://alvynerabr-creator.github.io'||!window.opener||e.source!==window.opener||e.data?.action!=='listing'||shopTab!=='publish')return;
@@ -374,6 +390,7 @@ function adminPage(){
 }
 async function getFile(p,inspect=false){
   const res=await fetch('/api/file?id='+encodeURIComponent(p.id||p.key),{cache:'no-store'});
+  if(res.status===401&&session.signed){refreshCount++;session={signed:false};modal.close();side();enterShop('account')}
   if(!res.ok)throw Error('Não foi possível baixar o produto.');
   if(p.kind==='Prompts'){
     const text=await res.text();
@@ -407,7 +424,7 @@ function storeAction(a,v,b){
   if(extrasAction(a,v))return true;
   const p=product(v),error=e=>toast(e.message,true);
   switch(a){
-    case 'market':case 'plans':case 'wallet':case 'publish':case 'admin':enterShop(a);break;
+    case 'finance':case 'market':case 'plans':case 'wallet':case 'publish':case 'admin':enterShop(a);break;
     case 'sync':refreshStore();break;
     case 'saveListing':saveDraftOffer(sellerValues()).then(ok=>{if(ok)shopView()}).catch(error);break;
     case 'dropDraft':confirmBox('Excluir rascunho','O arquivo do rascunho será removido.',async()=>{delete bank().pendingForm;await save();shopView()});break;
