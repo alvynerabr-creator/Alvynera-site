@@ -58,6 +58,7 @@ function side(){
     <button class="nav" data-do="search">${icon('Search')}<span>Buscar conversas</span><kbd>Ctrl K</kbd></button>
     ${nav('prompts','BookMarked','Prompts')}
     ${nav('library','Files','Arquivos')}
+    ${hasChar()?nav('characters','MessageCircle','Personagens'):''}
     ${nav('market','Store','Loja','','','',shopTab==='market')}
     <div id="navbody">
     <div class="sectionHead"><button data-do="folders">Espaços ${icon(collapsed?'ChevronRight':'ChevronDown')}</button>${btn('addSpace','Plus','Criar espaço')}</div>
@@ -67,7 +68,7 @@ function side(){
     </div>
     ${Vault.protected()?nav('lock','LockKeyhole','Bloquear agora'):''}
     <div id="walletNav"><button data-do="plans">${icon('Crown')}Planos</button><button data-do="wallet" title="${t('Moedas')}">${coinTag(wallet().balance)}</button></div>
-    <div id="account"><button id="profile" data-do="settings">${avatar()}<span class="fit"><b data-raw class="block fit">${esc(user())}</b><small class="block">${t(planNow().title)}</small></span></button>${btn('preferences','Settings','Configurações')}</div>`);
+    <div id="account"><button id="profile" data-do="account">${avatar()}<span class="fit"><b data-raw class="block fit">${esc(session.signed?(state.name||t("Minha conta")):t("Entrar"))}</b><small class="block">${t(planNow().title)}</small></span></button>${btn('preferences','Settings','Configurações')}</div>`);
   $('#navbody').scrollTop=top;
 }
 function header(){
@@ -76,7 +77,8 @@ function header(){
     <button id="model" data-do="models" aria-haspopup="true" title="${t('Alterar modelo')}">${icon(m[1])}ALV ${m[0]} ${icon('ChevronDown')}</button>
     <button id="off" data-do="offline" title="${t('Modelo indisponível')}" aria-label="${t('Modelos offline')}">Offline</button>
     <div class="spacer"></div>
-    <button id="quota" class="${remaining()<=5?'empty':''}" data-do="quota" title="${t('Cota de uso')}">${icon('Gauge')}${remaining()} / ${state.usage.limit}</button>
+    <button class="icon accountIcon" data-do="account" aria-label="${t(session.signed?'Minha conta':'Entrar')}">${icon(session.signed?'CircleUserRound':'UserRound')}</button>
+    <button id="quota"  class="${remaining()<=5?'empty':''}" data-do="quota" title="${t('Cota de uso')}">${icon('Gauge')}${remaining()} / ${state.usage.limit}</button>
     <button id="temporary" class="icon ${temporary?'selected':''}" data-do="temp" aria-label="${t('Conversa temporária')}" aria-pressed="${temporary}" title="${t('Conversa temporária')}">${icon('MessageCircleDashed')}</button>
     <button id="mobileNew" class="icon" data-do="new" aria-label="${t('Nova conversa')}">${icon('SquarePen')}</button>`);
 }
@@ -93,10 +95,10 @@ function render(){
   html($('#starts'),starts.map(([title,ic],i)=>`<button class="c${i}" data-do="start" data-v="${i}">${icon(ic)}${esc(t(title))}</button>`).join(''));
   msg.placeholder=t('Pergunte à Alvynera...');msg.setAttribute('aria-label',t('Mensagem'));
   const left=remaining();
-  const note=left<=0?t('Cota esgotada. O envio está bloqueado até a renovação.'):left<=5?t('Mensagens restantes')+' · '+left:temporary?t('Esta conversa não entra no histórico.'):!storageOK?t('Armazenamento indisponível. Os dados desta sessão serão perdidos.'):'';
+  const note=supervised()?gateMessage():left<=0?t('Cota esgotada. O envio está bloqueado até a renovação.'):left<=5?t('Pontos restantes')+' · '+left:temporary?t('Esta conversa não entra no histórico.'):!storageOK?t('Armazenamento indisponível. Os dados desta sessão serão perdidos.'):'';
   $('#banner').hidden=!note;
-  $('#banner').innerHTML=previewQuota!==null?icon('TriangleAlert')+'<span class="spacer">'+t('Simulação')+' · '+esc(note)+'</span>'+btn('endSimulation','X','Encerrar simulação'):note?icon(left<=5?'TriangleAlert':'Info')+'<span class="spacer">'+esc(note)+'</span>'+btn(left<=5?'quota':'privacy','Settings','Configurações'):'';
-  msg.disabled=left<=0;
+  $('#banner').innerHTML=previewQuota!==null?icon('TriangleAlert')+'<span class="spacer">'+t('Simulação')+' · '+esc(note)+'</span>'+btn('endSimulation','X','Encerrar simulação'):note?icon(left<=5?'TriangleAlert':'Info')+'<span class="spacer">'+esc(note)+'</span>'+btn(supervised()?'account':left<=5?'quota':'privacy','Settings','Configurações'):'';
+  msg.disabled=left<=0||supervised();
   renderTurns();controls();renderFiles();renderWorkspace();resize();if(shopTab)shopView();
 }
 function controls(){
@@ -111,7 +113,8 @@ function controls(){
   updateSend();
 }
 function updateSend(){
-  $('#send').disabled=!!(remaining()<=0||rec||loading||!msg.value.trim()&&!files.length);
+  meter();
+  $('#send').disabled=!!(supervised()||remaining()<=0||rec||loading||!msg.value.trim()&&!files.length);
 }
 function resize(){
   msg.style.height='auto';msg.style.height=msg.scrollHeight+2+'px';updateSend();
@@ -143,6 +146,7 @@ function renderTurns(){
   requestAnimationFrame(()=>{$('#scroll').scrollTop=$('#scroll').scrollHeight});
 }
 async function send(){
+  if(supervised()){gate();return}
   if(remaining()<=0){render();return}
   if($('#send').disabled)return;
   const text=msg.value.trim(), stamp=Date.now();
@@ -318,18 +322,19 @@ function settingsPage(tab=0){
   let body=[
     `<form id="profileForm"><div class="photoRow">${avatar()}<button class="btn" type="button" data-do="photo">Alterar foto</button>${btn('removePhoto','Trash2','Remover foto')}</div>
       <label>Nome de exibição<input data-raw name="display" maxlength="36" value="${esc(state.name)}" placeholder="${t('Visitante')}"></label>
-      <p>Perfil local neste navegador. Entrar com o Google ainda não está disponível.</p>
+      <p>Perfil local neste navegador.</p>${openAccount()} ${actionBtn("connectors","Conectores","Unlink")}
       <div class="foot"><button class="primary" type="submit">Salvar alterações</button></div></form>`,
     `<p>Proteja o perfil, os anexos e o histórico neste navegador com uma senha local.</p>
       <div class="row"><span>Criptografia local<small>${locked?'Ativada':'Desativada'}</small></span><button class="btn" data-do="password" ${storageOK&&crypto.subtle?'':'disabled'}>${locked?'Alterar senha':'Criar senha'}</button></div>
       ${locked?`<label>Bloquear por inatividade<select data-option="lock">${[1,5,15,30].map(m=>`<option value="${m}" ${state.lock===m?'selected':''}>${m} min</option>`).join('')}</select></label>
       <div class="foot"><button class="btn danger" data-do="removePassword">Remover senha</button><button class="primary" data-do="lock">Bloquear agora</button></div>`:''}
       <div class="row"><small>A autenticação em duas etapas depende de uma conta online e ainda não está ativa.</small></div>`,
-    `<b>${t(planNow().title)}</b><div class="row"><span>Mensagens por dia</span><strong>${remaining()} / ${state.usage.limit}</strong></div>
+    `<b>${t(planNow().title)}</b><div class="row"><span>Pontos disponíveis</span><strong>${remaining()} / ${state.usage.limit}</strong></div>
     <progress max="${state.usage.limit}" value="${remaining()}"></progress>
     <p>A cota renova à meia-noite de Brasília. Modelos offline não descontam mensagens.</p>
+    <div class="foot">${actionBtn('limits','Ver opções de cota','Gauge','','primary')}</div>
     <label>Simular aviso de cota<select data-option="simulation">
-    ${[[60,'Sem simulação'],[5,'5 mensagens restantes'],[0,'Cota esgotada']].map(([k,l])=>`<option value="${k}" ${(previewQuota??60)===k?'selected':''}>${t(l)}</option>`).join('')}</select></label>
+    ${[[60,'Sem simulação'],[5,'5 pontos restantes'],[0,'Cota esgotada']].map(([k,l])=>`<option value="${k}" ${(previewQuota??60)===k?'selected':''}>${t(l)}</option>`).join('')}</select></label>
     ${models.map(m=>`<div class="row"><span>ALV ${m[0]}</span><small>Offline</small></div>`).join('')}`,
     `${toggle('history','Salvar novas conversas','Desative para iniciar conversas temporárias.')}
       <div class="row"><span>Conversas salvas</span><b>${state.chats.length}</b></div>
@@ -437,13 +442,13 @@ document.addEventListener('click',async e=>{
     });break;
     case 'models':
       menu(b,'<div class="intro"><span>Modelos</span><span>Offline</span></div>'+models.map(([name,ic,copy],i)=>nav('model',ic,'ALV '+name,i,'c'+[3,0,2][i],copy,i===state.model)).join(''),false,true);break;
-    case 'model':state.model=n;header();await save();break;
+    case 'model':state.model=n;header();meter();await save();break;
     case 'thinking':
       menu(b,'<div class="intro">Raciocínio</div>'+thought.map(([name,ic,copy],i)=>nav('think',ic,name,i,'',copy,state.think===i)).join(''),true,true);break;
     case 'think':state.think=n;controls();await save();break;
     case 'start':openTemplate(builtins()[n]);break;
     case 'add':menu(b,
-      nav('files','Paperclip','Anexar arquivo')+nav('image','Image','Adicionar imagem')+nav('snippet','CodeXml','Colar código')+
+      nav('connectors','Unlink','Conectores')+nav('files','Paperclip','Anexar arquivo')+nav('image','Image','Adicionar imagem')+nav('snippet','CodeXml','Colar código')+
       '<div class="line"></div>'+nav('prompts','BookMarked','Prompts')+nav('saveDraft','BookmarkPlus','Salvar como prompt')+nav('carryDraft','ClipboardCopy','Levar para outra IA')+
       '<div class="line"></div>'+nav('temp','MessageCircleDashed','Conversa temporária','','','',temporary)+
       '<div class="intro">Até 4 arquivos de 5 MB cada</div>',true);break;

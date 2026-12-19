@@ -66,7 +66,7 @@ function setContext(newValue){
   workspaceContext=newValue;
   if(current)current.context=newValue;
   if(!temporary){scheduleDraft();leaveDraft()}
-  renderWorkspace();
+  renderWorkspace();meter();
 }
 function contextEditor(){
   chosenClips=structuredClone(contextNow().clips);

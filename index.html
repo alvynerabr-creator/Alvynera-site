@@ -9,15 +9,16 @@
 <title>Alvynera — Chat</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="preload" as="image" href="assets/aurora.webp">
-<link rel="stylesheet" href="app.css?v=4">
-<script src="icons.js?v=4" defer></script>
-<script src="languages.js?v=4" defer></script>
-<script src="vault.js?v=4" defer></script>
-<script src="workspace.js?v=4" defer></script>
-<script src="pricing.js?v=4" defer></script>
-<script src="products.js?v=4" defer></script>
-<script src="store.js?v=4" defer></script>
-<script src="app.js?v=4" defer></script>
+<link rel="stylesheet" href="app.css?v=5">
+<script src="icons.js?v=5" defer></script>
+<script src="languages.js?v=5" defer></script>
+<script src="vault.js?v=5" defer></script>
+<script src="workspace.js?v=5" defer></script>
+<script src="pricing.js?v=5" defer></script>
+<script src="products.js?v=5" defer></script>
+<script src="store.js?v=5" defer></script>
+<script src="account.js?v=5" defer></script>
+<script src="app.js?v=5" defer></script>
 </head>
 <body>
 <div id="app" hidden>
@@ -35,6 +36,7 @@
           <div id="selectedContext" hidden></div>
           <div id="attachments" hidden></div>
           <textarea id="msg" maxlength="20000" rows="1" aria-label="Mensagem" placeholder="Pergunte à Alvynera..."></textarea>
+          <button id="usageMeter" data-do="limits" hidden></button>
           <div id="controls"></div>
         </div>
         <div id="starts"></div>

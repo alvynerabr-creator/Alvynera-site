@@ -458,3 +458,53 @@ html[lang=es] .nav kbd{display:none}
 @media(max-width:730px){.sellerGrid{grid-template-columns:minmax(0,1fr)}.marketTabs{gap:4px}.marketTabs button{padding:9px 7px}.marketTabs button svg{display:none}.surface{padding:16px}.missions button{font-size:.82rem;padding:8px}.missions .row{gap:8px}.missions .row>.flex{font-size:.85rem}.shopTools{grid-template-columns:minmax(0,1fr) minmax(108px,35%)}.shopTools select{padding-left:7px;font-size:.82rem}.priceBlock>span{font-size:.8rem}.goodsInfo .priceBlock{align-items:flex-start;margin-top:6px}.goodsInfo b{font-size:.92rem}.marketTitle button{font-size:.83rem;max-width:142px}.marketTitle h1{font-size:2.1rem}.planBox{min-height:auto}.planAmount{min-height:0;margin:6px 0}.planAmount b{font-size:1.5rem}.marketTitle p{font-size:.84rem}.guestNotice{font-size:.86rem}.marketTabs button{font-size:.83rem}.shopTools input{font-size:.9rem}.shopTools .searchGoods{padding-inline:9px;gap:6px}}
 @media(max-width:420px){.storePage{width:92%}.marketTitle h1{font-size:1.94rem}.marketTabs button{padding:9px 6px;font-size:.81rem}.sellerGrid .foot button{width:100%}.goodsInfo .priceBlock b{font-size:.87rem}.missions .flex>svg{display:none}.ledger{padding-inline:14px}.balance{gap:8px}}
 
+/* Account, budget and funding */
+#usageMeter{max-width:100%;white-space:normal;text-align:left;font-size:.8rem;color:#9cd6c9;padding:5px;margin:1px 0 4px}
+#usageMeter.over{color:#ffc581}
+#top .accountIcon{border:1px solid var(--stroke);border-radius:50%}
+#top .accountIcon svg{width:17px}
+#app:not(.closed) #top .accountIcon{display:none}
+.storePage a.btn{display:flex;align-items:center;justify-content:center;border-radius:12px;text-decoration:none;color:var(--ink)}
+.marketBar>.btn{font-size:.86rem;min-height:35px;gap:7px;border-radius:22px;padding:7px 14px}
+.marketBar>.btn svg{height:17px;width:17px}
+.marketTabs{gap:6px;flex-wrap:wrap}
+.marketTabs button{padding:9px 11px}
+.accountGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.accountGrid .surface,.progressPulse{margin-bottom:16px}
+.accountGrid .surface>p,.explain p,.familyCard p{margin:8px 0 12px}
+.providerPanel a,.provider{display:flex;width:100%;justify-content:space-between;margin:10px 0;white-space:normal;min-height:45px}
+.provider small{margin-left:auto}
+.providerPanel .primary{margin:18px 0}
+.providerPanel button:disabled{opacity:.72;background:#ffffff03}
+.surface>.flex b{font-size:1.08rem}
+.familyCard{background:#091624;padding:13px;margin-top:12px;border-radius:12px}
+.familyCard>small{display:block}
+.invite{display:block;background:#091524;color:var(--mint);border-radius:9px;padding:10px;text-align:center;overflow-wrap:anywhere}
+.payChoice{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:14px 0;padding:14px;border-radius:13px;border:1px solid var(--stroke);background:#0a1421}
+.payChoice small{display:block;margin-top:5px}
+.payChoice button{white-space:normal;flex:none;max-width:46%}
+.extras .planBox{min-height:234px}
+.extras .planBox>.flex{color:var(--mint)}
+.extras .priceBlock b{font-size:1.35rem}
+.extras .primary,.planBox .primary{white-space:normal}
+.explain{margin-top:18px}
+.explain>small{display:block;margin-top:12px}
+.progressPulse{background:linear-gradient(110deg,#0b1e34f2,#142943d9),url(assets/aurora.webp) center/cover}
+.progressPulse .row{border:none}
+.progressPulse .row b:first-child{font-size:1.25rem}
+.progressPulse .row .mint{font-size:1.7rem}
+.progressPulse .foot{justify-content:flex-start;margin-bottom:15px}
+.ranking{width:100%;text-align:left;border-collapse:collapse;font-size:.9rem;margin-bottom:14px}
+.ranking th,.ranking td{padding:14px 6px;border-bottom:1px solid var(--stroke);overflow-wrap:anywhere}
+.ranking th:last-child{text-align:right}
+.ranking td:last-child:not([colspan]){text-align:right;color:var(--mint)}
+.ranking td[colspan]{text-align:center;padding:35px 4px;color:var(--muted)}
+.houseAd{border-radius:15px;display:grid;place-items:center;text-align:center;gap:16px;min-height:220px;background:linear-gradient(#08111f50,#07101bc9),url(assets/aurora.webp) center/cover;padding:25px}
+.houseAd .logo{width:90px}
+.houseAd p{color:white}
+@media(max-width:900px){.marketTabs button{font-size:.86rem;padding:8px}.marketTabs button svg{height:16px;width:16px}}
+@media(max-width:820px){#app:not(.closed) #top .accountIcon{display:flex}}
+@media(max-width:740px){.accountGrid{display:block}.marketTabs{gap:3px;flex-wrap:wrap}.marketTabs button{font-size:.8rem;padding:8px 7px}.marketTabs button svg{display:none}.marketBar>.btn{font-size:.82rem;padding:7px 11px}.extras .planBox{min-height:auto}.extras .priceBlock{margin:7px 0}.ranking th,.ranking td{padding-inline:2px}.progressPulse .row b:first-child{font-size:1rem}.payChoice{padding:12px}.marketBar{gap:8px}}
+@media(max-width:440px){.marketTabs button{font-size:.78rem;padding:9px 6px}.marketTabs{gap:2px}.marketTitle{margin:12px 0 16px}.progressPulse .foot .btn{padding:10px 7px;font-size:.84rem}.payChoice{align-items:stretch;flex-direction:column}.payChoice button{max-width:none}.explain{font-size:.9rem}#quota{padding-inline:8px}#top{gap:4px}}
+@media(max-width:390px){#app:not(.closed) #top .accountIcon,#top .accountIcon{display:none}.marketTabs button{font-size:.77rem;padding:8px 5px}}
+

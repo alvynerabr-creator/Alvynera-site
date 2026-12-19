@@ -26,3 +26,35 @@ function upgrade(from,until,target,ms){
   const credit=until>ms&&from?Math.floor(Math.min(1,(until-ms)/period)*plans[from].price):0;
   return Math.max(0,plans[target].price-credit);
 }
+
+const ageBands={child:'Até 12 anos',teen:'13 a 16 anos',seventeen:'17 anos',adult:'18 anos ou mais'};
+const quotaGoods={
+  boost:{name:'Cota extra',info:'Mais 100 pontos para usar em até 30 dias.',units:100,price:490,icon:'Zap'},
+  raise:{name:'Aumentar cota',info:'Mais 50 pontos por dia durante 30 dias.',units:50,price:2490,icon:'Gauge'},
+  reset:{name:'Redefinir cota',info:'Recupere os pontos diários já usados. Uma vez por dia.',units:0,price:290,icon:'RotateCcw'}
+};
+const pulseGoal=500000;
+const supportChoices=[1000,2500,5000,10000];
+function rateLimit({text='',context='',history='',files=[],model=0,think=0}){
+  const bytes=s=>new TextEncoder().encode(s).length;
+  const textCost=Math.ceil((bytes(text)+bytes(context)+bytes(history))/1400);
+  const fileCost=files.reduce((sum,f)=>sum+Math.ceil(Math.max(1,f.size)/(f.type==='text/plain'?4500:262144)),0);
+  const factor=[1,1.25,1.75][model]||1, depth=[1,1,1.5,2,3][think]||1;
+  return Math.ceil(Math.max(1,textCost+fileCost)*factor*depth)
+}
+function quotaSnapshot(rows,tier,now){
+  let limit=plans[tier].limit,used=0,extra=0,reset=false;
+  for(const r of rows){
+    if(r.expires<=now)continue;
+    if(r.kind==='raise')limit+=r.units;
+    if(r.kind==='boost')extra+=r.units;
+    if(r.day===dayKey(now)){
+      if(r.kind==='debit')used+=r.units;
+      if(r.kind==='reset'){used-=r.units;reset=true}
+    }
+  }
+  return {limit,extra,used:Math.max(0,used),left:Math.max(0,limit-Math.max(0,used))+extra,reset};
+}
+function resetCost(q){return Math.max(1,Math.ceil(Math.min(q.used,q.limit)*quotaGoods.reset.price/60))}
+
+const itemNames={island:'Ilha suspensa',dunes:'Dunas de Vênus',studio:'Laboratório de código',gems:'Cristais de Órion',moon:'Serra lunar',story:'Oficina de histórias',mentor:'Professor particular',mapa:'Arquiteto de mundos',review:'Revisor de redação',pitch:'Do jogo ao protótipo'};

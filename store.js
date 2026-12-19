@@ -17,18 +17,15 @@ const allItems=()=>[...catalog,...community];
 const product=k=>allItems().find(p=>p.key===k);
 const entitled=p=>p.mine||wallet().items.includes(p.key)||!!(p.minPlan&&planId()>=p.minPlan&&!p.coinsOnly);
 const categories=['Tudo',...offerKinds,'Curtidos','Meus itens'];
-const shopLinks={market:'#loja',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
+const shopLinks={account:'#conta',limits:'#cota',pulse:'#apoio',market:'#loja',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
 const loginLink=returnTo=>`<a class="primary" target="_top" href="/signin-with-chatgpt?return_to=${encodeURIComponent('/'+returnTo)}">Entrar com ChatGPT</a>`;
 const external=(section,label)=>`<a class="primary" target="_top" href="${siteOrigin}/${section}">${label} ${icon('ArrowRight')}</a>`;
 function initStore(){
-  state.store??={balance:500,items:[],liked:[],comments:{},listings:[],plan:0,expires:0,wall:'',ledger:[{title:'Boas-vindas',at:Date.now(),amount:500}],economy:2};
+  state.store??={liked:[],comments:{},listings:[],wall:'',goals:{}};
   const w=bank();
-  if(!w.economy){
-    w.plan=[0,2,5][w.plan]||0;
-    if(w.balance<500){const extra=500-w.balance;w.balance+=extra;w.ledger.unshift({title:'Bônus de atualização',amount:extra,at:Date.now()})}
-    w.economy=2;
-  }
+  Object.assign(w,{balance:0,items:[],plan:0,expires:0,ledger:[],daily:''});
   w.goals??={};
+  initReferral();
   if(online)refreshStore();
 }
 async function api(path,data){
@@ -42,18 +39,17 @@ async function api(path,data){
 }
 async function refreshStore(){
   await Promise.all([
+    api('pulse').then(r=>{pulse=r;pulseError=false}).catch(()=>{pulseError=true}),
     onSite?api('me').then(v=>{session=v;accountError=false}).catch(()=>{accountError=true}):null,
     api('catalog').then(({products})=>{catalogError=false;community=products.map(p=>({...p,key:p.id,format:p.kind==='Prompts'?'Prompt':p.kind,remote:true}))}).catch(()=>{catalogError=true})
   ]);
   for(const p of community)p.mine=session.mine?.some(m=>m.id===p.id);
   if(unlocking)return;
-  applyPlan();side();header();
-  if(shopTab&&!$('#sellerForm')?.matches(':focus-within')&&!$('#sellerForm')?.dataset.dirty)shopView();
+  applyPlan();side();header();resize();if(!shopTab)render();
+  if(shopTab&&!$('#sellerForm')?.matches(':focus-within')&&!$('#sellerForm')?.dataset.dirty&&!$('#shopSearch')?.matches(':focus'))shopView();
 }
 function applyPlan(){
-  const limit=planNow().limit;
-  if(state.usage.day!==dayKey())state.usage={limit,left:limit,day:dayKey()};
-  state.usage.left=Math.max(0,limit-(state.usage.limit-state.usage.left));state.usage.limit=limit;
+  const q=activeQuota();state.usage={limit:q.limit+q.extra,left:q.left,day:dayKey()};
   const wall=bank().wall;
   if(['moon','dunes'].includes(wall)&&entitled(product(wall))){
     $('main').style.backgroundImage='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(poster(wall))+'")';
@@ -77,29 +73,29 @@ function enterShop(tab){
   side();shopView();$('#market').scrollTop=0;
 }
 function shopView(){
-  const names={market:'Loja',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Análise'};
+  const names={account:'Minha conta',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Análise'};
   const tab=(k,ic)=>`<button class="${shopTab===k?'active':''}" data-do="${k}">${icon(ic)}${names[k]}</button>`;
   document.title='Alvynera — '+t(names[shopTab]);
   html($('#market'),`<div class="marketBar">
      <button data-do="backChat" class="backChat">${icon('ArrowLeft')}Chat</button>
-     <div class="spacer"></div><small>${session.signed?'Conta':'Visitante'} · ${t('Teste')}</small>
+     <div class="spacer"></div>${openAccount()}
      <button class="value" data-do="wallet" aria-label="${t('Moedas')} · ${wallet().balance}">${coinTag(wallet().balance)}</button>
-     </div><div class="storePage"><div class="marketTabs">${tab('market','Store')}${tab('plans','Crown')}${tab('wallet','Coins')}${tab('publish','Upload')}${session.admin?tab('admin','ShieldCheck'):''}</div>
+     </div><div class="storePage"><div class="marketTabs">${tab('market','Store')}${tab('plans','Crown')}${tab('wallet','Coins')}${tab('limits','Gauge')}${tab('pulse','Heart')}${shopTab==='publish'?tab('publish','Upload'):''}${session.admin?tab('admin','ShieldCheck'):''}</div>
      ${accountError?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
-     ${({market:shopHome,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
+     ${({account:identityPage,limits:limitPage,pulse:pulsePage,market:shopHome,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);
   if(shopTab==='market'){
     $('#shopSearch').oninput=e=>{term=e.target.value;paintCatalog()};paintCatalog();
   }
-  if(shopTab==='publish')bindSeller();
+  if(shopTab==='publish'&&$('#sellerForm'))bindSeller();
 }
 function shopHome(){
   return `<div class="marketTitle"><div><h1>Loja</h1><p>Itens avulsos para usar com qualquer plano.</p></div>
-     <button class="primary" data-do="publish">${icon('Plus')}Publicar produto</button></div>
+     ${!session.signed||profile()?.publish?'<button class="primary" data-do="publish">'+icon('Plus')+'Publicar produto</button>':''}</div>
      <div class="shopTools"><div class="searchGoods">${icon('Search')}<input data-raw type="search" id="shopSearch" placeholder="${t('Buscar na loja')}" aria-label="${t('Buscar na loja')}" value="${esc(term)}"></div>
      <select id="currencyFilter" aria-label="${t('Forma de pagamento')}">${[['all','Todos os preços'],['pure','Só moedas'],['both','Reais ou moedas'],['free','Grátis']].map(([v,l])=>`<option value="${v}" ${modeFilter===v?'selected':''}>${t(l)}</option>`).join('')}</select></div>
      <div id="filters">${categories.map((c,i)=>`<button data-do="category" data-v="${i}" aria-pressed="${category===c}">${t(c)}</button>`).join('')}</div>
-     <p class="storeNote">Preços em reais são referências. Apenas moedas de teste estão ativas.</p>
+     <p class="storeNote">Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.</p>
      ${catalogError?'<small>Catálogo de criadores indisponível. <button class="link" data-do="sync">Tentar de novo</button></small>':''}
      <div id="goods"></div>`;
 }
@@ -147,9 +143,9 @@ function detailsOf(p){
       <p data-raw>${esc(p.remote?p.info:t(p.info))}</p>
       ${p.prompts?'<div class="includedList">'+p.prompts.map(([name])=>'<small class="block">'+esc(t(name))+'</small>').join('')+'</div>':''}
       <div class="buyRow">${priceBlock(p)}
-      ${!owned?action('buyProduct',p.price?'Comprar com moedas':'Obter','ShoppingBag'):p.remote?action('downloadOffer',p.kind==='Prompts'?'Adicionar aos prompts':'Baixar','Download'):p.prompts?action('install','Adicionar aos prompts','BookMarked'):action('getProduct','Baixar','Download')}
+      ${!owned?action('buyProduct',p.price?'Escolher pagamento':'Obter','ShoppingBag'):p.remote?action('downloadOffer',p.kind==='Prompts'?'Adicionar aos prompts':'Baixar','Download'):p.prompts?action('install','Adicionar aos prompts','BookMarked'):action('getProduct','Baixar','Download')}
       ${owned&&!p.own&&p.format==='SVG'?action('wall',bank().wall===k?'Restaurar fundo':'Usar no chat','Image','btn'):''}
-      ${!owned&&!p.coinsOnly&&p.price?'<small>Pagamento em reais indisponível.</small>':''}</div>
+      ${!owned&&!p.coinsOnly&&p.price&&(!session.payments||p.remote)?'<small>Pagamento em reais indisponível.</small>':''}</div>
     </div></div>
     <div class="line"></div>
     <div class="flex"><b>Comentários</b><small>${comments.length}</small></div>
@@ -173,15 +169,15 @@ function planPage(){
     <div class="plansGrid">${plans.map((p,i)=>`<div class="planBox level${i} ${active===i?'currentPlan':''}">
      <div class="flex">${icon(p.icon)}<h3>${t(p.title)}</h3></div>
      <div class="planAmount">${priceBlock(p)}</div>
-     <b>${num(p.limit)} ${t('mensagens por dia')}</b>
+     <b>${num(p.limit)} ${t('pontos por dia')}</b>
      <p>${t(p.bonus)}</p>
      <div class="spacer"></div>
      ${i===active?`<b class="mint">Plano atual</b>${active?`<small>${t('Até')} ${dateString(wallet().expires)}</small>`:''}`:
      i===0?'<button data-do="cancelPlan" class="btn">Voltar ao gratuito</button>':
      i<active?'<small>Disponível após o plano atual</small>':
-     `<button class="primary" data-do="tryPlan" data-v="${i}">${icon('Coins')}Usar moedas</button>`}
+     `<button class="primary" data-do="tryPlan" data-v="${i}">Escolher pagamento</button>`}
      </div>`).join('')}</div>
-     <p class="storeNote">Preços em reais são referências. Apenas moedas de teste estão ativas.</p>
+     <p class="storeNote">Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.</p>
      <p class="storeNote">A cota renova à meia-noite de Brasília. Itens de criadores e exclusivos em moedas são vendidos à parte. Sem renovação automática.</p>`;
 }
 function missionDone(id){
@@ -192,26 +188,28 @@ function walletPage(){
   return `<div class="marketTitle"><div><h1>Moedas</h1><p>100 moedas equivalem a R$ 1,00 na loja. Saldo de teste, sem saque.</p></div></div>
     <div class="balance"><div><span>Saldo disponível</span><div>${coinTag(w.balance)}</div></div>
     <div><b>${reais(w.balance)}</b><small class="block">Equivalência na loja</small></div></div>
-    ${!session.signed?`<div class="notice guestNotice"><span>O saldo de visitante fica neste navegador. A conta online tem carteira separada.</span>${onSite?loginLink('#moedas'):external('#moedas','Carteira online')}</div>`:''}
+    ${!usable()?`<div class="notice guestNotice"><span>${gateMessage()}</span>${openAccount()}</div>`:''}
     <h3>Ganhar moedas</h3>
     <div class="ledger missions">${missions.map(m=>{
       const ready=m.id==='daily'||bank().goals[m.id]===dayKey(),done=missionDone(m.id);
       return `<div class="row"><div class="flex">${icon(m.icon,'mint')}<span>${t(m.name)}<small>+${m.amount} ${t('moedas por dia')}</small></span></div>
       <button class="${ready&&!done?'primary':'btn'}" data-do="earn" data-v="${m.id}" ${done?'disabled':''}>${done?'Recebido':ready?'Resgatar':'Fazer agora'}</button></div>`
     }).join('')}
-    <div class="row"><div class="flex">${icon('Store','mint')}<span>Vender produtos<small>Receba moedas de teste nas vendas da sua conta.</small></span></div><button class="btn" data-do="publish">Publicar</button></div></div>
+    ${band()==='adult'?`<div class="row"><div class="flex">${icon('Clock','mint')}<span>Assistir a um anúncio<small>Campanha interna · 30 s · 15 moedas por dia</small></span></div>${actionBtn('internalAd','Assistir','')}</div>`:''}
+    ${independence()?`<div class="row"><div class="flex">${icon('Gift','mint')}<span>Indicar amigos<small>100 moedas por indicação válida</small></span></div>${actionBtn('account','Convidar','')}</div>`:''}
+    <div class="row"><div class="flex">${icon('Store','mint')}<span>Vender produtos<small>Receba moedas de teste nas vendas da sua conta.</small></span></div><button class="btn" data-do="market">Loja</button></div></div>
     <p class="storeNote">Até 180 moedas por dia nas três missões. A contagem reinicia à meia-noite de Brasília.</p>
     <h3>Extrato</h3>
     <div class="ledger">${w.ledger.map(tx=>`<div class="row"><div class="fit"><b class="block fit" data-raw>${esc(t(tx.title))}</b><small>${new Date(tx.at).toLocaleString(state.lang)}</small></div><b class="${tx.amount>=0?'mint':'muted'}">${tx.amount>=0?'+':''}${num(tx.amount)}</b></div>`).join('')}
-    ${session.signed?'<div class="row"><b>Boas-vindas</b><b class="mint">+500</b></div>':''}</div>`;
+    ${!w.ledger.length?'<div class="row">Nenhuma movimentação.</div>':''}</div>`;
 }
 function goal(key){
-  if(bank().goals[key]===dayKey())return;
+  if(!usable()||bank().goals[key]===dayKey())return;
   bank().goals[key]=dayKey();
   if(!missionDone(key))toast('Missão concluída. Resgate suas moedas na carteira.');
 }
 async function transact(change,event){
-  if(shopBusy)return false;
+  if(shopBusy||event&&!usable())return false;
   shopBusy=true;
   const prev=bank();
   try{
@@ -227,42 +225,21 @@ async function transact(change,event){
   }catch(e){toast(e.message,true);return false}finally{shopBusy=false}
 }
 function redeem(id){
+  if(!gate())return;
   const m=missions.find(x=>x.id===id);
   if(!m||missionDone(id))return;
   if(id!=='daily'&&bank().goals[id]!==dayKey()){
     exitShop();if(id==='prompt')editPrompt();else contextEditor();return;
   }
-  transact(w=>{
-    if(missionDone(id))return false;
-    w.balance+=m.amount;w.ledger.unshift({ref:'reward:'+dayKey()+':'+id,title:m.name,amount:m.amount,at:Date.now()});
-  },{type:'reward',mission:id});
+  transact(null,{type:'reward',mission:id});
 }
 function checkout(p,tier=0){
-  if(p.remote&&!session.signed){
-    show('Conta online',`<div class="content"><p>Entre na loja online para comprar itens de criadores.</p><div class="foot">${onSite?loginLink('#loja'):external('#loja','Loja online')}</div></div>`);return
-  }
-  const price=tier?upgrade(planId(),wallet().expires,tier,Date.now()):p.price,title=p.remote?p.name:t(tier?p.title:p.name);
-  if(price>wallet().balance){
-    show('Saldo insuficiente',`<div class="content"><b data-raw>${esc(title)}</b><div class="row"><span>Preço</span>${coinTag(price)}</div><div class="row"><span>Faltam moedas</span>${coinTag(price-wallet().balance)}</div><div class="foot"><button class="primary" data-do="wallet">Ganhar moedas</button></div></div>`);return;
-  }
-  form(tier?'Testar plano':'Confirmar compra',`<div class="row"><b data-raw>${esc(title)}</b>${coinTag(price)}</div>
-    ${tier&&p.price>price?`<div class="row"><span>Crédito pelo tempo restante</span>${coinTag(p.price-price)}</div>`:''}
-    <div class="row"><span>Saldo após a compra</span>${coinTag(wallet().balance-price)}</div>
-    <p>Apenas moedas de teste. Sem cobrança em reais.</p>
-    ${tier?'<p>O plano substitui o atual por 30 dias, sem reembolso de moedas. O acesso aos itens incluídos termina com o plano.</p>':''}`,
-    'Confirmar',async()=>{
-      const ok=await transact(w=>{
-        if(tier?planId()>=tier:entitled(p))return false;
-        w.balance-=price;w.ledger.unshift({title:tier?p.title:p.name,amount:-price,at:Date.now()});
-        if(tier){w.plan=tier;w.expires=Date.now()+period}
-        else w.items.push(p.key);
-      },{type:tier?'plan':'buy',key:p.key,tier,cost:price});
-      if(!ok)return;
-      modal.close();if(tier){previewQuota=null;render();toast('Plano de teste ativado.')}else detailsOf(p);
-    });
+  if(!p)return;
+  const price=tier?upgrade(planId(),wallet().expires,tier,Math.floor(Date.now()/60000)*60000):p.price;
+  payChoice({sku:tier?'plan:'+tier:'buy:'+p.key,title:p.remote?p.name:t(tier?p.title:p.name),cost:price,creator:!!p.remote,only:p.coinsOnly,credit:p.price-price});
 }
-
 function publishPage(){
+  if(session.signed&&!profile()?.publish)return `<div class="marketTitle"><h1>Publicar produto</h1></div><div class="notice guestNotice">${!profile()?'Escolha sua faixa etária antes de publicar.':band()==='child'?'Publicação indisponível nesta faixa etária.':'Peça ao responsável para autorizar publicações.'} ${openAccount()}</div>`;
   const gate=onGithub?external('#publicar','Abrir envio online'):onSite&&!session.signed?loginLink('#publicar'):'';
   const draft=bank().pendingForm;
   const history=session.mine||[];
@@ -378,7 +355,7 @@ window.addEventListener('message',async e=>{
     transferWindow.postMessage({action:'listing',item:transferData},siteOrigin);transferData=null;
     if($('#sendStatus'))$('#sendStatus').textContent=t('Continue na aba da loja online.');return;
   }
-  if(!onSite||e.origin!=='https://alvynerabr-creator.github.io'||!window.opener||e.source!==window.opener||e.data?.action!=='listing'||shopTab!=='publish')return;
+  if(!$('#sellerForm')||!onSite||e.origin!=='https://alvynerabr-creator.github.io'||!window.opener||e.source!==window.opener||e.data?.action!=='listing'||shopTab!=='publish')return;
   window.opener=null;
   const item=e.data.item;
   if(!item||!offerKinds.includes(item.kind)||typeof item.prompt!=='string'||typeof item.name!=='string'||typeof item.info!=='string'||item.name.length>60||item.info.length>600||item.prompt.length>18000)return;
@@ -427,6 +404,7 @@ async function reviewOffer(p){
 }
 function storeAction(a,v,b){
   if(!state.store)return false;
+  if(extrasAction(a,v))return true;
   const p=product(v),error=e=>toast(e.message,true);
   switch(a){
     case 'market':case 'plans':case 'wallet':case 'publish':case 'admin':enterShop(a);break;
@@ -473,7 +451,7 @@ function storeAction(a,v,b){
       if(entitled(p))transact(w=>{w.wall=w.wall===v?'':v}).then(ok=>{if(ok){modal.close();exitShop()}});break;
     case 'tryPlan':checkout(plans[Number(v)],Number(v));break;
     case 'cancelPlan':confirmBox('Voltar ao gratuito','Os benefícios terminam agora. Não há reembolso de moedas.',async()=>{
-      if(await transact(w=>{w.plan=0;w.expires=0;w.ledger.unshift({title:'Voltar ao gratuito',amount:0,at:Date.now()})},{type:'plan',tier:0,cost:0})){previewQuota=null;render()}
+      if(await transact(null,{sku:'plan:0',cost:0})){previewQuota=null;render()}
     });break;
     default:return false;
   }
