@@ -9,6 +9,9 @@ const plans=[
   ['Platina',90000,1200,'Gem','Pacotes, ilustrações e Ilha suspensa'],
   ['Diamante',230000,2400,'Sparkles','Catálogo padrão completo']
 ].map(([title,price,limit,icon,bonus])=>({title,price,limit,icon,bonus}));
+// Labs, chat and the server share exactly the same model entitlements.
+const minimumTier=[0,1,2];
+const allowsModel=(tier,index)=>Number.isInteger(tier)&&!!plans[tier]&&Number.isInteger(index)&&tier>=minimumTier[index];
 const itemRules={
   island:[1490,4],dunes:[390,3],studio:[690,2],gems:[990,5],moon:[0,0],story:[490,1],
   mentor:[150,0,true],mapa:[250,0,true],review:[290,2],pitch:[350,0,true]

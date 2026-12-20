@@ -2325,3 +2325,110 @@ Object.assign(translations,{
  "Todos os modelos":["All models","Todos los modelos"],
  "O limite diário soma os três modelos. Zero pausa novos gastos. Renova à meia-noite de Brasília.":["The daily limit covers all three models. Zero stops new spending. Resets at midnight Brasília time.","El límite diario incluye los tres modelos. Cero detiene los gastos nuevos. Se renueva a medianoche, hora de Brasilia."]
 });
+
+Object.assign(translations,{
+ "A partir de": [
+  "From",
+  "A partir de"
+ ],
+ "Desenvolvedor": [
+  "Developer",
+  "Desarrollador"
+ ],
+ "Ajustar foto": [
+  "Adjust photo",
+  "Ajustar foto"
+ ],
+ "Arraste a foto ou use as setas para posicionar o rosto no círculo.": [
+  "Drag the photo or use the arrow keys to position your face in the circle.",
+  "Arrastra la foto o usa las flechas para colocar la cara en el círculo."
+ ],
+ "Posicionar foto": [
+  "Position photo",
+  "Posicionar foto"
+ ],
+ "Centralizar": [
+  "Center",
+  "Centrar"
+ ],
+ "Usar foto": [
+  "Use photo",
+  "Usar foto"
+ ],
+ "Descrição": [
+  "Bio",
+  "Descripción"
+ ],
+ "Conte um pouco sobre você": [
+  "Tell us about yourself",
+  "Cuéntanos sobre ti"
+ ],
+ "Seu nome e sua foto ficam neste navegador.": [
+  "Your name and photo stay in this browser.",
+  "Tu nombre y foto se guardan en este navegador."
+ ],
+ "Salva na conta": [
+  "Saved to your account",
+  "Guardada en tu cuenta"
+ ],
+ "Só você pode ver a descrição.": [
+  "Only you can see your bio.",
+  "Solo tú puedes ver tu descripción."
+ ],
+ "Mostrar a descrição quando meu perfil estiver público": [
+  "Show my bio when my profile is public",
+  "Mostrar la descripción cuando mi perfil sea público"
+ ],
+ "Modelo indisponível neste plano.": [
+  "Model unavailable on this plan.",
+  "Modelo no disponible con este plan."
+ ],
+ "Desativar anonimato": [
+  "Turn off anonymity",
+  "Desactivar anonimato"
+ ],
+ "Desativar anonimato?": [
+  "Turn off anonymity?",
+  "¿Desactivar anonimato?"
+ ],
+ "Apelido automático": [
+  "Automatic nickname",
+  "Apodo automático"
+ ],
+ "Deixe vazio para gerar um apelido": [
+  "Leave blank to generate a nickname",
+  "Déjalo en blanco para generar un apodo"
+ ],
+ "Privacidade personalizada.": [
+  "Custom privacy settings.",
+  "Privacidad personalizada."
+ ],
+ "Seu apelido aparece nas novas publicações permitidas.": [
+  "Your nickname appears on new posts you are allowed to make.",
+  "Tu apodo aparece en las publicaciones nuevas permitidas."
+ ],
+ "Você pode usar um apelido automático nos tópicos e respostas em que tiver permissão para publicar. Seu perfil, suas insígnias e o ranking ficam privados até a verificação de idade adulta.": [
+  "You can use a generated nickname where you have posting permission. Your profile, badges and ranking stay private until you are verified as an adult.",
+  "Puedes usar un apodo automático donde tengas permiso para publicar. Tu perfil, insignias y clasificación quedan privados hasta verificar la mayoría de edad."
+ ],
+ "Usar um apelido automático nas publicações permitidas? Seu perfil continua fechado. Publicações criadas anônimas continuam anônimas.": [
+  "Use a generated nickname where you can post? Your profile stays closed and anonymous posts stay anonymous.",
+  "¿Usar un apodo automático donde puedas publicar? Tu perfil sigue cerrado y las publicaciones anónimas seguirán siendo anónimas."
+ ],
+ "O apelido, o perfil, as insígnias e os apoios públicos voltarão a aparecer. A descrição só aparece se você autorizou. Publicações criadas anônimas continuam anônimas.": [
+  "Your nickname, profile, badges and public contributions will be visible again. Your bio is only shown with your permission. Anonymous posts stay anonymous.",
+  "Tu apodo, perfil, insignias y aportes públicos volverán a aparecer. La descripción solo se muestra si lo autorizas. Las publicaciones anónimas seguirán siendo anónimas."
+ ],
+ "Há outra sessão ativa. Confira Perfil → Segurança → Histórico de acessos.": [
+  "Another session is active. Check Profile → Security → Sign-in history.",
+  "Hay otra sesión activa. Revisa Perfil → Seguridad → Historial de accesos."
+ ],
+ "Foi registrado outro acesso que já terminou. Confira o histórico em Segurança.": [
+  "A previous sign-in has ended. Review your history in Security.",
+  "Se registró otro acceso que ya terminó. Consulta el historial en Seguridad."
+ ],
+ "Não foi possível consultar o histórico de acessos. Tente novamente em Perfil → Segurança.": [
+  "Could not check sign-in history. Try again in Profile → Security.",
+  "No se pudo consultar el historial de accesos. Intenta de nuevo en Perfil → Seguridad."
+ ]
+});

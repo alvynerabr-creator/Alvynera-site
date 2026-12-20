@@ -11,41 +11,56 @@ const visibilityLabels={
  hide_rank:['Sair do ranking de apoio','Oculta apelidos e valores individuais. O total da campanha continua igual.'],
  hide_badges:['Ocultar minhas insígnias','Sua coleção continua visível para você.']
 };
+const privateFields=['hide_profile','hide_rank','hide_badges'];
 function privacyPage(){
- const v=veil(),all=visibilityKeys.every(k=>v[k]),adult=band()==='adult';
- return `<div class="privacyHero"><div>${icon(all?'ShieldCheck':'EyeOff')}<div><h2>Anonimato externo</h2><p>${all?t('Proteção total ativa.'):t('Feche o perfil e oculte sua identidade em toda a comunidade.')}</p></div></div>
- <button type="button" data-do="maskNow" class="primary" ${all?'disabled':''}>${all?t('Tudo oculto'):t('Ocultar tudo')}</button></div>
+ const v=veil(),adult=band()==='adult';
+ const hidden=k=>v[k]||(!adult&&privateFields.includes(k));
+ const all=visibilityKeys.every(hidden);
+ return `<div class="privacyHero"><div>${icon(all?'ShieldCheck':'EyeOff')}<div><h2>Anonimato externo</h2><p>${t(all?'Proteção total ativa.':v.hide_topics||v.hide_replies?'Privacidade personalizada.':'Seu apelido aparece nas novas publicações permitidas.')}</p></div></div>
+ <button type="button" data-do="maskNow" class="primary" aria-pressed="${all}">${t(all?'Desativar anonimato':'Ocultar tudo')}</button></div>
  <form class="surface content visibilityForm" id="privacyForm"><h3>Personalizar privacidade</h3>
- ${adult?`<label>Apelido da comunidade<input data-raw name="nickname" value="${esc(v.nickname)}" maxlength="24" placeholder="${t('Sem apelido, você aparece como Anônimo')}"></label>`:'<p>A identificação pública exige uma conta adulta verificada.</p>'}
- ${visibilityKeys.map(k=>`<label class="visibilityRow"><span><b>${t(visibilityLabels[k][0])}</b><small>${t(visibilityLabels[k][1])}</small></span><input type="checkbox" name="${k}" ${v[k]||!adult?'checked':''} ${adult?'':'disabled'}></label>`).join('')}
+ ${adult?`<label>Apelido da comunidade<input data-raw name="nickname" value="${esc(v.nickname)}" maxlength="24" placeholder="${t('Deixe vazio para gerar um apelido')}"></label>`:
+ `<p>Você pode usar um apelido automático nos tópicos e respostas em que tiver permissão para publicar. Seu perfil, suas insígnias e o ranking ficam privados até a verificação de idade adulta.</p>${v.nickname?`<b data-raw>${esc(v.nickname)}</b>`:''}`}
+ ${visibilityKeys.map(k=>`<label class="visibilityRow"><span><b>${t(visibilityLabels[k][0])}</b><small>${t(visibilityLabels[k][1])}</small></span><input type="checkbox" name="${k}" ${hidden(k)?'checked':''} ${!adult&&privateFields.includes(k)?'disabled':''}></label>`).join('')}
  <p role="status" id="publicPreview"></p>
  <p>O modo anônimo também vale para publicações antigas. Ao reativar a identificação, conteúdos que já eram públicos podem voltar a mostrar seu apelido. Publicações criadas anônimas continuam anônimas.</p>
  <p>A equipe pode moderar a conta. Textos, fotos e capturas já compartilhadas podem identificar você.</p>
- ${adult?'<button class="primary" type="submit">Salvar privacidade</button>':''}</form>`;
+ <button class="primary" type="submit">Salvar privacidade</button></form>`;
 }
 function bindVisibility(){
  const form=$('#privacyForm');if(!form?.elements)return;
  const collect=()=>Object.fromEntries(visibilityKeys.map(k=>[k,form.elements[k].checked]));
  function preview(){
-   const v=collect(),name=form.elements.nickname?.value.trim()||t('Anônimo');
+   const v=collect(),name=(form.elements.nickname?form.elements.nickname.value.trim():veil().nickname)||t('Apelido automático');
    $('#publicPreview').textContent=[t('Tópicos')+' · '+(v.hide_topics?t('Anônimo'):name),t('Respostas')+' · '+(v.hide_replies?t('Anônimo'):name)].join('     /     ');
  }
  preview();form.oninput=preview;
  form.onsubmit=e=>{e.preventDefault();saveVisibility({...collect(),nickname:form.elements.nickname?.value.trim()||''},form.querySelector('[type=submit]'))};
 }
+function toggleAnonymity(b){
+ const v=veil(),adult=band()==='adult';
+ const all=visibilityKeys.every(k=>v[k]||(!adult&&privateFields.includes(k)));
+ const nickname=adult?v.nickname:'';
+ const next=Object.fromEntries(visibilityKeys.map(k=>[k,!all||(!adult&&privateFields.includes(k))]));
+ const apply=()=>saveVisibility({...next,nickname},b);
+ if(!all)return apply();
+ confirmBox('Desativar anonimato?',adult?'O apelido, o perfil, as insígnias e os apoios públicos voltarão a aparecer. A descrição só aparece se você autorizou. Publicações criadas anônimas continuam anônimas.':'Usar um apelido automático nas publicações permitidas? Seu perfil continua fechado. Publicações criadas anônimas continuam anônimas.',apply);
+}
+let savingPrivacy=false;
 async function saveVisibility(value,b){
- if(isGuest()||b.disabled)return;
- b.disabled=true;
+ if(isGuest()||b.disabled||savingPrivacy)return;
+ savingPrivacy=true;b.disabled=true;
  const account=session.vaultId;
  try{
   const result=await api('privacy',value);
   if(!session.signed||account!==session.vaultId)return;
-  session.visibility=result.visibility;
+  privacyRevision++;session.visibility=result.visibility;
   pulse.ranking=[];forumRun++;
   if(shopTab==='hub'&&hubTab==='visibility')shopView();
   toast('Privacidade atualizada.');
-  await refreshStore();
- }catch(e){toast(e.message,true)}finally{b.disabled=false}
+  // Keep the saved switches intact while editing again. Refresh only the ranking.
+  api('pulse').then(r=>{pulse=r;pulseError=false}).catch(()=>{pulseError=true});
+ }catch(e){toast(e.message,true)}finally{b.disabled=false;savingPrivacy=false}
 }
 function forumPage(){
  const tabs={all:'Recentes',open:'Em aberto',...(!isGuest()?{mine:'Meus posts'}:{}),...(session.admin?{review:'Moderação'}:{})};
@@ -68,7 +83,7 @@ function forumPage(){
 }
 function visibleAuthor(reply){
  const v=veil();
- return band()!=='adult'||(reply?v.hide_replies:v.hide_topics)||!v.nickname?t('Anônimo'):v.nickname;
+ return (reply?v.hide_replies:v.hide_topics)||!v.nickname?t('Anônimo'):v.nickname;
 }
 const pictureURL=id=>siteOrigin+'/api/forum-image?id='+encodeURIComponent(id);
 function byline(p){
@@ -189,7 +204,7 @@ async function profileCard(key){
  try{
   const p=await api('forum-profile?id='+encodeURIComponent(key));
   const list=badgeList.filter(b=>p.badges.includes(b.id));
-  show('Perfil público',`<div class="content"><h2 data-raw>${esc(p.name)}</h2>${list.map(b=>`<div class="profileMedal">${badgeArt(b)} ${esc(t(b.name))}</div>`).join('')}</div>`);
+  show('Perfil público',`<div class="content"><h2 data-raw>${esc(p.name)}</h2>${p.bio?`<p class="userBio" data-raw>${esc(p.bio)}</p>`:''}${list.map(b=>`<div class="profileMedal">${badgeArt(b)} ${esc(t(b.name))}</div>`).join('')}</div>`);
  }catch{toast('Perfil indisponível.',true)}
 }
 function forumAction(a,v,b){
@@ -205,7 +220,7 @@ function forumAction(a,v,b){
   case 'answerTopic':composeForum(v);break;
   case 'viewPicture':show('Imagem',`<img class="forumLightbox" alt="${t('Imagem')}" src="${pictureURL(v)}">`,true);break;
   case 'publicProfile':profileCard(v);break;
-  case 'maskNow':saveVisibility({...Object.fromEntries(visibilityKeys.map(k=>[k,true])),nickname:veil().nickname},b);break;
+  case 'maskNow':toggleAnonymity(b);break;
   case 'forumSolve':changeTopic('solve',v);break;
   case 'forumRemove':confirmBox('Excluir publicação?','Ao excluir um tópico, todas as respostas também serão removidas.',()=>changeTopic('remove',v));break;
   case 'forumFlag':confirmBox('Denunciar publicação?','A equipe vai analisar este conteúdo.',()=>changeTopic('flag',v));break;

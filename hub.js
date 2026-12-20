@@ -115,7 +115,7 @@ function compareModels(){
  const think=Number($('#labThink').value);
  labDraft=$('#labText').value;
  const points=n=>num(n)+' '+t(n===1?'ponto':'pontos');
- $('#compareResult').innerHTML=models.map(([n,ic,desc],i)=>line('ALV '+n,t(desc)+' · '+points(estimate(labDraft,i,think,false)),toolsBtn('chooseLab','Usar',ic,i))).join('')+line('Econômico',points(estimate(labDraft,0,1,true)),toolsBtn('chooseLab','Usar','Zap','eco'));
+ $('#compareResult').innerHTML=models.map(([n,ic,desc],i)=>line('ALV '+n,t(desc)+' · '+points(estimate(labDraft,i,think,false)),canUseModel(i)?toolsBtn('chooseLab','Usar',ic,i):toolsBtn('plans',tierLabel(i),'LockKeyhole'))).join('')+line('Econômico',points(estimate(labDraft,0,1,true)),toolsBtn('chooseLab','Usar','Zap','eco'));
 }
 function estimate(text=msg.value,model=state.model,think=state.think,eco=state.eco){
  const history=(current?.messages||[]).slice(eco?-2:-8).map(x=>x.text).join('\n');
@@ -124,7 +124,7 @@ function estimate(text=msg.value,model=state.model,think=state.think,eco=state.e
 function ecoMode(on){
  if(on&&!state.eco){state.preEco=[state.model,state.think];state.model=0;state.think=1}
  if(!on&&state.eco&&state.preEco)[state.model,state.think]=state.preEco;
- state.eco=on;
+ state.eco=on;ensureModel();
 }
 const looks={theme:[['aurora','Aurora'],['orchid','Orquídea'],['honey','Mel'],['blue','Oceano']],wallpaper:[['sky','Céu'],['night','Noite'],['mist','Neblina']],font:[['dm','DM Sans'],['lora','Lora'],['system','Sistema']]};
 function appearancePage(){
@@ -190,7 +190,7 @@ function hubAction(a,v){
   case 'eco':ecoMode(!state.eco);hubSave();break;
   case 'chooseLab':{
     const value=$('#labText').value,think=+$('#labThink').value;
-    const apply=()=>{ecoMode(v==='eco');if(!state.eco){state.model=+v;state.think=think}
+    const apply=()=>{if(v!=='eco'&&!canUseModel(+v))return toast('Modelo indisponível neste plano.',true);ecoMode(v==='eco');if(!state.eco){state.model=+v;state.think=think}
      exitShop();msg.value=value;labDraft=null;scheduleDraft();render();save();msg.focus()};
     if(msg.value&&msg.value!==value)confirmBox('Substituir rascunho?','A mensagem do laboratório vai substituir o texto atual.',apply);else apply();break
   }

@@ -20,6 +20,12 @@ const bank=()=>state.store;
 const wallet=()=>session.signed?session.wallet:bank();
 const planId=()=>wallet().expires>Date.now()?wallet().plan:0;
 const planNow=()=>plans[planId()];
+const canUseModel=i=>allowsModel(isGuest()?0:planId(),i);
+const tierLabel=i=>t('A partir de')+' '+t(plans[minimumTier[i]].title);
+const planModels=tier=>models.filter((m,i)=>allowsModel(tier,i)).map(([name])=>'ALV '+name).join(' · ');
+function ensureModel(){
+  if(!canUseModel(state.model))state.model=0;
+}
 const dateString=ms=>new Date(ms).toLocaleDateString(state.lang);
 const num=v=>Number(v).toLocaleString('pt-BR');
 const reais=v=>'R$ '+(v/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -50,7 +56,7 @@ async function api(path,data){
   if(!res.ok)throw Error(value.error||'Falha na conexão.');
   return value;
 }
-let checkingGoogle=false;
+let checkingGoogle=false,privacyRevision=0,profileRevision=0;
 async function refreshConfig(run){
   checkingGoogle=!config.host;
   if(checkingGoogle&&shopTab==='login')shopView();
@@ -67,11 +73,13 @@ async function refreshConfig(run){
   if(!unlocking&&shopTab==='login')shopView();
 }
 async function refreshStore(){
-  const run=++refreshCount;
+  const run=++refreshCount,runPrivacy=privacyRevision,runProfile=profileRevision;
   await Promise.all([
     refreshConfig(run),
     api('pulse').then(r=>{pulse=r;pulseError=false}).catch(()=>{pulseError=true}),
-    onSite?api('me').then(v=>{if(run!==refreshCount)return;if((v.vaultId||'')!==vaultUser||!!v.signed!==!!vaultUser){forgetSession();return}announceOnlineLevels(session.honors,v.honors);session=v;accountError=false;
+    onSite?api('me').then(v=>{if(run!==refreshCount)return;if((v.vaultId||'')!==vaultUser||!!v.signed!==!!vaultUser){forgetSession();return}announceOnlineLevels(session.honors,v.honors);if(session.visibility&&runPrivacy!==privacyRevision)v.visibility=session.visibility;
+      if(session.details&&runProfile!==profileRevision)v.details=session.details;
+      session=v;accountError=false;
       armSessionTimer();frameTimer()}).catch(()=>{if(run===refreshCount){accountError=true;if(!vaultUser)session={signed:false}}}):null,
     api('catalog').then(({products})=>{catalogError=false;community=products.map(p=>({...p,key:p.id,format:p.kind==='Prompts'?'Prompt':p.kind,remote:true}))}).catch(()=>{catalogError=true})
   ]);
@@ -80,9 +88,10 @@ async function refreshStore(){
   if(unlocking)return;
   applyPlan();side();header();resize();if(!shopTab)render();
   if(shopTab==='login'&&!onSite)return;
-  if(shopTab&&!(shopTab==='hub'&&$('#market')?.matches(':focus-within'))&&!$('#sellerForm')?.matches(':focus-within')&&!$('#sellerForm')?.dataset.dirty&&!$('#shopSearch')?.matches(':focus'))shopView();
+  if(shopTab&&!(shopTab==='hub'&&(hubTab==='visibility'||$('#market')?.matches(':focus-within')))&&!$('#sellerForm')?.matches(':focus-within')&&!$('#sellerForm')?.dataset.dirty&&!$('#shopSearch')?.matches(':focus'))shopView();
 }
 function applyPlan(){
+  ensureModel();
   const q=activeQuota();state.usage={limit:q.limit+q.extra,left:q.left,day:dayKey()};
   const wall=bank().wall;
   if(['moon','dunes'].includes(wall)&&entitled(product(wall))){
@@ -220,6 +229,7 @@ function planPage(){
      <div class="planAmount">${priceBlock(p)}</div>
      <b>${num(p.limit)} ${t('pontos por dia')}</b>
      <p>${t(p.bonus)}</p>
+     <small class="planModels">${planModels(i)}</small>
 
      <div class="spacer"></div>
      ${isGuest()?'':i===active?`<b class="mint">Plano atual</b>${active?`<small>${t('Até')} ${dateString(wallet().expires)}</small>`:''}`:

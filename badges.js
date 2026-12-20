@@ -58,8 +58,9 @@ function testPlans(){
     html(out,`<div class="labHeader">${f?frameArt(f):logo}<div><h3>${esc(t(p.title))} · ${reais(p.price)}</h3>${coinTag(p.price)}
      <p>${esc(t(p.bonus))}</p>${f?`<small>${esc(t(f.name))}</small>`:''}</div></div>
      <div class="row"><span>Cota diária</span><b>${v.limit}</b></div>
-     <div class="row"><span>Custo estimado</span><b>${v.cost}</b></div>
-     ${v.allowed?`<div class="row"><span>Cota restante</span><b>${v.left}</b></div>`:'<p>O pedido ultrapassa a cota do plano.</p>'}
+     ${v.included===false?'':`<div class="row"><span>Custo estimado</span><b>${v.cost}</b></div>`}
+     <p class="planModels">${planModels(v.tier)}</p>
+     ${v.included===false?'<p>'+t('Modelo indisponível neste plano.')+' '+tierLabel(Number(d.get('model')))+'.</p>':v.allowed?`<div class="row"><span>Cota restante</span><b>${v.left}</b></div>`:'<p>O pedido ultrapassa a cota do plano.</p>'}
      <p>${v.items.map(k=>esc(t(product(k)?.name||k))).join(' · ')}</p>`);
     out.scrollIntoView?.({block:'nearest'});
    }catch(e){toast(e.message,true)}

@@ -22,7 +22,8 @@ function identityPage(){
   const me=profile();
   return `<div class="marketTitle"><div><h1>Minha conta</h1></div>
     ${actionBtn('logout','Sair','Unlink')}</div>
-    <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${honorLabel(selectedHonor())}${badgeStrip()}</div><div class="spacer"></div>${actionBtn('settings','Editar perfil','Pencil')}</div>
+    <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${session.developer?'<small class="mint">Desenvolvedor</small>':''}${honorLabel(selectedHonor())}${badgeStrip()}</div><div class="spacer"></div>${actionBtn('settings','Editar perfil','Pencil')}</div>
+    ${session.details?.bio?`<p class="userBio" data-raw>${esc(session.details.bio)}</p>`:''}
     <div class="accountGrid">
       <div>${!me?'':
       `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>Conta conectada</b></div>

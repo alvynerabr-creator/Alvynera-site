@@ -23,11 +23,13 @@ async function checkDevice(){
  try{
   const {entries}=await api('devices');
   const last=state.deviceCheck||0;
-  if(entries.some(x=>!x.current&&x.created>last)){
-    logAlert('Outro acesso registrado. Confira os aparelhos em Minha conta.');toast('Outro acesso registrado. Confira os aparelhos em Minha conta.',true)
-  }
-  state.deviceCheck=Date.now();await save();
- }catch{toast('Não foi possível verificar os acessos.',true)}
+  const others=entries.filter(x=>!x.current&&x.created>last);
+  if(!others.length)return;
+  const active=others.some(x=>x.active);
+  const note=active?'Há outra sessão ativa. Confira Perfil → Segurança → Histórico de acessos.':'Foi registrado outro acesso que já terminou. Confira o histórico em Segurança.';
+  logAlert(note);toast(note,active);
+  state.deviceCheck=Math.max(...others.map(x=>x.created));await save();
+ }catch{toast('Não foi possível consultar o histórico de acessos. Tente novamente em Perfil → Segurança.',true)}
 }
 function eraseAccount(){
  form('Excluir conta',`<p>Entre novamente nos últimos 5 minutos. Você perderá acesso à conta, ao saldo, aos históricos desta conta neste aparelho e à cópia online. Registros financeiros desvinculados, controles antifraude e arquivos vendidos podem ser mantidos. Cópias em outros aparelhos ficam nesses aparelhos.</p>

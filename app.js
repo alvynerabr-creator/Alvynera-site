@@ -170,6 +170,7 @@ function renderTurns(){
   requestAnimationFrame(()=>{$('#scroll').scrollTop=$('#scroll').scrollHeight});
 }
 async function send(){
+  if(!canUseModel(state.model)){ensureModel();render();return toast('Modelo indisponível neste plano.',true)}
   if(supervised()){gate();return}
   if(remaining()<=0){render();return}
   if($('#send').disabled||requestOverQuota())return;
@@ -329,16 +330,70 @@ async function record(){
     recorder.start();recordTimer=setTimeout(()=>{if(rec?.state==='recording')rec.stop()},60000);controls();
   }catch{rec=null;mediaStream?.getTracks().forEach(t=>t.stop());controls();toast('Não foi possível acessar o microfone.',true)}
 }
+// Convert the drag position into a square in original image pixels. Keep the
+// circle covered even at minimum zoom and after changing the viewport size.
+function cropSquare(width,height,zoom,x,y){
+ const size=Math.min(width,height)/Math.max(1,Math.min(4,zoom));
+ const clamp=(v,n)=>Math.min(n-size,Math.max(0,v-size/2));
+ return {left:clamp(x,width),top:clamp(y,height),size};
+}
 async function photo(f){
   if(!f)return;
   if(f.size>maxFile||!imageTypes.includes(f.type))return toast('Escolha uma imagem de até 5 MB.',true);
+  const editor=$('#profileForm');
+  if(!editor||!modal.open||editor.hidden)return;
+  let img;
   try{
-    const img=await createImageBitmap(f),canvas=document.createElement('canvas'),s=Math.min(img.width,img.height);
-    canvas.width=canvas.height=200;
-    canvas.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,200,200);img.close();
-    avatarDraft=canvas.toDataURL('image/webp',.88);
-    if($('.photoRow'))$('.photoRow .avatar').outerHTML=avatar(avatarDraft);
-  }catch{toast('Erro ao ler o arquivo.',true)}
+    img=await createImageBitmap(f);
+    if(!modal.open||editor!==$('#profileForm')||editor.hidden){img.close();return}
+    if(img.width*img.height>48000000)throw Error();
+    const crop=$('#avatarCrop'),canvas=$('#cropCanvas'),zoom=$('#cropZoom'),ctx=canvas.getContext('2d');
+    const {width,height}=img;
+    let x=width/2,y=height/2,down=null,square;
+    const draw=()=>{
+      square=cropSquare(width,height,Number(zoom.value),x,y);
+      const {left,top,size}=square;
+      x=left+size/2;y=top+size/2;
+      ctx.fillStyle='#192d40';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(img,left,top,size,size,0,0,canvas.width,canvas.height);
+      $('#cropPercent').textContent=Math.round(Number(zoom.value)*100)+'%';
+    };
+    const reset=()=>{x=width/2;y=height/2;zoom.value=1;draw()};
+    const finish=(apply=false)=>{
+      if(apply){
+        avatarDraft=canvas.toDataURL('image/webp',.91);
+        $('.photoRow .avatar').outerHTML=avatar(avatarDraft);
+      }
+      dispose();editor.hidden=false;crop.hidden=true;modal.scrollTop=0;
+      editor.querySelector('[data-do="photo"]').focus();
+    };
+    const events=new AbortController(),on=(el,ev,action)=>el.addEventListener(ev,action,{signal:events.signal});
+    const dispose=()=>{events.abort();img.close();ctx.clearRect(0,0,canvas.width,canvas.height)};
+    on(modal,'close',dispose);
+    on(canvas,'pointerdown',e=>{
+      if(down||e.button!==0)return;
+      canvas.setPointerCapture(e.pointerId);down={id:e.pointerId,x:e.clientX,y:e.clientY};
+    });
+    on(canvas,'pointermove',e=>{
+      if(!down||down.id!==e.pointerId)return;
+      const scale=square.size/canvas.getBoundingClientRect().width;
+      x-=(e.clientX-down.x)*scale;y-=(e.clientY-down.y)*scale;
+      down.x=e.clientX;down.y=e.clientY;draw();
+    });
+    on(canvas,'lostpointercapture',()=>{down=null});
+    on(canvas,'keydown',e=>{
+      const delta={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+      if(!delta)return;
+      e.preventDefault();const step=square.size*(e.shiftKey ? .1 : .02);
+      x+=step*delta[0];y+=step*delta[1];draw();
+    });
+    on(zoom,'input',draw);
+    on($('#cropReset'),'click',reset);
+    on($('#cropAccept'),'click',()=>finish(true));
+    on($('#cropCancel'),'click',()=>finish(false));
+    editor.hidden=true;crop.hidden=false;reset();modal.scrollTop=0;canvas.focus({preventScroll:true});
+  }catch{img?.close();if(editor)editor.hidden=false;const crop=$('#avatarCrop');if(crop)crop.hidden=true;toast('Erro ao ler o arquivo.',true)}
 }
 $('#photo').onchange=e=>{photo(e.target.files[0]);e.target.value=''};
 const toggle=(key,title,note='')=>`<label><span class="row"><span>${t(title)}<small>${t(note)}</small></span><input type="checkbox" data-option="${key}" ${state[key]?'checked':''}></span></label>`;
@@ -348,8 +403,18 @@ function settingsPage(tab=0){
   let body=[
     `<form id="profileForm"><div class="photoRow">${avatar()}<button class="btn" type="button" data-do="photo">Alterar foto</button>${btn('removePhoto','Trash2','Remover foto')}</div>
       <label>Nome de exibição<input data-raw name="display" maxlength="36" value="${esc(state.name)}" placeholder="${t('Visitante')}"></label>
-      <p>Perfil local neste navegador.</p>
-      <div class="foot"><button class="primary" type="submit">Salvar alterações</button></div></form>`,
+      <small>Seu nome e sua foto ficam neste navegador.</small>
+      <label>Descrição<textarea name="bio" data-raw rows="3" maxlength="240" placeholder="${t('Conte um pouco sobre você')}">${esc(session.details?.bio||'')}</textarea></label>
+      <div class="bioInfo"><small>Salva na conta</small><small id="bioCount">${(session.details?.bio||'').length}/240</small></div>
+      ${band()==='adult'?`<label class="bioShare"><input type="checkbox" name="publish" ${session.details?.publish?'checked':''}> Mostrar a descrição quando meu perfil estiver público</label>`:'<small>Só você pode ver a descrição.</small>'}
+      <div class="foot"><button class="primary" type="submit">Salvar alterações</button></div></form>
+      <section id="avatarCrop" hidden>
+       <h3>Ajustar foto</h3><p id="cropHint">Arraste a foto ou use as setas para posicionar o rosto no círculo.</p>
+       <div class="cropStage"><canvas width="448" height="448" id="cropCanvas" tabindex="0" aria-label="Posicionar foto" aria-describedby="cropHint"></canvas></div>
+       <label for="cropZoom">Zoom <span id="cropPercent"></span></label>
+       <input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1">
+       <div class="cropActions"><button type="button" class="link" id="cropReset">Centralizar</button><button type="button" class="btn" id="cropCancel">Cancelar</button><button type="button" class="primary" id="cropAccept">Usar foto</button></div>
+      </section>`,
     `<p>Proteja o perfil, os anexos e o histórico neste navegador com uma senha local.</p>
       <div class="row"><span>Criptografia local<small>${locked?'Ativada':'Desativada'}</small></span><button class="btn" data-do="password" ${storageOK&&crypto.subtle?'':'disabled'}>${locked?'Alterar senha':'Criar senha'}</button></div>
       ${locked?`<label>Bloquear por inatividade<select data-option="lock">${[1,5,15,30].map(m=>`<option value="${m}" ${state.lock===m?'selected':''}>${m} min</option>`).join('')}</select></label>
@@ -357,9 +422,26 @@ function settingsPage(tab=0){
       <div class="row"><small>Ative a verificação em duas etapas no provedor da conta. A senha local protege apenas os dados salvos neste navegador.</small></div>`,
   ][tab];
   show(settings[tab],`<div class="content">${body}</div>`);
+  if(tab!==0)return;
+  const editor=$('#profileForm'),bio=editor.elements.bio;
+  bio.oninput=()=>{$('#bioCount').textContent=bio.value.length+'/240'};
   submit=async data=>{
-    state.name=data.get('display').trim();state.photo=avatarDraft;modal.close();render();
-    if(await save())toast('Perfil atualizado.');
+    if(editor.hidden||!session.signed||!modal.open||editor!==$('#profileForm'))return;
+    const identity=session.vaultId;
+    const details={bio:data.get('bio').trim(),publish:data.has('publish')};
+    const name=data.get('display').trim(),picture=avatarDraft;
+    if(details.bio!==(session.details?.bio||'')||details.publish!==!!session.details?.publish){
+      try{
+        const updated=await api('profile',details);
+        if(!session.signed||session.vaultId!==identity)return;
+        profileRevision++;session.details=updated.details;
+      }catch(e){toast(e.message,true);return}
+    }
+    state.name=name;state.photo=picture;
+    const ok=await save();
+    if(!modal.open||editor!==$('#profileForm'))return;
+    if(ok){modal.close();toast('Perfil atualizado.')}
+    render();if(shopTab)shopView();
   };
 }
 document.addEventListener('change',async e=>{
@@ -446,8 +528,8 @@ document.addEventListener('click',async e=>{
       if(!temporary){current=null;scope='';msg.value='';files=[];attachVersion++;restoreDraft();render()}else render();await save()
     });break;
     case 'models':
-      menu(b,'<div class="intro"><span>Modelos</span><span>Offline</span></div>'+models.map(([name,ic,copy],i)=>nav('model',ic,'ALV '+name,i,'c'+[3,0,2][i],copy,i===state.model)).join(''),false,true);break;
-    case 'model':ecoMode(false);state.model=n;header();controls();meter();await save();break;
+      menu(b,'<div class="intro"><span>Modelos</span><span>Offline</span></div>'+models.map(([name,ic,copy],i)=>canUseModel(i)?nav('model',ic,'ALV '+name,i,'c'+[3,0,2][i],copy,i===state.model):nav('plans','LockKeyhole','ALV '+name,'','modelLocked',tierLabel(i))).join(''),false,true);break;
+    case 'model':if(!canUseModel(n))return toast('Modelo indisponível neste plano.',true);ecoMode(false);state.model=n;header();controls();meter();await save();break;
     case 'thinking':
       menu(b,'<div class="intro">Raciocínio</div>'+thought.map(([name,ic,copy],i)=>nav('think',ic,name,i,'',copy,state.think===i)).join(''),true,true);break;
     case 'think':ecoMode(false);state.think=n;header();controls();await save();break;
