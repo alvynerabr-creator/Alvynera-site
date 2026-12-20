@@ -72,21 +72,39 @@ function meter(){
   el.hidden=!visible;if(!visible)return;
   const amount=costPreview();
   el.classList.toggle('over',amount>remaining());
-  el.textContent=isGuest()&&amount>remaining()?t('O pedido ultrapassa sua cota. Encurte o texto ou inicie uma nova conversa.'):
+  el.textContent=amount>remaining()?t('O pedido ultrapassa sua cota. Encurte o texto ou inicie uma nova conversa.'):
     t('Estimativa')+' · '+num(amount)+' '+t(amount===1?'ponto':'pontos')+' · '+t('Offline, sem desconto');
 }
 // Only the chat simulator includes demo credit. Store credit and the actual quota are separate.
 const activeQuota=()=>{
  if(isGuest())return {limit:guestQuota,used:0,left:guestQuota,extra:0,reset:false};
  const q=session.wallet?.quota||{limit:plans[0].limit,used:0,left:plans[0].limit,extra:0,reset:false};
+ if(q.blocked)return {...q,left:0};
  const bonus=q.demoChat===1?1:0;
  return {...q,extra:q.extra+bonus,left:q.left+bonus};
 };
+function accessPanel(q){
+ if(q.access==='unverified')return card('Confirme este navegador','<p>Entre de novo pelo Google para confirmar a sessão neste navegador.</p>','ShieldCheck');
+ if(q.access==='shared'){
+   const pending=session.cases?.some(r=>r.kind==='device'&&['open','processing'].includes(r.status));
+   return card('Cota grátis vinculada',`<p>Outra conta já usa a cota grátis neste navegador. Seu saldo e suas conversas continuam separados. Uma assinatura ativa tem cota própria.</p>
+    <p>Se o vínculo estiver errado, peça uma revisão. A resposta aparece em Perfil, nas suas solicitações.</p>
+    <div class="toolActions">${pending?toolsBtn('account','Ver solicitação','ClipboardList'):toolsBtn('ticket','Pedir revisão','ShieldCheck','device:browser')}</div>`,'ShieldCheck');
+ }
+ if(q.access!=='plan'&&q.access!=='free')return '';
+ return `<div class="notice">${icon('ShieldCheck')}<div>
+   <b>${t(q.access==='plan'?'Cota da assinatura':'Cota grátis deste navegador')}</b>
+   <p>${t(q.access==='plan'?'Sua assinatura tem cota própria enquanto estiver ativa.':'Uma conta grátis por navegador. A mesma conta mantém a cota ao trocar de aparelho.')}</p>
+   ${q.sharedUsed?'<small>'+num(q.sharedUsed)+' '+t('pontos já usados hoje neste navegador antes da troca de conta.')+'</small>':''}
+ </div></div>`;
+}
 function limitPage(){
   const q=activeQuota();
+  if(q.blocked)return `<div class="marketTitle"><h1>Cota de uso</h1></div>${accessPanel(q)}`;
   return `<div class="marketTitle"><div><h1>Cota de uso</h1><p>Pontos por dia · renovação à meia-noite de Brasília</p></div></div>
     <div class="balance"><div><span>Disponíveis hoje</span><h2>${num(q.left)} / ${num(q.limit+q.extra)} ${t('pontos')}</h2></div><span>${num(q.extra)} ${t('pontos extras')}</span></div>
     <div class="notice">${icon('Info')}<span>A IA está offline. A estimativa não desconta pontos. Com a cota cheia, a redefinição fica bloqueada.</span></div>
+    ${accessPanel(q)}
     ${adBanner()}
     <div class="plansGrid extras">${Object.entries(quotaGoods).map(([k,p])=>{
       const unavailable=k==='reset'&&(!q.used||q.reset)||k==='raise'&&q.limit>=planNow().limit+250;

@@ -39,8 +39,8 @@ function guestInfo(){
     <p>O custo estimado inclui o texto e até oito mensagens desta conversa.</p>
   </div>`);
 }
-function guestLimitExceeded(){
-  return isGuest()&&msg.value.trim()!==''&&estimate()>remaining();
+function requestOverQuota(){
+  return !!(msg.value.trim()||files.length)&&estimate()>remaining();
 }
 function clearGuestChat(){
   if(!isGuest())return;

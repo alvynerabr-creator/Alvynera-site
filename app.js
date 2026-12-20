@@ -114,7 +114,7 @@ function render(){
 
   msg.placeholder=t(isGuest()?'Escreva uma mensagem de teste...':'Pergunte à Alvynera...');msg.setAttribute('aria-label',t('Mensagem'));
   const left=remaining();
-  const note=isGuest()?'':session.restriction?t('Conta suspensa. Consulte Minha conta para recorrer.'):supervised()?gateMessage():left<=0?t('Cota esgotada. O envio está bloqueado até a renovação.'):left<=5?t('Pontos restantes')+' · '+left:temporary?t('Esta conversa não entra no histórico.'):!storageOK?t('Armazenamento indisponível. Os dados desta sessão serão perdidos.'):'';
+  const note=isGuest()?'':session.restriction?t('Conta suspensa. Consulte Minha conta para recorrer.'):supervised()?gateMessage():activeQuota().blocked?t('Cota bloqueada neste navegador. Veja os detalhes em Cota de uso.'):left<=0?t('Cota esgotada. O envio está bloqueado até a renovação.'):left<=5?t('Pontos restantes')+' · '+left:temporary?t('Esta conversa não entra no histórico.'):!storageOK?t('Armazenamento indisponível. Os dados desta sessão serão perdidos.'):'';
   $('#banner').hidden=!note;
   $('#banner').innerHTML=note?icon(left<=5?'TriangleAlert':'Info')+'<span class="spacer">'+esc(note)+'</span>'+btn(supervised()?'account':left<=5?'limits':'privacy','Settings','Configurações'):'';
   msg.disabled=left<=0||supervised()||!!session.restriction;
@@ -137,7 +137,7 @@ function controls(){
 }
 function updateSend(){
   meter();
-  $('#send').disabled=!!(supervised()||session.restriction||remaining()<=0||guestLimitExceeded()||rec||loading||!msg.value.trim()&&!files.length);
+  $('#send').disabled=!!(supervised()||session.restriction||remaining()<=0||requestOverQuota()||rec||loading||!msg.value.trim()&&!files.length);
 }
 function resize(){
   msg.style.height='auto';msg.style.height=msg.scrollHeight+2+'px';updateSend();
@@ -172,7 +172,7 @@ function renderTurns(){
 async function send(){
   if(supervised()){gate();return}
   if(remaining()<=0){render();return}
-  if($('#send').disabled||guestLimitExceeded())return;
+  if($('#send').disabled||requestOverQuota())return;
   const text=msg.value.trim(), stamp=Date.now();
   const attached=contextText(contextNow());
   const note=structuredClone(contextNow());

@@ -26,7 +26,7 @@ globalThis.fetch=async(url,opts)=>{
  apiCalls.push(opts.headers);return Response.json({ok:true});
 };
 function cookies(r){return r.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')}
-async function login(remember=true,patch={}){
+async function login(remember=true,patch={},previous=''){
  claims=patch;
  const begin=await target('/auth/google?remember='+(remember?'1':'0'));
  assert.equal(begin.status,303);
@@ -36,14 +36,16 @@ async function login(remember=true,patch={}){
  const path='/auth/google/return?code=fixture&state='+params.get('state');
  assert.match((await target(path)).headers.get('location'),/failed/);
  assert.match((await target(path+'&code=ambiguous',cookies(begin))).headers.get('location'),/failed/);
- const back=await target(path,cookies(begin),{'sec-fetch-site':'cross-site'});
+ const back=await target(path,cookies(begin)+(previous?'; '+previous:''),{'sec-fetch-site':'cross-site'});
  assert.match((await target(path,cookies(begin))).headers.get('location'),/failed/);
  if(Object.keys(patch).length){assert.match(back.headers.get('location'),/failed/);return}
  assert.equal(back.headers.get('location'),'/#conta');
  const cookie=back.headers.getSetCookie().find(s=>s.startsWith('__Host-alv-session='));
  assert.match(cookie,/; Secure; HttpOnly; SameSite=Lax/);
  assert.equal(cookie.includes('Max-Age=2592000'),remember);
- return cookie.split(';')[0];
+ const browser=back.headers.getSetCookie().find(s=>s.startsWith('__Host-alv-browser='));
+ assert.match(browser,/; Secure; HttpOnly; SameSite=Lax; Max-Age=15552000/);
+ return cookie.split(';')[0]+'; '+browser.split(';')[0];
 }
 try{
  await login(true,{aud:'invalid'});await login(true,{email_verified:false});await login(true,{nonce:'wrong'});await login(true,{exp:1});
@@ -71,7 +73,45 @@ try{
  await target('/api/logout',a);assert.equal(await read(a),null);assert.equal(await read(b),'fixture');
  const c=await login();await target('/api/logout-all',b);
  assert.equal(await read(c),null);assert.equal(await read(b),null);
+ const paired=await login();
+ const visit=await target('/api/me',paired,{'x-alv-device':'browser-supplied'});
+ assert.equal(visit.status,200);
+ const device=apiCalls.at(-1).get('x-alv-device');
+ assert.match(device,/^[A-Za-z0-9_-]{43}$/);
+ assert.equal(await read(paired.split(';')[0]),null);
+ assert.equal(await read(paired.split(';')[0]+'; '+b.split('; ')[1]),null);
+ const again=await login(true,{},paired);
+ assert.equal(await read(again),'fixture');
+ assert.equal(apiCalls.at(-1).get('x-alv-device'),device);
+ assert.equal(await read(paired),null);
  const d=await login();db.exec('UPDATE logins SET expires=0');assert.equal(await read(d),null);
  console.log('OK: Google simulation, PKCE, nonce, expiry, claims, session persistence, rejection of untrusted headers, local/global logout.');
 }finally{globalThis.fetch=originalFetch}
 
+
+// Test the mobile helper in a local DOM fixture. Never print a generated value.
+{
+ const {runInNewContext}=await import('node:vm');
+ const html=readFileSync(new URL('./configurar.html',import.meta.url),'utf8');
+ const nodes=new Map([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],{value:'',textContent:'',addEventListener(name,fn){this[name]=fn}}]));
+ const node=id=>nodes.get(id);
+ const events={};
+ const win={crypto,isSecureContext:true,addEventListener:(name,fn)=>events[name]=fn};
+ win.top=win.self=win;
+ let copied;
+ runInNewContext(readFileSync(new URL('./configurar.js',import.meta.url),'utf8'),{
+   document:{getElementById:node},window:win,navigator:{clipboard:{writeText:async t=>copied=t}},
+   crypto,btoa,URL,clearTimeout(){},setTimeout(){}
+ });
+ for(const bad of ['https://contas.seudominio.com','http://foo.org','https://alvynerabr-creator.github.io','https://user@foo.org','https://foo.org/path']){
+   node('origin').value=bad;node('origin').input();assert(node('result').hidden);
+ }
+ node('origin').value='https://login.example.edu/';node('origin').input();await node('copyUri').onclick();
+ assert.equal(copied,'https://login.example.edu/auth/google/return');
+ node('generate').onclick();await node('copySecret').onclick();
+ assert(/^[A-Za-z0-9_-]{43}$/.test(copied));assert.equal(node('key').type,'password');
+ events.pagehide();assert.equal(node('key').value,'');
+ node('generate').onclick();assert(node('key').value!==copied);
+ node('clear').onclick();assert(node('keyArea').hidden);
+ console.log('OK: OAuth helper, URI, local secret format, copy and clear.');
+}

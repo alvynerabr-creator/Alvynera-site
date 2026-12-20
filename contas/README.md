@@ -58,7 +58,9 @@ No Worker de contas, abra **Configurações → Variáveis e segredos**. Na API,
 | `ALV_ACCOUNT_ORIGIN` | Origem HTTPS real | A mesma origem |
 | `ALV_GATEWAY_SECRET` | Segredo aleatório próprio | O mesmo segredo próprio |
 
-O segredo compartilhado entre servidores é independente do segredo do Google. Gere 32 bytes aleatórios em base64url no seu computador com Node instalado. Guarde o valor em local privado.
+O segredo compartilhado entre servidores é independente do segredo do Google. Pelo celular, use a [página de configuração](https://alvynerabr-creator.github.io/Alvynera-site/contas/configurar.html). Ela monta a URI e permite gerar a chave interna localmente. Cole a chave gerada apenas nos dois campos `ALV_GATEWAY_SECRET`. Nunca digite um segredo nessa página.
+
+No computador, também é possível gerar os 32 bytes aleatórios em base64url com Node. Guarde o valor em local privado.
 
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
@@ -206,3 +208,23 @@ A décima semana seguida paga 14 moedas por visita. Ao completar as dez semanas,
 A API confere o início e o vencimento da sessão. Os limites são de 64 KiB para os pedidos JSON comuns, 5 MiB por produto e até 12.600.000 bytes para a solicitação de cópia de segurança. A API confere os bytes recebidos antes de interpretar os dados. Envio acima do limite retorna 413. Formato incompatível retorna 415.
 
 Ao publicar o serviço de contas, use o [gateway.mjs](gateway.mjs) atualizado. Ele exige uma sessão para encaminhar alterações à carteira, protege a revogação de dispositivos e restringe a API de contas à própria origem quando o navegador informa a origem da requisição. O retorno do Google continua permitido por navegação direta. Para testar sem credenciais reais, rode `node contas/test.mjs` no Node 24 a partir da raiz do repositório.
+
+## Versão 0.14 · Cotas e proteção de gastos
+
+### Uma cota gratuita por navegador
+
+No primeiro login válido, o Worker gera um identificador aleatório em um cookie seguro, inacessível a scripts, renovado no login por até 180 dias. A sessão depende dele. A API recebe apenas um resumo do identificador por um cabeçalho criado pelo servidor de contas. Atualize o `gateway.mjs` antes de testar e faça novo login. Contas existentes podem precisar de nova autenticação.
+
+* A primeira conta grátis elegível que entrar no site fica com a cota grátis daquele navegador. Uma segunda conta continua com acesso ao perfil e ao suporte. A cota de IA, os extras e as simulações de anúncio ficam bloqueados para ela nesse navegador.
+* Contas com assinatura ativa têm cota própria. Quando uma assinatura termina, a regra gratuita volta a valer. Usar a mesma conta em outro dispositivo mantém o consumo do dia.
+* Em **Financeiro → Cota de uso → Pedir revisão**, a pessoa explica o engano. A equipe de desenvolvimento pode corrigir o vínculo com registro no histórico. A transferência preserva os pontos gratuitos já gastos no navegador durante o dia. Nenhuma conversa, moeda ou identificação da outra pessoa acompanha a transferência.
+* O controle identifica o perfil do navegador. Trocar de navegador ou apagar os cookies pode resultar em um novo identificador. Não é uma identificação física nem prova de identidade. Pessoas em uma rede compartilhada não são vinculadas por IP.
+* A exclusão da conta remove o vínculo. A limpeza de vínculos inativos há mais de 180 dias é gradual, durante novos vínculos. Os registros técnicos dos pedidos não guardam o texto e passam por limpeza gradual após 30 dias de uso. Despesas e extratos seguem seus próprios prazos.
+
+### Antes de conectar uma IA
+
+A lista de provedores está vazia. Toda mensagem do simulador permanece local. A rota de IA aceita apenas sessões válidas e contas elegíveis. Visitantes continuam na simulação local. O servidor verifica o modelo, o modo de raciocínio, os pontos do pedido, o plano, o vínculo e a disponibilidade de saldo. Anexos permanecem fora da rota até existir medição de custo por formato.
+
+No painel de desenvolvimento, configure o **Limite diário de IA** para os três modelos juntos e o **Orçamento mensal de API** de cada modelo. Qualquer limite aplicável em zero bloqueia chamadas. Foram adotadas até seis reservas por minuto por conta e, para contas gratuitas, por navegador. A reserva usa um identificador único, desconta cota e reserva o custo máximo antes da chamada externa. A resposta incerta permanece reservada para conciliação, sem repetição automática.
+
+Para cada integração futura, defina os planos habilitados, confira o preço máximo incluindo raciocínio e conversão para reais, imponha o teto de saída no provedor e configure limites também no serviço contratado. Faça a conciliação de reservas com as cobranças reais antes do lançamento. Os testes com provedor simulado não validam faturamento real, login de produção nem a integração Android.

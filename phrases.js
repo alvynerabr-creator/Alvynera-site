@@ -2292,3 +2292,28 @@ Object.assign(translations,{
   "Canjea la visita en 5 días de lunes a domingo para ganar 1 moneda más al día. Con 1 a 4 días, el valor se mantiene. Sin canjes, baja en 1. La recompensa se mantiene entre 5 y 15 monedas."
  ]
 });
+
+Object.assign(translations,{
+ "Confira a cota deste navegador em Financeiro → Cota de uso.":["Check this browser’s quota in Finance → Usage quota.","Consulta la cuota de este navegador en Finanzas → Cuota de uso."],
+ "Confirme este navegador":["Confirm this browser","Confirma este navegador"],
+ "Entre de novo pelo Google para confirmar a sessão neste navegador.":["Sign in with Google again to confirm this browser session.","Vuelve a iniciar sesión con Google para confirmar la sesión de este navegador."],
+ "Cota bloqueada neste navegador. Veja os detalhes em Cota de uso.":["Quota blocked in this browser. See Usage quota for details.","Cuota bloqueada en este navegador. Consulta Cuota de uso."],
+ "Cota grátis vinculada":["Free quota linked","Cuota gratuita vinculada"],
+ "Outra conta já usa a cota grátis neste navegador. Seu saldo e suas conversas continuam separados. Uma assinatura ativa tem cota própria.":["Another account uses the free quota in this browser. Your balance and chats stay separate. Active subscriptions have their own quota.","Otra cuenta ya usa la cuota gratuita en este navegador. Tu saldo y tus chats siguen separados. Una suscripción activa tiene su propia cuota."],
+ "Se o vínculo estiver errado, peça uma revisão. A resposta aparece em Perfil, nas suas solicitações.":["If this is a mistake, request a review. Find the response under your requests in Profile.","Si hay un error, pide una revisión. La respuesta aparece en tus solicitudes en Perfil."],
+ "Ver solicitação":["View request","Ver solicitud"],
+ "Pedir revisão":["Request review","Pedir revisión"],
+ "Cota da assinatura":["Subscription quota","Cuota de suscripción"],
+ "Cota grátis deste navegador":["Free quota for this browser","Cuota gratuita de este navegador"],
+ "Sua assinatura tem cota própria enquanto estiver ativa.":["Your subscription has its own quota while active.","Tu suscripción tiene su propia cuota mientras esté activa."],
+ "Uma conta grátis por navegador. A mesma conta mantém a cota ao trocar de aparelho.":["One free account per browser. Your account keeps its quota across devices.","Una cuenta gratuita por navegador. Tu cuenta mantiene la cuota al cambiar de dispositivo."],
+ "pontos já usados hoje neste navegador antes da troca de conta.":["points already used in this browser today before switching accounts.","puntos ya usados hoy en este navegador antes de cambiar de cuenta."],
+ "Vínculo de cota":["Quota link","Vínculo de cuota"],
+ "Revisão de navegador":["Browser review","Revisión del navegador"],
+ "Vínculo corrigido":["Quota reassigned","Vínculo corregido"],
+ "Essa decisão muda a conta que usa a cota grátis neste navegador.":["This changes which account uses the free quota in this browser.","Esta decisión cambia la cuenta que usa la cuota gratuita de este navegador."],
+ "Transferir a cota grátis para quem solicitou":["Assign the free quota to the requester","Transferir la cuota gratuita a quien la solicitó"],
+ "Limite diário de IA":["Daily AI spending limit","Límite diario de IA"],
+ "Todos os modelos":["All models","Todos los modelos"],
+ "O limite diário soma os três modelos. Zero pausa novos gastos. Renova à meia-noite de Brasília.":["The daily limit covers all three models. Zero stops new spending. Resets at midnight Brasília time.","El límite diario incluye los tres modelos. Cero detiene los gastos nuevos. Se renueva a medianoche, hora de Brasilia."]
+});

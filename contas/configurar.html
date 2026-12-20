@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'">
+<title>Alvynera · Configurar login</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="configurar.css">
+<script src="configurar.js" defer></script>
+</head>
+<body>
+<main>
+<header><img src="../assets/logo.png" alt="" width="46" height="46"> Alvynera <small>Configuração</small></header>
+<h1>Login do Google</h1>
+<p>Use o endereço do servidor de contas. Mantenha senhas e credenciais do Google fora desta página.</p>
+<section>
+<h2><span>1</span> Endereço de retorno</h2>
+<label for="origin">Domínio do Worker de contas</label>
+<input id="origin" type="url" inputmode="url" placeholder="https://contas.seudominio.com" autocomplete="off" spellcheck="false" autocapitalize="off">
+<p id="hint" role="status">Digite a origem HTTPS real, sem caminho. O exemplo é fictício.</p>
+<div id="result" hidden>
+<label for="uri">URI de redirecionamento autorizada</label>
+<output id="uri"></output>
+<button type="button" id="copyUri">Copiar URI</button>
+<p>Confira se o Worker está publicado nesse endereço. A página só monta a URI.</p>
+</div>
+</section>
+<section>
+<h2><span>2</span> Cliente Web</h2>
+<p>Em <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Clientes do Google Cloud ↗</a>, escolha <b>Aplicativo da Web</b> e dê o nome <b>Alvynera Web</b>. Deixe as origens JavaScript vazias e o agente de IA desmarcado. Cole a URI do passo 1 em <b>URIs de redirecionamento autorizados</b>.</p>
+<p>Ao criar o cliente, guarde o ID e o segredo imediatamente. No Worker de contas, use <code>GOOGLE_CLIENT_ID</code> para o ID e <code>GOOGLE_CLIENT_SECRET</code> para o segredo que o Google mostrou.</p>
+</section>
+<section>
+<h2><span>3</span> Chave interna da Alvynera</h2>
+<p>Gere uma chave aleatória neste navegador. Salve o mesmo valor como segredo <code>ALV_GATEWAY_SECRET</code> no Worker e na API da Alvynera. Se já existe uma chave configurada, preserve-a.</p>
+<button type="button" id="generate">Gerar chave interna</button>
+<div id="keyArea" hidden>
+<label for="key">ALV_GATEWAY_SECRET</label>
+<input id="key" type="password" autocomplete="off" readonly spellcheck="false" aria-label="Chave interna">
+<div><button type="button" id="copySecret">Copiar chave</button><button type="button" id="reveal" class="secondary">Mostrar</button><button type="button" id="clear" class="secondary">Limpar</button></div>
+<p>Guarde em um gerenciador de senhas antes de fechar. Limpar remove a chave desta página. Se copiou o valor, limpe também a área de transferência do aparelho.</p>
+</div>
+</section>
+<p id="feedback" role="status"></p>
+<footer><a href="https://github.com/alvynerabr-creator/Alvynera-site/blob/main/contas/README.md" target="_blank" rel="noopener noreferrer">Abrir guia completo ↗</a></footer>
+</main>
+</body></html>

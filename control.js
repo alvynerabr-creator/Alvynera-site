@@ -1,7 +1,7 @@
 'use strict';
-const ticketKinds={appeal:'Recurso',report:'Denúncia',refund:'Reembolso'};
+const ticketKinds={device:'Vínculo de cota',appeal:'Recurso',report:'Denúncia',refund:'Reembolso'};
 const ticketStates={open:'Em análise',processing:'Processando',resolved:'Resolvido',denied:'Recusado',refunded:'Reembolsado'};
-const adminActionName={'forum-approve':'Tópico aprovado','forum-hide':'Publicação ocultada',expense:'Despesa',budget:'Orçamento',coupon:'Cupom',stopCoupon:'Cupom encerrado',maintenance:'Manutenção',publish:'Aprovado',reject:'Recusado',hide:'Ocultado',restore:'Restaurado',suspend:'Suspensão',ban:'Banimento',deny:'Recusa',refund:'Estorno'};
+const adminActionName={reassign:'Vínculo corrigido','forum-approve':'Tópico aprovado','forum-hide':'Publicação ocultada',expense:'Despesa',budget:'Orçamento',coupon:'Cupom',stopCoupon:'Cupom encerrado',maintenance:'Manutenção',publish:'Aprovado',reject:'Recusado',hide:'Ocultado',restore:'Restaurado',suspend:'Suspensão',ban:'Banimento',deny:'Recusa',refund:'Estorno'};
 const noConnection='Aguarda configuração do login.';
 function extraSecurity(){
  return `<div class="surface"><div class="flex">${icon('Monitor','mint')}<h3>Dispositivos e acesso</h3></div>
@@ -68,20 +68,21 @@ function adminTools(){
  return `<div class="hubGrid"><div>
  ${session.overview?adminTotals(session.overview):''}
  ${card('Resultado financeiro',line('Recebimentos confirmados',reais(sum))+line('Despesas registradas',reais(p.total))+line('Resultado após despesas',reais(sum-p.total))+'<small>Acumulado da plataforma, incluindo apoios. Lance tarifas e tributos como despesas.</small><div class="toolActions">'+toolsBtn('expense','Registrar despesa','Plus')+'</div>','WalletCards')}
+ ${card('Limite diário de IA',line('Todos os modelos',reais(p.todaySpend||0)+' / '+reais(p.limits['all-daily']||0),toolsBtn('budget','Definir limite','Gauge','all-daily'))+'<small>O limite diário soma os três modelos. Zero pausa novos gastos. Renova à meia-noite de Brasília.</small>','ShieldCheck')}
  ${card('Orçamento mensal de API',['Pulse','Dawn','Zenith'].map(n=>line('ALV '+n,reais(p.spending.find(s=>s.category===n)?.cents||0)+' / '+reais(p.limits[n]||0),toolsBtn('budget','Definir limite','Gauge',n))).join('')+'<small>APIs offline. Limite zero bloqueia novas reservas de custo.</small>')}
  ${card('Últimas despesas',p.expenses.map(e=>line(e.category+' · '+e.note,dateString(e.at),reais(e.cents))).join('')||emptyNote('Nenhuma despesa.'))}
  ${card('Cupons',toolsBtn('coupon','Novo cupom','Plus')+p.coupons.map(x=>line(x.code,x.reward+' moedas · '+x.used+'/'+x.cap,toolsBtn('stopCoupon','Encerrar','X',x.code))).join(''))}
  </div><div>${card('Operação',line('Modo manutenção','Pausa compras, anúncios e publicações.',toolsBtn('maintenance',p.limits.maintenance?'Desativar':'Ativar','Settings')))}
- ${card('Denúncias, recursos e reembolsos',p.requests.map(x=>line(ticketKinds[x.kind]+' · '+(x.product||x.target),x.detail,toolsBtn('decision','Analisar','',x.id))).join('')||emptyNote('Nada pendente.'),'ShieldCheck')}
+ ${card('Denúncias, recursos e reembolsos',p.requests.map(x=>line(ticketKinds[x.kind]+' · '+(x.kind==='device'?t('Revisão de navegador'):x.product||x.target),x.detail,toolsBtn('decision','Analisar','',x.id))).join('')||emptyNote('Nada pendente.'),'ShieldCheck')}
  ${card('Histórico administrativo',p.audit.map(x=>line(adminActionName[x.action]||x.action,new Date(x.at).toLocaleString(state.lang)+' · '+x.target)).join('')||emptyNote('Nenhuma ação.'))}</div></div>`
 }
 function reviewCase(key){
  const x=session.panel?.requests.find(s=>s.id===key);if(!x)return;
- const actions=!session.developer?(x.kind==='report'&&x.product?['hide']:[]):x.kind==='refund'?['refund']:x.kind==='appeal'?['restore']:x.product?['hide','suspend','ban']:[];
+ const actions=!session.developer?(x.kind==='report'&&x.product?['hide']:[]):x.kind==='device'?['reassign']:x.kind==='refund'?['refund']:x.kind==='appeal'?['restore']:x.product?['hide','suspend','ban']:[];
  if(x.status==='open')actions.push('deny');
- const labels={refund:x.status==='processing'?'Conferir estorno':'Estornar valor integral',restore:'Retirar suspensão',hide:'Ocultar produto',suspend:'Ocultar e suspender por 7 dias',ban:'Ocultar e suspender permanentemente',deny:'Recusar pedido'};
- form('Analisar solicitação',`<p data-raw>${esc(x.detail)}</p><small data-raw>${esc(x.product||x.target)}</small><label>Decisão<select name="action" required><option value="">Escolha uma ação</option>${actions.map(a=>`<option value="${a}">${labels[a]}</option>`).join('')}</select></label>
- <label>Resposta<textarea name="reply" required maxlength="240"></textarea></label>`,'Revisar',d=>confirmBox('Confirmar decisão?',labels[d.get('action')]+' · '+x.target,()=>manage(d.get('action'),{id:key,response:d.get('reply')})));
+ const labels={reassign:'Transferir a cota grátis para quem solicitou',refund:x.status==='processing'?'Conferir estorno':'Estornar valor integral',restore:'Retirar suspensão',hide:'Ocultar produto',suspend:'Ocultar e suspender por 7 dias',ban:'Ocultar e suspender permanentemente',deny:'Recusar pedido'};
+ form('Analisar solicitação',`<p data-raw>${esc(x.detail)}</p><small data-raw>${esc(x.kind==='device'?t('Essa decisão muda a conta que usa a cota grátis neste navegador.'):x.product||x.target)}</small><label>Decisão<select name="action" required><option value="">Escolha uma ação</option>${actions.map(a=>`<option value="${a}">${labels[a]}</option>`).join('')}</select></label>
+ <label>Resposta<textarea name="reply" required maxlength="240"></textarea></label>`,'Revisar',d=>confirmBox('Confirmar decisão?',labels[d.get('action')]+' · '+(x.kind==='device'?t('Revisão de navegador'):x.target),()=>manage(d.get('action'),{id:key,response:d.get('reply')})));
 }
 async function manage(action,data={}){
  if(!session.admin)return;
@@ -109,7 +110,7 @@ function controlAction(a,v){
  ${[['reward','Moedas',economy.coupon],['cap','Resgates',economy.uses],['days','Dias',365]].map(([k,title,max])=>`<label>${title}<input type="number" required name="${k}" min="1" max="${max}"></label>`).join('')}`,'Criar',d=>manage('coupon',{code:d.get('code').trim().toUpperCase(),reward:+d.get('reward'),cap:+d.get('cap'),days:+d.get('days')}));break;
  case 'expense':case 'budget':{
   const expense=a==='expense';
-  form(expense?'Registrar despesa':'Limite mensal · '+v,`${expense?'<label>Categoria<select name="category"><option>Infraestrutura</option><option>Pulse</option><option>Dawn</option><option>Zenith</option><option>Outros</option></select></label><label>Descrição<input name="note" required maxlength="100"></label>':''}
+  form(expense?'Registrar despesa':v==='all-daily'?'Limite diário de IA':'Limite mensal · '+v,`${expense?'<label>Categoria<select name="category"><option>Infraestrutura</option><option>Pulse</option><option>Dawn</option><option>Zenith</option><option>Outros</option></select></label><label>Descrição<input name="note" required maxlength="100"></label>':''}
   <label>Valor em reais<input required type="number" min="${expense?'0.01':'0'}" max="1000000" name="amount" step="0.01"></label>`,'Salvar',d=>manage(a,{cents:Math.round(+d.get('amount')*100),note:d.get('note'),category:expense?d.get('category'):v}));break
  }
  default:return false

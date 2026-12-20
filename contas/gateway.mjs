@@ -75,7 +75,9 @@ async function handle(req,env){
    const invite=params.get('ref')||'';
    return redirect('https://accounts.google.com/o/oauth2/v2/auth?'+q,cookie('state',state,300),cookie('invite',/^[a-f0-9]{16}$/.test(invite)?invite:'',300));
  }
- const sid=value(req,'session'),sidHash=sid?await digest(sid):'';
+ // An opaque first-party browser cookie survives logout. It grants no session by itself.
+ const browser=value(req,'browser');
+ const sid=value(req,'session'),sidHash=sid&&browser?await digest(sid+'.'+browser):'';
  if(get&&path==='/auth/google/return'){
    const reset=cookie('state','',0),failed=()=>redirect('/?login=failed#conta',reset);
    const state=value(req,'state');
@@ -91,12 +93,13 @@ async function handle(req,env){
      const who=await identity((await res.json()).id_token,env.GOOGLE_CLIENT_ID,a.nonce);
      const agent=req.headers.get('user-agent')||'';
      const device=(/Android/.test(agent)?'Android':/iPhone|iPad/.test(agent)?'iOS':/Windows/.test(agent)?'Windows':/Macintosh/.test(agent)?'macOS':/Linux/.test(agent)?'Linux':'Dispositivo')+' · '+(/Edg/.test(agent)?'Edge':/Firefox/.test(agent)?'Firefox':/Chrome/.test(agent)?'Chrome':/Safari/.test(agent)?'Safari':'Navegador');
-     const secret=random(),seconds=a.remember?2592000:43200;
-     await env.AUTH.batch([sql('DELETE FROM logins WHERE id=?',sidHash),sql('INSERT INTO logins VALUES(?,?,?,?,?)',await digest(secret),who.sub,who.email.toLowerCase(),now,now+1000*seconds),
+     const secret=random(),seconds=a.remember?2592000:43200,browserId=browser||random();
+     const loginId=await digest(secret+'.'+browserId);
+     await env.AUTH.batch([sql('DELETE FROM logins WHERE id=?',sidHash),sql('INSERT INTO logins VALUES(?,?,?,?,?)',loginId,who.sub,who.email.toLowerCase(),now,now+1000*seconds),
        sql('DELETE FROM login_activity WHERE created<?',now-90*86400000),
-       sql('INSERT INTO login_activity VALUES(?,?,?,?,?)',crypto.randomUUID(),who.sub,await digest(secret),device,now)]);
+       sql('INSERT INTO login_activity VALUES(?,?,?,?,?)',crypto.randomUUID(),who.sub,loginId,device,now)]);
      const ref=value(req,'invite');
-     return redirect(/^[a-f0-9]{16}$/.test(ref)?'/?ref='+ref+'#conta':'/#conta',reset,cookie('invite','',0),cookie('session',secret,a.remember?seconds:undefined));
+     return redirect(/^[a-f0-9]{16}$/.test(ref)?'/?ref='+ref+'#conta':'/#conta',reset,cookie('invite','',0),cookie('browser',browserId,180*86400),cookie('session',secret,a.remember?seconds:undefined));
    }catch{return failed()}
  }
  if(path.startsWith('/auth/'))return error(404);
@@ -125,6 +128,7 @@ async function handle(req,env){
  }
  if(api&&account){
    headers.set('x-alv-gateway',env.ALV_GATEWAY_SECRET);
+   headers.set('x-alv-device',await digest('browser.'+browser));
    headers.set('x-alv-sub',account.sub);
    headers.set('x-alv-mail',encodeURIComponent(account.email));
    headers.set('x-alv-created',String(account.created));
