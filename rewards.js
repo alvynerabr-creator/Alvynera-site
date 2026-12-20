@@ -7,7 +7,7 @@ const achievementTracks=[
  {id:'coins',name:'Moedas acumuladas',icon:'Coins',goals:[100,500,1000,2500,5000,10000,25000],hint:'Acumule moedas em recompensas e vendas. Gastar não reduz o total.',rewards:{2:'miner',7:'alchemist'}},
  {id:'tasks',name:'Missões concluídas',icon:'ClipboardCheck',goals:[1,5,15,30,60,150,300],hint:'Resgate as recompensas das missões diárias na carteira.',rewards:{4:'pioneer'}},
  {id:'days',name:'Dias de presença',icon:'CalendarDays',goals:[1,3,7,15,30,90,180],hint:'Resgate a visita diária na carteira. Os dias podem ser alternados.',rewards:{5:'lunar'}},
- {id:'invites',name:'Convites aceitos',icon:'Gift',goals:[1,2,3,5,10,15,25],hint:'Receba a recompensa de indicação por amigos que concluíram uma missão válida.'},
+ {id:'invites',name:'Convites aceitos',icon:'Gift',goals:[1,2,3,5,10,15,25],hint:'Indique amigos que resgatem a visita em cinco dias diferentes.'},
  {id:'products',name:'Criações na loja',icon:'Store',goals:[1,2,5,10,20,35,50],hint:'Tenha produtos aprovados e disponíveis na loja.',rewards:{1:'maker',6:'vision'}},
  {id:'support',name:'Apoio ao ALV Pulse',icon:'Heart',goals:[1000,2500,5000,10000,20000,35000,50000],hint:'Somente apoios confirmados em reais, inclusive anônimos. Estornos deixam de contar.',rewards:{1:'spark'}}
 ];

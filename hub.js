@@ -1,6 +1,6 @@
 'use strict';
 const libraryTabs={prompts:['Prompts','BookMarked'],files:['Arquivos','Files'],favorites:['Favoritos','Star'],memories:['Memórias','Brain'],lab:['Comparar modelos','Sparkles']};
-const settingsTabs={prefs:['Preferências','SlidersHorizontal'],look:['Aparência','Palette'],data:['Dados e histórico','Database'],news:['Notificações','Bell'],status:['Ajuda','CircleHelp']};
+const settingsTabs={prefs:['Preferências','SlidersHorizontal'],visibility:['Privacidade','EyeOff'],look:['Aparência','Palette'],data:['Dados e histórico','Database'],news:['Notificações','Bell'],status:['Ajuda','CircleHelp']};
 const hubPages={...libraryTabs,...settingsTabs};
 const isSettingsHub=()=>Object.hasOwn(settingsTabs,hubTab);
 const toolsBtn=(doIt,label,ic='',v='',style='btn')=>actionBtn(doIt,label,ic,v,style);
@@ -22,7 +22,7 @@ function applyLook(){
  root.dataset.theme=state.look.theme;root.dataset.font=state.look.font;root.dataset.wallpaper=state.look.wallpaper;
 }
 function hubPage(){
- const body={prompts:promptsPanel,files:filesPanel,memories:memoryPage,favorites:favoritePage,lab:labPage,prefs:preferencesPage,look:appearancePage,data:storagePage,news:newsPage,status:helpPage}[hubTab];
+ const body={prompts:promptsPanel,files:filesPanel,memories:memoryPage,favorites:favoritePage,lab:labPage,prefs:preferencesPage,visibility:privacyPage,look:appearancePage,data:storagePage,news:newsPage,status:helpPage}[hubTab];
  const group=isSettingsHub()?settingsTabs:libraryTabs;
  return `<div class="hubHead"><h1>${isSettingsHub()?'Configurações':'Biblioteca'}</h1></div>
    <div class="hubNav">${Object.entries(group).map(([key,[name,ic]])=>toolsBtn('hubTab',name,ic,key,hubTab===key?'btn selected':'btn')).join('')}</div>
@@ -132,7 +132,7 @@ function appearancePage(){
  ${Object.entries(looks).map(([kind,choices],i)=>card(['Tema','Fundo','Fonte'][i],`<div class="toolActions">${choices.map(([key,name])=>`<button class="btn swatch ${key}" data-do="stylePick" data-v="${kind}:${key}" aria-pressed="${state.look[kind]===key}">${state.look[kind]===key?icon('Check'):''} ${t(name)}</button>`).join('')}</div>`)).join('')}`
 }
 function newsPage(){
- return `<div class="hubGrid"><div>${card('Central de notificações',`<div class="notice">${icon('Sparkles')}<div><b>Alvynera 0.10</b><p>Títulos, conquistas e molduras agora ficam no perfil.</p></div></div>
+ return `<div class="hubGrid"><div>${card('Central de notificações',`<div class="notice">${icon('Sparkles')}<div><b>Alvynera 0.12</b><p>O fórum está aberto para leitura. Ajuste a visibilidade em Privacidade.</p></div></div>
  ${state.alerts.map(a=>line(a.title,new Date(a.at).toLocaleString(state.lang))).join('')}
  ${state.alerts.length?toolsBtn('clearAlerts','Limpar notificações','Trash2'):''}`,'Bell')}
  ${card('Conta',line('Avisos de confirmação','Alertas importantes permanecem visíveis.',toolsBtn('noticeToggle',state.notices?'Desativar':'Ativar')))}</div>

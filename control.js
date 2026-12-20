@@ -1,7 +1,7 @@
 'use strict';
 const ticketKinds={appeal:'Recurso',report:'Denúncia',refund:'Reembolso'};
 const ticketStates={open:'Em análise',processing:'Processando',resolved:'Resolvido',denied:'Recusado',refunded:'Reembolsado'};
-const adminActionName={expense:'Despesa',budget:'Orçamento',coupon:'Cupom',stopCoupon:'Cupom encerrado',maintenance:'Manutenção',publish:'Aprovado',reject:'Recusado',hide:'Ocultado',restore:'Restaurado',suspend:'Suspensão',ban:'Banimento',deny:'Recusa',refund:'Estorno'};
+const adminActionName={'forum-approve':'Tópico aprovado','forum-hide':'Publicação ocultada',expense:'Despesa',budget:'Orçamento',coupon:'Cupom',stopCoupon:'Cupom encerrado',maintenance:'Manutenção',publish:'Aprovado',reject:'Recusado',hide:'Ocultado',restore:'Restaurado',suspend:'Suspensão',ban:'Banimento',deny:'Recusa',refund:'Estorno'};
 const noConnection='Aguarda configuração do login.';
 function extraSecurity(){
  return `<div class="surface"><div class="flex">${icon('Monitor','mint')}<h3>Dispositivos e acesso</h3></div>
@@ -59,7 +59,7 @@ function bonusPanel(){
  <div class="calendar">${Array.from({length:n},(_,i)=>{
   const day=prefix+String(i+1).padStart(2,'0');return `<span class="${b.days.includes(day)?'claimed':''} ${b.today===day?'today':''}">${i+1}</span>`
  }).join('')}</div>`,'CalendarDays')}
- ${card('Bônus de frequência',reward('week','Missão semanal',b.week,5,100)+reward('month','Missão mensal',prefix+'01',20,450)+line('Cupom promocional','Válido uma vez por conta.',toolsBtn('promo','Usar cupom','Ticket')),'Gift')}</div>`
+ ${card('Bônus de frequência',reward('week','Missão semanal',b.week,5,economy.week)+reward('month','Missão mensal',prefix+'01',20,economy.month)+line('Cupom promocional','Válido uma vez por conta.',toolsBtn('promo','Usar cupom','Ticket')),'Gift')}</div>`
 }
 function adminTools(){
  const p=session.panel;if(!session.admin||!p)return '';
@@ -106,7 +106,7 @@ function controlAction(a,v){
  case 'maintenance':confirmBox('Alterar manutenção?','Isso altera o acesso à loja para todos os usuários.',()=>manage('maintenance',{enabled:!session.panel?.limits.maintenance}));break;
  case 'stopCoupon':confirmBox('Encerrar cupom?',v,()=>manage('stopCoupon',{code:v}));break;
  case 'coupon':form('Criar cupom',`<label>Código<input required name="code" minlength="5" maxlength="24"></label>
- ${[['reward','Moedas',10000],['cap','Resgates',1000],['days','Dias',365]].map(([k,title,max])=>`<label>${title}<input type="number" required name="${k}" min="1" max="${max}"></label>`).join('')}`,'Criar',d=>manage('coupon',{code:d.get('code').trim().toUpperCase(),reward:+d.get('reward'),cap:+d.get('cap'),days:+d.get('days')}));break;
+ ${[['reward','Moedas',economy.coupon],['cap','Resgates',economy.uses],['days','Dias',365]].map(([k,title,max])=>`<label>${title}<input type="number" required name="${k}" min="1" max="${max}"></label>`).join('')}`,'Criar',d=>manage('coupon',{code:d.get('code').trim().toUpperCase(),reward:+d.get('reward'),cap:+d.get('cap'),days:+d.get('days')}));break;
  case 'expense':case 'budget':{
   const expense=a==='expense';
   form(expense?'Registrar despesa':'Limite mensal · '+v,`${expense?'<label>Categoria<select name="category"><option>Infraestrutura</option><option>Pulse</option><option>Dawn</option><option>Zenith</option><option>Outros</option></select></label><label>Descrição<input name="note" required maxlength="100"></label>':''}

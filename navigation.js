@@ -1,7 +1,8 @@
 'use strict';
 // Both navigation and direct links use the same list of public destinations.
-const publicPages = new Set(['login','market','plans','pulse']);
+const publicPages = new Set(['login','market','plans','pulse','forum']);
 const publicActions = new Set([
+  'forum','topicOpen','topicList','publicProfile','viewPicture','newTopic','answerTopic','forumMode','forumKind','topicPage','retryForum',
   'backChat','market','plans','pulse','account','login','google','category','detail','sync',
   'close','dismiss','new','start','send','copy','editMessage','revision','reuse','guestInfo'
 ]);
@@ -15,7 +16,7 @@ function destination(tab){
 function publicHeader(){
   const item=(tab,action,label)=>`<button data-do="${action}" ${shopTab===tab?'aria-current="page"':''}>${t(label)}</button>`;
   return `<div class="visitorBrand">${logo}<b>Alvynera</b></div>
-    <nav aria-label="${t('Navegação')}">${item('','backChat','Chat')}${item('market','market','Loja')}${item('plans','plans','Planos')}${item('pulse','pulse','ALV Pulse')}</nav>
+    <nav aria-label="${t('Navegação')}">${item('','backChat','Chat')}${item('market','market','Loja')}${item('plans','plans','Planos')}${item('forum','forum','Fórum')}${item('pulse','pulse','ALV Pulse')}</nav>
     <div class="visitorActions">
       <label class="languagePicker">${icon('Globe')}<span>${state.lang.slice(0,2).toUpperCase()}</span>${icon('ChevronDown')}
         <select id="visitorLang" aria-label="${t('Idioma')}">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${state.lang===v?'selected':''}>${l}</option>`).join('')}</select>

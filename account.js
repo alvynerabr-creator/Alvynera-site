@@ -53,7 +53,7 @@ function familyPanel(me){
 }
 function referralPanel(){
   const code=profile().code;
-  return `<div class="surface"><h3>Indicar amigos</h3><p>Convide uma nova conta independente. Cada um recebe 100 moedas de teste quando a pessoa resgatar uma missão de prompt ou contexto. Até 10 indicações premiadas por dia.</p>
+  return `<div class="surface"><h3>Indicar amigos</h3><p>Convide uma nova conta independente. Cada um recebe 25 moedas após a nova conta resgatar a visita em cinco dias diferentes. Até três indicações premiadas a cada 30 dias.</p>
   <code class="invite">${esc(code)}</code>${actionBtn('copyInvite','Copiar link de convite','Copy','','btn provider')}
   ${!profile().referred?actionBtn('useInvite','Usar convite nos primeiros 7 dias','Ticket','','btn provider'):'<p>Convite registrado.</p>'}</div>`;
 }
@@ -124,7 +124,7 @@ function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=fa
     ${sku.startsWith('plan:')?'<small>Válido por 30 dias. Sem renovação automática.</small>':''}
     ${!only&&cost?`<div class="payChoice"><div><b>Dinheiro · ${reais(cost)}</b><small>${cash?'Pagamento único em página segura.':brlReason}</small></div>
       <button class="btn" id="payCash" ${cash?'':'disabled'}>${cash?'Pagar em reais':'Indisponível'}</button></div>`:''}
-    ${support?'<label>Apelido público opcional<input id="publicAlias" maxlength="24" placeholder="Deixe vazio para apoiar anonimamente"></label>':cashOnly?'':
+    ${support?veil().hide_rank?'<small>Seu apoio ficará fora do ranking.</small>':'<label>Apelido público opcional<input id="publicAlias" maxlength="24" placeholder="Deixe vazio para apoiar anonimamente"></label>':cashOnly?'':
     `<div class="payChoice"><div><b>${cost?coinTag(cost):t('Grátis')}</b><small>Saldo · ${num(wallet().balance)} ${t('moedas')}</small>
       ${!enough?`<small>Faltam ${num(cost-wallet().balance)} moedas.</small>`:ask?'<small>Autorização familiar necessária para esta compra.</small>':'<small>Sem cobrança em reais.</small>'}</div>
       ${!enough?actionBtn('wallet','Ganhar moedas','Coins'):`<button class="primary" id="payCoins" ${ask&&help?'disabled':''}>${ask?(help?'Aguardando':'Pedir autorização'):(cost?'Usar moedas':'Obter')}</button>`}</div>`}

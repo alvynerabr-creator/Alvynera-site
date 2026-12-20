@@ -37,7 +37,7 @@ Em [Acesso a dados](https://console.cloud.google.com/auth/scopes), escolha somen
 
 ### 3. Gere o ID e o secret
 
-Abra [Clientes](https://console.cloud.google.com/auth/clients) e clique em **Criar cliente**. Escolha **Aplicativo da Web** e dê o nome **Alvynera Web**. Deixe **Origens JavaScript autorizadas** em branco para este fluxo de servidor. Em **URIs de redirecionamento autorizados**, use sua origem de contas seguida de `/auth/google/return`.
+Abra [Clientes](https://console.cloud.google.com/auth/clients) e clique em **Criar cliente**. No seletor **Tipo de aplicativo**, acima do nome, escolha **Aplicativo da Web**. Depois, dê o nome **Alvynera Web**. Se aparecerem os campos de pacote e SHA-1, o tipo Android ainda está selecionado. Deixe a opção de agente de IA desmarcada para o login de pessoas. Deixe **Origens JavaScript autorizadas** em branco para este fluxo de servidor. Em **URIs de redirecionamento autorizados**, use sua origem de contas seguida de `/auth/google/return`.
 
 Exemplo com domínio fictício
 
@@ -96,7 +96,7 @@ Documentação oficial do [consentimento Google](https://developers.google.com/w
 
 ## Moedas e insígnias
 
-O saldo inicia em zero. A visita paga 100 moedas de teste, salvar um prompt pessoal paga 40 e aplicar contexto em conversa com histórico paga 40. A carteira acompanha os resgates por conta e dia de Brasília. As duas tarefas locais comunicam a conclusão sem enviar o conteúdo. Ainda são simulações e essa declaração do navegador precisa ser substituída por comprovação confiável antes de atribuir valor financeiro real. O anúncio de teste permanece separado e rende apenas crédito de chat.
+O saldo inicia em zero. A visita paga 5 moedas de teste, salvar um prompt pessoal paga 10 e aplicar contexto em conversa com histórico paga 10. A carteira acompanha os resgates por conta e dia de Brasília. As duas tarefas locais comunicam a conclusão sem enviar o conteúdo. Ainda são simulações e essa declaração do navegador precisa ser substituída por comprovação confiável antes de atribuir valor financeiro real. O anúncio de teste permanece separado e rende apenas crédito de chat.
 
 A primeira edição tem quatro imagens. O Atlas exige nível VII nas nove trilhas originais, incluindo a de apoio financeiro. As contagens de prompts, favoritos e cápsulas são locais. Em **Perfil → Insígnias**, sincronize as contagens antes de trocar de aparelho. Dados de moedas, produtos, convites e apoios vêm do servidor. As insígnias obtidas são guardadas por conta, independentemente de atualizações no catálogo. A exclusão da conta remove a coleção.
 
@@ -161,5 +161,31 @@ A simulação limita o visitante a pedidos de até 12 pontos no Pulse. O plano g
 * A Biblioteca reúne prompts, arquivos, favoritos, memórias e comparação dos modelos.
 * O Perfil reúne identificação, família, conquistas, insígnias, títulos, molduras e segurança.
 * Financeiro reúne pagamentos, moedas, indicações, planos e cota de uso.
-* Configurações reúne preferências, aparência, dados e histórico, notificações e ajuda.
+* Configurações reúne preferências, privacidade, aparência, dados e histórico, notificações e ajuda.
 * A Loja concentra o catálogo e a publicação de produtos das contas autorizadas.
+
+## Versão 0.12
+
+### Fórum e privacidade
+
+O [fórum](https://alvynerabr-creator.github.io/Alvynera-site/#forum) recebe perguntas, sugestões, reclamações, erros e dicas sobre a Alvynera. A leitura é pública. Para publicar e responder, a conta precisa ter permissão de publicação e idade verificada. Até 12 anos a leitura é o único acesso. De 13 a 16 anos é necessária autorização de uma conta responsável. Pessoas de 17 anos podem participar sem responsável. O perfil público com apelido fica disponível a partir dos 18 anos.
+
+Cada conta pode criar cinco tópicos e vinte respostas em 24 horas. Não há recompensa em moedas por postagem. Um tópico pode ter uma imagem JPEG, PNG ou WebP de até 8 MB. O navegador reduz a imagem para até 1.600 pixels por lado e envia um JPEG de até 1 MB. Descreva a imagem para leitores de tela. Enquanto o tópico aguarda revisão, só o autor e a equipe podem ver seu conteúdo. A equipe revisa imagens e denúncias em **Fórum → Moderação**. Outro membro da equipe precisa avaliar o próprio envio do moderador.
+
+Em **Configurações → Privacidade**, **Ocultar tudo** fecha o perfil, esconde a autoria de tópicos e respostas, esconde insígnias e remove a conta do ranking público. Os mesmos cinco controles podem ser escolhidos individualmente. Salvar altera o identificador de perfil e invalida os links antigos. A configuração não remove informações pessoais que alguém incluiu no texto ou na imagem. As publicações anônimas na origem continuam anônimas quando as opções são alteradas. A conta permanece associada internamente para moderação. A opção do ranking mantém o total arrecadado e permite restaurar os apelidos de apoios anteriormente públicos. Novos apoios enviados com a opção ativa ficam sem apelido.
+
+Use o [gateway.mjs](gateway.mjs) atualizado na origem de contas. Ele encaminha os filtros de busca e os identificadores de tópicos, imagens e perfis para a API.
+
+### Controle das moedas de teste
+
+| Fonte | Limite |
+| --- | --- |
+| Três missões diárias | 25 moedas no total |
+| Cinco visitas na mesma semana | 25 moedas de bônus |
+| Vinte visitas no mesmo mês | 100 moedas de bônus |
+| Indicação | 25 para cada pessoa após cinco resgates de visita em dias distintos. Até três indicações premiadas por conta a cada 30 dias. |
+| Novos cupons | Até 100 moedas por resgate, 100 resgates por cupom e um resgate por conta |
+
+Nas vendas de produtos enviados a partir da versão 0.12, a loja retira 10% do preço em moedas de circulação, arredondando a retenção para baixo. Um produto de 150 moedas credita 135 ao vendedor. O desconto não incide sobre envios anteriores. Saldos, preços de assinaturas e itens já comprados foram preservados.
+
+O painel do desenvolvedor diferencia emissão, transferência ao vendedor, retirada de moedas e variação líquida dos últimos 30 dias. Essa medição não representa receita em reais. A avaliação de margem exige custos de uso e pagamentos confirmados.

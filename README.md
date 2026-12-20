@@ -1,6 +1,6 @@
 # Alvynera-site
 
-[Chat](https://alvynerabr-creator.github.io/Alvynera-site/) · [Entrar](https://alvynerabr-creator.github.io/Alvynera-site/#entrar) · [Loja](https://alvynerabr-creator.github.io/Alvynera-site/#loja) · [Planos](https://alvynerabr-creator.github.io/Alvynera-site/#planos) · [ALV Pulse](https://alvynerabr-creator.github.io/Alvynera-site/#apoio)
+[Chat](https://alvynerabr-creator.github.io/Alvynera-site/) · [Entrar](https://alvynerabr-creator.github.io/Alvynera-site/#entrar) · [Loja](https://alvynerabr-creator.github.io/Alvynera-site/#loja) · [Planos](https://alvynerabr-creator.github.io/Alvynera-site/#planos) · [ALV Pulse](https://alvynerabr-creator.github.io/Alvynera-site/#apoio) · [Fórum](https://alvynerabr-creator.github.io/Alvynera-site/#forum)
 
 O visitante usa o ALV Pulse em modo temporário, somente por texto. A simulação limita cada pedido a 12 pontos. As áreas pessoais, compras, publicações, carteira e histórico exigem login. A conta gratuita tem cota de 60 pontos por dia. Os modelos permanecem offline e os testes não geram cobrança.
 

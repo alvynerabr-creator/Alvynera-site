@@ -28,7 +28,7 @@ const allItems=()=>[...catalog,...community];
 const product=k=>allItems().find(p=>p.key===k);
 const entitled=p=>p.mine||wallet().items.includes(p.key)||!!(p.minPlan&&planId()>=p.minPlan&&!p.coinsOnly);
 const categories=['Tudo',...offerKinds,'Curtidos','Meus itens'];
-const shopLinks={login:'#entrar',security:'#seguranca',hub:'#biblioteca',preferences:'#configuracoes',achievements:'#conquistas',badges:'#insignias',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
+const shopLinks={forum:'#forum',visibility:'#privacidade',login:'#entrar',security:'#seguranca',hub:'#biblioteca',preferences:'#configuracoes',achievements:'#conquistas',badges:'#insignias',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
 const loginLink=()=>openAccount();
 const external=(section,label)=>`<a class="primary" target="_top" href="${esc(salesOrigin())}/${section}">${label} ${icon('ArrowRight')}</a>`;
 function initStore(){
@@ -73,6 +73,7 @@ function applyPlan(){
 }
 function openSection(){
   const key=location.hash==='#central'?'hub':Object.keys(shopLinks).find(k=>shopLinks[k]===location.hash);
+  if(key==='visibility'){openHub('visibility');return}
   if(key==='preferences'||key==='hub'){openHub(key==='preferences'?'prefs':'prompts');return}
   if(key)enterShop(key);else exitShop()
 }
@@ -87,12 +88,12 @@ function exitShop(){
 function enterShop(tab){
   tab=destination(tab);
   if(rec)return toast('Finalize o áudio primeiro.',true);
-  leaveDraft();modal.close();app.classList.remove('open');shopTab=tab;setSection(tab==='hub'&&isSettingsHub()?shopLinks.preferences:shopLinks[tab]);
+  leaveDraft();modal.close();app.classList.remove('open');shopTab=tab;setSection(tab==='hub'&&isSettingsHub()?(hubTab==='visibility'?shopLinks.visibility:shopLinks.preferences):shopLinks[tab]);
   $('#market').hidden=false;$('#top').hidden=session.signed;$('#stage').hidden=true;$('main').classList.add('reading');
   side();if(isGuest())header();shopView();$('#market').scrollTop=0;
 }
 function shopView(){
-  const names={login:'Entrar',security:'Segurança',hub:isSettingsHub()?'Configurações':'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Equipe'};
+  const names={forum:'Fórum',login:'Entrar',security:'Segurança',hub:isSettingsHub()?'Configurações':'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Equipe'};
   document.title='Alvynera — '+t(names[shopTab]);
   $('#market').classList.toggle('loginPage',shopTab==='login');
   const top=session.signed?`<div class="marketBar">
@@ -103,9 +104,10 @@ function shopView(){
      ${session.signed?sectionTabs(names):''}
      ${accountError?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
      ${serverState?.maintenance&&shopTab!=='login'?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
-     ${({login:accountPanel,security:securityPage,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
+     ${({forum:forumPage,login:accountPanel,security:securityPage,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);
-  if(shopTab==='hub')hubEvents();
+  if(shopTab==='hub'){hubEvents();if(hubTab==='visibility')bindVisibility()}
+  if(shopTab==='forum')bindForum();
   if(shopTab==='frames')bindFrames();
   if((shopTab==='achievements'||shopTab==='titles')&&matchMedia('(prefers-reduced-motion: reduce)').matches){
     const el=$('[data-do="titleMotion"]');el.disabled=true;el.setAttribute('aria-pressed','false');el.title=t('Movimento reduzido no aparelho');
@@ -178,7 +180,7 @@ function detailsOf(p){
     ${storeProtection(p)}
     <div class="flex"><b>Comentários</b><small>${comments.length}</small></div>
     <small>Visíveis apenas neste navegador.</small>
-    ${comments.map((c,i)=>`<div class="row"><div data-raw><small>${esc(c.name)} · ${dateString(c.at)}</small><p>${esc(c.text)}</p></div>${btn('eraseComment','Trash2','Excluir comentário','icon',k+':'+i)}</div>`).join('')}
+    ${comments.map((c,i)=>`<div class="row"><div data-raw><small>${t('Você')} · ${dateString(c.at)}</small><p>${esc(c.text)}</p></div>${btn('eraseComment','Trash2','Excluir comentário','icon',k+':'+i)}</div>`).join('')}
     <form class="flex" id="addComment"><input type="text" name="comment" required maxlength="400" placeholder="${t('Escreva um comentário')}" aria-label="${t('Escreva um comentário')}"><button type="submit" class="primary" aria-label="${t('Comentar')}">${icon('Send')}</button></form>`:''}
    </div>`,true);
   if($('#rotation'))$('#rotation').oninput=e=>$('#productArt').innerHTML=modelSVG(k,+e.target.value*Math.PI/180);
@@ -186,7 +188,7 @@ function detailsOf(p){
   submit=async data=>{
     const text=data.get('comment').trim();
     if(!text)return toast('Preencha os campos.',true);
-    if(await transact(w=>{(w.comments[k]??=[]).push({name:user(),at:Date.now(),text})})){
+    if(await transact(w=>{(w.comments[k]??=[]).push({at:Date.now(),text})})){
       detailsOf(p);modal.scrollTop=modal.scrollHeight
     }
   };
@@ -233,7 +235,7 @@ function walletPage(){
     }).join('')}
     </div>
     ${independence()?referralPanel():''}
-    <p class="storeNote">Até 180 moedas por dia nas três missões. A contagem reinicia à meia-noite de Brasília.</p>
+    <p class="storeNote">Até 25 moedas por dia nas três missões. A contagem reinicia à meia-noite de Brasília.</p>
     ${bonusPanel()}<h3>Extrato</h3>
     <div class="ledger">${w.ledger.map(tx=>`<div class="row"><div class="fit"><b class="block fit" data-raw>${esc(t(tx.title))}</b><small>${new Date(tx.at).toLocaleString(state.lang)}</small></div><b class="${tx.amount>=0?'mint':'muted'}">${tx.amount>=0?'+':''}${num(tx.amount)}</b></div>`).join('')}
     ${!w.ledger.length?'<div class="row">Nenhuma movimentação.</div>':''}</div>`;
@@ -297,7 +299,7 @@ function publishPage(){
   const gate=onGithub?external('#publicar','Abrir envio online'):onSite&&!session.signed?loginLink('#publicar'):'';
   const draft=bank().pendingForm;
   const history=session.mine||[];
-  return `<div class="marketTitle"><div><h1>Publicar produto</h1><p>Envie o produto para análise. O administrador define o preço e libera a venda.</p></div></div>
+  return `<div class="marketTitle"><div><h1>Publicar produto</h1><p>Envie o produto para análise. O administrador define o preço e libera a venda. Em novos anúncios, a loja retira de circulação 10% do valor em moedas, arredondado para baixo.</p></div></div>
     ${gate?`<div class="notice guestNotice"><span>${onGithub?'Abra o envio online para publicar. Aqui você pode preparar o arquivo ou prompt.':'Entre para enviar. Salve o rascunho antes de sair.'}</span>${gate}</div>`:''}
     <div class="sellerGrid">
     <form id="sellerForm" class="content surface">
@@ -327,7 +329,7 @@ function offerEntry(p,admin){
   const status=({pending:'Em análise',approved:'Publicado',rejected:'Recusado',withdrawn:'Retirado',hidden:'Oculto pela moderação'})[p.status]||'Em análise';
   return `<div class="offerEntry"><b data-raw>${esc(p.name)}</b><small>${t(p.kind)} · ${t(status)}</small>
     ${p.note?`<p data-raw>${esc(p.note)}</p>`:''}
-    ${p.status==='approved'?priceBlock(p):''}
+    ${p.status==='approved'?priceBlock(p)+'<small>'+t('Você recebe')+' · '+num(sellerAmount(p.price,p.fee_pct||0))+' '+t('moedas')+'</small>':''}
     ${admin?`<button class="btn" data-do="review" data-v="${p.id}">Analisar</button>`:p.status==='pending'?`<button class="link" data-do="withdraw" data-v="${p.id}">Retirar envio</button>`:''}</div>`;
 }
 let selectedFile=null;
@@ -460,7 +462,7 @@ async function reviewOffer(p){
 }
 function storeAction(a,v,b){
   if(!state.store)return false;
-  if(honorsAction(a,v)||frameAction(a,v)||hubAction(a,v)||extrasAction(a,v))return true;
+  if(forumAction(a,v,b)||honorsAction(a,v)||frameAction(a,v)||hubAction(a,v)||extrasAction(a,v))return true;
   const p=product(v),error=e=>toast(e.message,true);
   switch(a){
     case 'syncBadges':syncCollection(b);break;

@@ -101,6 +101,9 @@ async function handle(req,env){
    headers.set('x-alv-expires',String(account.expires));
  }
  const target=new URL(upstream);target.pathname=path;
+ if(['/api/forum','/api/forum-profile','/api/forum-image'].includes(path))for(const key of ['id','mode','kind','q','offset']){
+    if(params.has(key))target.searchParams.set(key,params.get(key));
+ }
  if(path==='/api/file')target.searchParams.set('id',params.get('id')||'');
  const result=await fetch(target,{method:req.method,headers,body:post?req.body:undefined,redirect:'error'});
  if(path==='/api/erase'&&post&&account&&result.ok){

@@ -1920,3 +1920,365 @@ Object.assign(translations,{
  "Apenas desenvolvedores.":["Developers only.","Solo desarrolladores."],
  "Acesso restrito à equipe.":["Staff only.","Solo para el equipo."]
 });
+Object.assign(translations,{
+ "Fórum": [
+  "Forum",
+  "Foro"
+ ],
+ "Fórum da Alvynera": [
+  "Alvynera Forum",
+  "Foro de Alvynera"
+ ],
+ "Tire dúvidas, proponha melhorias e conte o que deu errado.": [
+  "Ask questions, suggest improvements and tell us what went wrong.",
+  "Haz preguntas, propón mejoras y cuéntanos qué salió mal."
+ ],
+ "Criar tópico": [
+  "New topic",
+  "Crear tema"
+ ],
+ "Todos os tópicos": [
+  "All topics",
+  "Todos los temas"
+ ],
+ "Perguntas": [
+  "Questions",
+  "Preguntas"
+ ],
+ "Sugestões": [
+  "Suggestions",
+  "Sugerencias"
+ ],
+ "Reclamações": [
+  "Complaints",
+  "Quejas"
+ ],
+ "Erros": [
+  "Bugs",
+  "Errores"
+ ],
+ "Dicas": [
+  "Tips",
+  "Consejos"
+ ],
+ "Em aberto": [
+  "Open",
+  "Abiertos"
+ ],
+ "Meus posts": [
+  "My posts",
+  "Mis publicaciones"
+ ],
+ "Moderação": [
+  "Moderation",
+  "Moderación"
+ ],
+ "Buscar no fórum": [
+  "Search the forum",
+  "Buscar en el foro"
+ ],
+ "Antes de publicar": [
+  "Before you post",
+  "Antes de publicar"
+ ],
+ "Fale sobre o chat, a loja, os planos ou outros recursos da Alvynera.": [
+  "Discuss chat, the store, plans and other Alvynera features.",
+  "Habla sobre el chat, la tienda, los planes y otras funciones de Alvynera."
+ ],
+ "Para relatar um erro, descreva o que tentou e o que apareceu. Esconda nomes, e-mails, senhas e códigos nas imagens.": [
+  "Describe what you tried and what happened. Hide names, emails, passwords and codes in images.",
+  "Describe qué intentaste y qué ocurrió. Oculta nombres, correos, contraseñas y códigos en las imágenes."
+ ],
+ "Cobranças e dados de conta devem ser tratados em privado.": [
+  "Keep billing and account details private.",
+  "Trata los cobros y los datos de tu cuenta en privado."
+ ],
+ "Leitura pública. Entre para participar.": [
+  "Anyone can read. Sign in to participate.",
+  "Lectura pública. Inicia sesión para participar."
+ ],
+ "Sua assinatura no fórum": [
+  "Posting as",
+  "Publicas como"
+ ],
+ "Como publicar uma imagem?": [
+  "How do I post an image?",
+  "¿Cómo publico una imagen?"
+ ],
+ "No novo tópico, escolha uma foto ou captura e descreva a imagem. O tópico fica em análise até a aprovação.": [
+  "Add a photo or screenshot and a description to a new topic. The topic appears after review.",
+  "En un tema nuevo, añade una foto o captura y descríbela. El tema aparece tras su aprobación."
+ ],
+ "Como ficar anônimo?": [
+  "How do I stay anonymous?",
+  "¿Cómo mantengo el anonimato?"
+ ],
+ "Em Configurações, abra Privacidade e escolha Ocultar tudo ou personalize cada opção.": [
+  "Open Privacy in Settings. Choose Hide everything or customize each option.",
+  "En Configuración, abre Privacidad y elige Ocultar todo o personaliza cada opción."
+ ],
+ "Carregando tópicos…": [
+  "Loading topics…",
+  "Cargando temas…"
+ ],
+ "Ainda não há tópicos nesta seção.": [
+  "No topics in this section yet.",
+  "Todavía no hay temas en esta sección."
+ ],
+ "Use Criar tópico para começar uma conversa sobre a Alvynera.": [
+  "Use New topic to start a conversation about Alvynera.",
+  "Usa Crear tema para iniciar una conversación sobre Alvynera."
+ ],
+ "Nenhuma publicação aguardando análise.": [
+  "Nothing is waiting for review.",
+  "No hay publicaciones pendientes."
+ ],
+ "Nenhum resultado para essa busca.": [
+  "No results for this search.",
+  "No se encontraron resultados."
+ ],
+ "Tente outro termo ou remova os filtros.": [
+  "Try another term or clear the filters.",
+  "Prueba otro término o quita los filtros."
+ ],
+ "Você ainda não publicou aqui.": [
+  "You have not posted here yet.",
+  "Aún no has publicado aquí."
+ ],
+ "As imagens e denúncias aparecem aqui.": [
+  "Images and reports appear here.",
+  "Las imágenes y denuncias aparecerán aquí."
+ ],
+ "Não foi possível abrir os tópicos.": [
+  "Unable to load topics.",
+  "No se pudieron cargar los temas."
+ ],
+ "Anônimo": [
+  "Anonymous",
+  "Anónimo"
+ ],
+ "Resolvido": [
+  "Resolved",
+  "Resuelto"
+ ],
+ "Marcar como resolvido": [
+  "Mark as resolved",
+  "Marcar como resuelto"
+ ],
+ "Reabrir": [
+  "Reopen",
+  "Reabrir"
+ ],
+ "Ver tópico": [
+  "View topic",
+  "Ver tema"
+ ],
+ "Responder": [
+  "Reply",
+  "Responder"
+ ],
+ "Resposta": [
+  "Reply",
+  "Respuesta"
+ ],
+ "Respostas": [
+  "Replies",
+  "Respuestas"
+ ],
+ "respostas": [
+  "replies",
+  "respuestas"
+ ],
+ "resposta": [
+  "reply",
+  "respuesta"
+ ],
+ "Nenhuma resposta ainda.": [
+  "No replies yet.",
+  "Aún no hay respuestas."
+ ],
+ "Tópicos": [
+  "Topics",
+  "Temas"
+ ],
+ "Imagem opcional": [
+  "Optional image",
+  "Imagen opcional"
+ ],
+ "Descreva a imagem": [
+  "Describe the image",
+  "Describe la imagen"
+ ],
+ "Remover imagem": [
+  "Remove image",
+  "Quitar imagen"
+ ],
+ "JPG, PNG ou WebP de até 8 MB. Tópicos com imagem passam por análise.": [
+  "JPG, PNG or WebP up to 8 MB. Topics with images are reviewed.",
+  "JPG, PNG o WebP de hasta 8 MB. Revisamos los temas con imagen."
+ ],
+ "Não inclua senhas, dados pessoais ou comprovantes.": [
+  "Leave out passwords, personal information and receipts.",
+  "No incluyas contraseñas, datos personales ni comprobantes."
+ ],
+ "Publicar como": [
+  "Posting as",
+  "Publicar como"
+ ],
+ "Tópico enviado para análise.": [
+  "Topic submitted for review.",
+  "Tema enviado a revisión."
+ ],
+ "Perfil público": [
+  "Public profile",
+  "Perfil público"
+ ],
+ "Perfil indisponível.": [
+  "Profile unavailable.",
+  "Perfil no disponible."
+ ],
+ "Privacidade": [
+  "Privacy",
+  "Privacidad"
+ ],
+ "Anonimato externo": [
+  "Public anonymity",
+  "Anonimato público"
+ ],
+ "Proteção total ativa.": [
+  "All privacy options are on.",
+  "Todas las opciones están activadas."
+ ],
+ "Feche o perfil e oculte sua identidade em toda a comunidade.": [
+  "Close your profile and hide your identity across the community.",
+  "Cierra tu perfil y oculta tu identidad en toda la comunidad."
+ ],
+ "Ocultar tudo": [
+  "Hide everything",
+  "Ocultar todo"
+ ],
+ "Tudo oculto": [
+  "Everything hidden",
+  "Todo oculto"
+ ],
+ "Personalizar privacidade": [
+  "Customize privacy",
+  "Personalizar privacidad"
+ ],
+ "Apelido da comunidade": [
+  "Community nickname",
+  "Apodo en la comunidad"
+ ],
+ "Sem apelido, você aparece como Anônimo": [
+  "Without a nickname, you appear as Anonymous",
+  "Sin apodo apareces como Anónimo"
+ ],
+ "A identificação pública exige uma conta adulta verificada.": [
+  "A verified adult account is required to display a name.",
+  "Mostrar un nombre requiere una cuenta adulta verificada."
+ ],
+ "Fechar meu perfil": [
+  "Close my public profile",
+  "Cerrar mi perfil público"
+ ],
+ "Bloqueia a abertura do perfil, inclusive por links antigos.": [
+  "Blocks access to your profile, even through old links.",
+  "Bloquea el acceso a tu perfil, incluso desde enlaces antiguos."
+ ],
+ "Ocultar meu nome nos tópicos": [
+  "Hide my name on topics",
+  "Ocultar mi nombre en los temas"
+ ],
+ "Perguntas, sugestões, reclamações, erros e dicas.": [
+  "Questions, suggestions, complaints, bugs and tips.",
+  "Preguntas, sugerencias, quejas, errores y consejos."
+ ],
+ "Ocultar meu nome nas respostas": [
+  "Hide my name on replies",
+  "Ocultar mi nombre en las respuestas"
+ ],
+ "Suas respostas aparecem como Anônimo.": [
+  "Your replies appear as Anonymous.",
+  "Tus respuestas aparecen como Anónimo."
+ ],
+ "Sair do ranking de apoio": [
+  "Leave the supporter leaderboard",
+  "Salir de la clasificación de apoyo"
+ ],
+ "Oculta apelidos e valores individuais. O total da campanha continua igual.": [
+  "Hides names and individual amounts. The campaign total stays the same.",
+  "Oculta nombres e importes individuales. El total de la campaña no cambia."
+ ],
+ "Ocultar minhas insígnias": [
+  "Hide my badges",
+  "Ocultar mis insignias"
+ ],
+ "Sua coleção continua visível para você.": [
+  "You can still see your collection.",
+  "Tú sigues viendo tu colección."
+ ],
+ "O modo anônimo também vale para publicações antigas. Ao reativar a identificação, conteúdos que já eram públicos podem voltar a mostrar seu apelido. Publicações criadas anônimas continuam anônimas.": [
+  "Anonymity covers older posts too. Turning identification back on may show your nickname on previously named posts. Originally anonymous posts stay anonymous.",
+  "El anonimato también cubre publicaciones antiguas. Reactivar la identificación puede volver a mostrar el apodo en las que tenían nombre. Las creadas de forma anónima siguen siendo anónimas."
+ ],
+ "A equipe pode moderar a conta. Textos, fotos e capturas já compartilhadas podem identificar você.": [
+  "Staff can still moderate your account. Text, photos and screenshots you have shared may identify you.",
+  "El equipo puede moderar la cuenta. Los textos, fotos y capturas compartidos pueden identificarte."
+ ],
+ "Salvar privacidade": [
+  "Save privacy settings",
+  "Guardar privacidad"
+ ],
+ "Privacidade atualizada.": [
+  "Privacy updated.",
+  "Privacidad actualizada."
+ ],
+ "Até 25 moedas por dia nas três missões. A contagem reinicia à meia-noite de Brasília.": [
+  "Earn up to 25 coins a day from the three missions. Resets at midnight in Brasília.",
+  "Hasta 25 monedas al día con las tres misiones. Se reinicia a medianoche de Brasilia."
+ ],
+ "Convide uma nova conta independente. Cada um recebe 25 moedas após a nova conta resgatar a visita em cinco dias diferentes. Até três indicações premiadas a cada 30 dias.": [
+  "Invite a new independent account. Each earns 25 coins after the new account checks in on five different days. Up to three rewarded referrals every 30 days.",
+  "Invita a una nueva cuenta independiente. Cada uno recibe 25 monedas tras cinco visitas en días distintos. Hasta tres invitaciones premiadas cada 30 días."
+ ],
+ "Indique amigos que resgatem a visita em cinco dias diferentes.": [
+  "Invite friends who check in on five different days.",
+  "Invita a amigos que registren visitas en cinco días distintos."
+ ],
+ "Envie o produto para análise. O administrador define o preço e libera a venda. Em novos anúncios, a loja retira de circulação 10% do valor em moedas, arredondado para baixo.": [
+  "Submit a product for pricing and approval. On new listings, the store removes 10% of the coin price from circulation, rounded down.",
+  "Envía el producto para su revisión y precio. En los anuncios nuevos, la tienda retira de circulación el 10% del precio en monedas, redondeado hacia abajo."
+ ],
+ "Seu apoio ficará fora do ranking.": [
+  "Your support will stay off the leaderboard.",
+  "Tu apoyo quedará fuera de la clasificación."
+ ],
+ "Você recebe": [
+  "You receive",
+  "Recibes"
+ ],
+ "Moedas nos últimos 30 dias": [
+  "Coin activity in the past 30 days",
+  "Monedas en los últimos 30 días"
+ ],
+ "Emitidas": [
+  "Issued",
+  "Emitidas"
+ ],
+ "Transferidas a vendedores": [
+  "Transferred to sellers",
+  "Transferidas a vendedores"
+ ],
+ "Retiradas de circulação": [
+  "Removed from circulation",
+  "Retiradas de circulación"
+ ],
+ "Variação líquida": [
+  "Net change",
+  "Variación neta"
+ ],
+ "O fórum está aberto para leitura. Ajuste a visibilidade em Privacidade.": [
+  "The forum is open for reading. Adjust your visibility in Privacy.",
+  "El foro está abierto para lectura. Ajusta tu visibilidad en Privacidad."
+ ]
+});

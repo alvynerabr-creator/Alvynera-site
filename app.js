@@ -67,6 +67,7 @@ function side(){
     ${nav('hub','BookMarked','Biblioteca','prompts','','',shopTab==='hub'&&!isSettingsHub())}
     ${hasChar()?nav('characters','MessageCircle','Personagens'):''}
     ${nav('market','Store','Loja','','','',shopTab==='market'||shopTab==='publish')}
+    ${nav('forum','MessageSquare','Fórum','','','',shopTab==='forum')}
     ${nav('finance','WalletCards','Financeiro','','','',financePages.includes(shopTab))}
     ${nav('pulse','Heart','ALV Pulse','','','',shopTab==='pulse')}
     <div class="sectionHead"><button data-do="folders">Espaços ${icon(collapsed?'ChevronRight':'ChevronDown')}</button>${btn('addSpace','Plus','Criar espaço')}</div>

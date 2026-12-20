@@ -64,7 +64,7 @@ function financePage(){
 </section></div></div>
    `
 }
-function adminTotals({sales,coins}){
+function adminTotals({sales,coins,flow}){
  const total=sales.reduce((n,s)=>n+s.cents,0);
  return `<section class="surface"><h3>Administração financeira</h3><p>Recebimentos brutos confirmados · sem dedução de tarifas, tributos ou estornos.</p>
   ${Object.entries({plan:'Assinaturas',buy:'Loja',quota:'Cota',support:'Apoios ao ALV Pulse'}).map(([id,title])=>{
@@ -72,7 +72,8 @@ function adminTotals({sales,coins}){
    return `<div class="row"><span>${title} · ${num(row?.volume||0)}</span><b>${reais(row?.cents||0)}</b></div>`
   }).join('')}
   <div class="row"><b>Total bruto</b><b>${reais(total)}</b></div>
-  <div class="row"><span>Moedas creditadas</span>${coinTag(coins.incoming)}</div><div class="row"><span>Moedas debitadas</span>${coinTag(coins.outgoing)}</div></section>`
+  <div class="row"><span>Moedas creditadas</span>${coinTag(coins.incoming)}</div><div class="row"><span>Moedas debitadas</span>${coinTag(coins.outgoing)}</div></section>
+   ${flow?card('Moedas nos últimos 30 dias',line('Emitidas',num(flow.issued))+line('Transferidas a vendedores',num(flow.transferred))+line('Retiradas de circulação',num(flow.spent-flow.transferred))+line('Variação líquida',num(flow.net)),'Coins'):''}`
 }
 async function leaveAccount(all){
  try{

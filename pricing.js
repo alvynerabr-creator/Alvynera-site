@@ -14,9 +14,9 @@ const itemRules={
   mentor:[150,0,true],mapa:[250,0,true],review:[290,2],pitch:[350,0,true]
 };
 const missions=[
-  {id:'daily',name:'Visitar a carteira',amount:100,icon:'CalendarDays'},
-  {id:'prompt',name:'Salvar um prompt pessoal',amount:40,icon:'BookMarked'},
-  {id:'context',name:'Aplicar contexto no chat',amount:40,icon:'Layers'}
+  {id:'daily',name:'Visitar a carteira',amount:5,icon:'CalendarDays'},
+  {id:'prompt',name:'Salvar um prompt pessoal',amount:10,icon:'BookMarked'},
+  {id:'context',name:'Aplicar contexto no chat',amount:10,icon:'Layers'}
 ];
 const dayKey=(ms=Date.now())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(ms);
 const offerKinds=['Prompts','Modelos 3D','Ilustrações','Outros'];
@@ -81,3 +81,9 @@ function hasFrame(w,f,at=Date.now()){
  if(!f||!w)return false;
  return f.channel==='plan'?w.plan===f.tier&&w.expires>at:w.items.includes(f.key);
 }
+
+const economy={week:25,month:100,invite:25,visits:5,maxInvites:3,fee:10,coupon:100,uses:100};
+const sellerAmount=(price,pct)=>price-Math.floor(price*pct/100);
+const forumKinds={question:'Perguntas',idea:'Sugestões',issue:'Reclamações',bug:'Erros',guide:'Dicas'};
+const visibilityKeys=['hide_profile','hide_topics','hide_replies','hide_rank','hide_badges'];
+const forumPictureMax=1024*1024;
