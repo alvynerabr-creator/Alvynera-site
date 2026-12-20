@@ -8,13 +8,98 @@ A loja e o chat funcionam como visitante enquanto o acesso externo estiver desli
 * Mantenha os segredos no painel do servidor correspondente. Não os grave no GitHub, na interface ou em capturas de tela. Desabilite a gravação de cookies, cabeçalhos privados, query strings e corpos de requisição nos logs. Mantenha uma política de expiração e limpeza das sessões.
 * O perfil local e as conversas pertencem ao navegador e à origem onde foram criados. A migração de históricos e de contas antigas não é automática. Não associe uma identidade anterior apenas por correspondência de e-mail.
 
-## Google
+## Login com Google
 
-1. No serviço de contas, crie o banco D1 de sessões, execute `schema.sql` e use o vínculo `AUTH`. O arquivo `wrangler.example.toml` é um modelo. Configure o domínio na Cloudflare e publique `gateway.mjs` como Worker na raiz desse domínio. Use o painel para definir segredos.
-2. No Google, crie um cliente OAuth para aplicativo web. Cadastre exatamente a URL de retorno do domínio escolhido, com o caminho `/auth/google/return`. Os escopos são `openid email`.
-3. No Worker de contas, defina `GOOGLE_CLIENT_ID`, o segredo `GOOGLE_CLIENT_SECRET`, `ALV_ACCOUNT_ORIGIN` e o segredo `ALV_GATEWAY_SECRET`. Gere o último com um gerenciador de segredos, com pelo menos 32 bytes aleatórios em base64url. A origem inclui https e não tem barra no final.
-4. Na API da Alvynera, configure a mesma origem `ALV_ACCOUNT_ORIGIN` e o mesmo segredo `ALV_GATEWAY_SECRET`. Apenas após essa etapa aparece o acesso do Google habilitado. A API identifica o usuário pelo identificador Google validado. Para o administrador, defina na API tanto `ALV_ADMIN_EMAIL` quanto `ALV_ADMIN_SUB`, o identificador estável da conta Google confirmada. Guarde os dois em configuração privada.
-5. Teste o retorno e a saída em dois aparelhos. A sessão normal usa um cookie de sessão com expiração no servidor após 12 horas. A opção de lembrar o acesso vale até 30 dias. Para voltar sem trocar de origem, abra o domínio de contas. A verificação em duas etapas é gerenciada no Google. Apple e Microsoft estão reservados na interface.
+O cadastro tem três partes. O Google confirma a identidade, o Worker de contas mantém a sessão e a API da Alvynera confere as permissões. O botão **Entrar com Google** permanece inativo enquanto a API não recebe a configuração do servidor de contas.
+
+### 1. Preencha a tela Criar branding
+
+No [Google Auth Platform](https://console.cloud.google.com/auth/branding), confira se está no projeto da Alvynera.
+
+| Campo | O que preencher |
+| --- | --- |
+| Nome do app | Alvynera |
+| E-mail para suporte do usuário | Selecione a caixa oficial da Alvynera que recebe mensagens de suporte. Esse endereço pode aparecer para o público. |
+| Público | Externo, para aceitar contas Google fora da sua organização |
+| Dados de contato | Uma caixa monitorada pela equipe para os avisos do Google |
+| Concluir | Leia a política. Se concordar, confirme e clique em Continuar e em Criar. |
+
+Em [Público](https://console.cloud.google.com/auth/audience), mantenha o app em teste e adicione a conta oficial e a segunda conta de teste em **Usuários de teste**. Antes do lançamento, revise os domínios, os links públicos de privacidade e suporte, os requisitos de verificação do Google e a mudança de status do app. A lista do Google não substitui a autorização de equipe da Alvynera.
+
+Em [Acesso a dados](https://console.cloud.google.com/auth/scopes), escolha somente `openid` e `https://www.googleapis.com/auth/userinfo.email`. O Worker envia `openid email`. O usuário seleciona uma conta no Google e permite a identificação e a confirmação do e-mail. A Alvynera recebe o identificador estável `sub` e o e-mail verificado. Não há permissão de leitura de Gmail ou Drive. Nome e foto podem ser editados no perfil. A verificação de idade é uma etapa independente. A opção de lembrar a sessão fica desmarcada por padrão.
+
+### 2. Prepare a origem de contas
+
+1. Na Cloudflare, crie um banco D1 chamado `alvynera-sessoes`. Abra o console desse banco e execute os comandos de [schema.sql](schema.sql). Use um banco separado do banco da loja.
+2. Em **Workers e Pages**, crie o Worker `alvynera-contas`. No editor de código, coloque o conteúdo de [gateway.mjs](gateway.mjs) como módulo JavaScript. Em **Bindings**, adicione o D1 criado com o nome exato `AUTH`.
+3. Vincule um domínio HTTPS que você controla, por exemplo `contas.seudominio.com`. O Worker deve atender todos os caminhos nesse endereço. Em `ALV_ACCOUNT_ORIGIN` use a origem completa, por exemplo `https://contas.seudominio.com`, sem barra no final. Substitua o exemplo pelo seu domínio real em todos os passos. Se ainda não tem esse endereço, você pode concluir o branding e deixar o retorno para depois.
+4. O [modelo do Wrangler](wrangler.example.toml) é uma alternativa para quem publica por terminal. Não coloque os segredos no arquivo.
+
+### 3. Gere o ID e o secret
+
+Abra [Clientes](https://console.cloud.google.com/auth/clients) e clique em **Criar cliente**. Escolha **Aplicativo da Web** e dê o nome **Alvynera Web**. Deixe **Origens JavaScript autorizadas** em branco para este fluxo de servidor. Em **URIs de redirecionamento autorizados**, use sua origem de contas seguida de `/auth/google/return`.
+
+Exemplo com domínio fictício
+
+```text
+https://contas.seudominio.com/auth/google/return
+```
+
+O endereço precisa coincidir exatamente com o que o Worker envia, inclusive letras, caminho e ausência da barra final. O GitHub Pages e o endereço da API não atendem essa rota. Clique em **Criar**. Copie imediatamente o ID do cliente e o segredo do cliente para um gerenciador de senhas. Se perdeu o segredo, gere um novo no cliente, atualize o Worker, teste e desative o antigo. Nunca envie o segredo em conversas, capturas ou commits.
+
+### 4. Configure os dois servidores
+
+No Worker de contas, abra **Configurações → Variáveis e segredos**. Na API, use as variáveis privadas da hospedagem do projeto Alvynera. Os campos de segredo precisam ser do tipo **Secret**.
+
+| Nome | Worker de contas | API da Alvynera |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` | ID do cliente web | Deixar vazio |
+| `GOOGLE_CLIENT_SECRET` | Segredo criado pelo Google | Deixar vazio |
+| `ALV_ACCOUNT_ORIGIN` | Origem HTTPS real | A mesma origem |
+| `ALV_GATEWAY_SECRET` | Segredo aleatório próprio | O mesmo segredo próprio |
+
+O segredo compartilhado entre servidores é independente do segredo do Google. Gere 32 bytes aleatórios em base64url no seu computador com Node instalado. Guarde o valor em local privado.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+Publique o Worker de contas primeiro. Com as variáveis corretas, a página inicial deve abrir nessa origem. Depois aplique a configuração na API e publique a atualização. Abra a Alvynera, toque em **Entrar → Entrar com Google**, escolha a conta e confirme se o retorno termina em `/#conta` no domínio de contas. Continue a navegação nesse domínio. O GitHub Pages não compartilha esse cookie. Teste atualizar a página e sair. A sessão dura no máximo 12 horas por padrão, ou até 30 dias se o usuário marcar a opção em um aparelho pessoal.
+
+### 5. Vincule a equipe depois de testar o login
+
+Faça o primeiro login com a conta oficial. No console privado do D1 de sessões, substitua o endereço de exemplo e confira a identidade que acabou de entrar.
+
+```sql
+SELECT DISTINCT sub FROM logins
+WHERE email = lower('conta-oficial@exemplo.invalid')
+  AND expires > unixepoch() * 1000
+```
+
+Confira se há exatamente um identificador e mantenha-o como texto, sem arredondar ou colocar o prefixo `g_`. Na API da Alvynera, guarde o e-mail e esse `sub` em configuração privada. Faça o mesmo com outra conta de confiança para o desenvolvedor. Deixe o segundo par sem configurar até escolher essa conta. Ative a verificação em duas etapas no Google para ambas.
+
+| Função | Par de variáveis na API | Ações |
+| --- | --- | --- |
+| Administrador | `ALV_ADMIN_EMAIL` e `ALV_ADMIN_SUB` | Analisa produtos de terceiros, define preços, trata denúncias, pode ocultar produtos e simular os seis planos. |
+| Desenvolvedor | `ALV_DEVELOPER_EMAIL` e `ALV_DEVELOPER_SUB` | Inclui as ações acima e libera orçamento, financeiro, manutenção, cupons, auditoria, suspensões, recursos e reembolsos disponíveis na plataforma. |
+
+Ambos os campos da função precisam conferir com a sessão validada. Se a mesma identidade receber os dois pares, prevalece desenvolvedor. Nenhum painel dá acesso às senhas ou conversas privadas. Para revogar o acesso, remova o par da API, aplique a alteração e encerre as sessões dessa conta. Confira **Minha conta → Painel administrativo** ou **Painel do desenvolvedor → Abrir simulador**. O simulador calcula o custo de uma mensagem fictícia e mostra cota, itens e moldura. Não ativa assinatura, não movimenta o saldo e não chama o provedor de pagamentos.
+
+### Se o acesso falhar
+
+- `redirect_uri_mismatch` indica que a URI do cliente diverge do retorno. Confira o subdomínio, o protocolo, o caminho e a barra final.
+- Se o botão continuar desativado, confira a origem e a chave compartilhada na API. Um erro 503 no Worker pode indicar vínculo D1 ou variável ausente.
+- Se o Google voltar sem abrir o perfil, confira os cookies no domínio de contas, o cliente web, o vínculo `AUTH` e se a chave compartilhada é idêntica nos dois servidores. Não envie URLs com códigos de login.
+- Se o perfil abrir sem o painel, verifique os dois campos da função na API e entre de novo. A confirmação do Google não libera compras nem substitui a verificação de idade.
+
+Documentação oficial do [consentimento Google](https://developers.google.com/workspace/guides/configure-oauth-consent), [cliente OAuth](https://support.google.com/cloud/answer/15549257), [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), [D1](https://developers.cloudflare.com/d1/get-started/) e [segredos do Worker](https://developers.cloudflare.com/workers/configuration/secrets/).
+
+## Moedas e insígnias
+
+O saldo inicia em zero. A visita paga 100 moedas de teste, salvar um prompt pessoal paga 40 e aplicar contexto em conversa com histórico paga 40. A carteira acompanha os resgates por conta e dia de Brasília. As duas tarefas locais comunicam a conclusão sem enviar o conteúdo. Ainda são simulações e essa declaração do navegador precisa ser substituída por comprovação confiável antes de atribuir valor financeiro real. O anúncio de teste permanece separado e rende apenas crédito de chat.
+
+A primeira edição tem quatro imagens. O Atlas exige nível VII nas nove trilhas originais, incluindo a de apoio financeiro. As contagens de prompts, favoritos e cápsulas são locais. Em **Perfil → Insígnias**, sincronize as contagens antes de trocar de aparelho. Dados de moedas, produtos, convites e apoios vêm do servidor. As insígnias obtidas são guardadas por conta, independentemente de atualizações no catálogo. A exclusão da conta remove a coleção.
+
 
 ## Verificação de idade
 
@@ -47,7 +132,7 @@ Aplique novamente o arquivo de estrutura do banco de sessões antes de usar a ve
 
 * A Biblioteca separa perfis por conta e mantém a memória desligada até o usuário ativá-la. O modo temporário ignora memórias. O modo visitante atual não abre dados antigos salvos no navegador. Faça um backup com senha ao trocar de endereço ou aparelho.
 * O envio e a importação de cópias são manuais. Não há compartilhamento automático de históricos. Uma cópia online por conta verificada é mantida, com limite de 12 MB. Memórias importadas começam pausadas. A senha da cópia não é enviada à loja.
-* No painel administrativo, a conta administradora pode registrar custos, definir limites de reserva de API por modelo, gerenciar cupons, aplicar manutenção e revisar solicitações. O valor após despesas depende dos gastos lançados. As APIs de inferência permanecem offline. Antes de conectá-las, use a reserva atômica de custo no servidor e concilie o valor efetivo após cada chamada.
+* No painel do desenvolvedor, a conta de desenvolvimento pode registrar custos, definir limites de reserva de API por modelo, gerenciar cupons, aplicar manutenção e revisar solicitações. O valor após despesas depende dos gastos lançados. As APIs de inferência permanecem offline. Antes de conectá-las, use a reserva atômica de custo no servidor e concilie o valor efetivo após cada chamada.
 * Login e idade verificada são necessários para usar a carteira. As missões de conteúdo local registram o tipo da ação no servidor sem transferir os textos. Não atribua valor de saque às moedas. Essa validação não comprova que a pessoa realizou o trabalho ou que duas contas são de pessoas distintas.
 * Reembolsos confirmados saem da receita e do ranking. Não há cobrança ativa nesta versão. Teste a integração real em ambiente apropriado antes de aceitar valores. A moderação dos personagens entrará em outra etapa.
 
@@ -63,7 +148,7 @@ Antes de ativar uma campanha comercial, confirme o acesso do titular ao [Ad Mana
 
 [Títulos](https://alvynerabr-creator.github.io/Alvynera-site/#titulos) e [conquistas](https://alvynerabr-creator.github.io/Alvynera-site/#conquistas) compartilham o catálogo de regras em `rewards.js`. São nove categorias com sete níveis cada. A tela de cada categoria indica os níveis que liberam um título.
 
-O aparelho registra o maior número de prompts pessoais, favoritos e cápsulas guardados ao mesmo tempo. Esses três contadores ficam no perfil local. Desde a versão 0.10 os dois títulos iniciais exigem login. Uma conta conectada também pode selecionar um título validado no servidor. Títulos obtidos com conteúdo local ficam no aparelho e não concedem benefícios, moedas ou posições no ranking.
+O aparelho registra o maior número de prompts pessoais, favoritos e cápsulas guardados ao mesmo tempo. Esses três contadores ficam no perfil local até o usuário sincronizar as contagens das insígnias. Desde a versão 0.10 os dois títulos iniciais exigem login. Uma conta conectada também pode selecionar um título validado no servidor. Títulos obtidos com conteúdo local ficam no aparelho e não concedem benefícios, moedas ou posições no ranking.
 
 O servidor calcula o progresso de moedas ganhas, missões resgatadas, presença, indicações válidas, produtos aprovados e apoio confirmado. Uma compra em moedas não apaga o histórico de moedas ganhas. O ranking considera somente apoios em reais confirmados com apelido público, até a 20ª posição. Apoios anônimos contam para a meta e o progresso particular, sem afetar a posição pública. O título na tabela acompanha a posição atual. Estornos confirmados deixam de contar.
 
@@ -74,7 +159,7 @@ A área pública oferece chat temporário com texto, catálogo, comparação de 
 A simulação limita o visitante a pedidos de até 12 pontos no Pulse. O plano grátis com conta mantém 60 pontos diários. As mensagens offline não geram débito. Antes de conectar a IA, o servidor de inferência deve calcular o custo e controlar a cota diária acumulada também para visitantes. A estimativa no navegador serve apenas para orientar o uso.
 
 * A Biblioteca reúne prompts, arquivos, favoritos, memórias e comparação dos modelos.
-* O Perfil reúne identificação, família, conquistas, títulos, molduras e segurança.
+* O Perfil reúne identificação, família, conquistas, insígnias, títulos, molduras e segurança.
 * Financeiro reúne pagamentos, moedas, indicações, planos e cota de uso.
 * Configurações reúne preferências, aparência, dados e histórico, notificações e ajuda.
 * A Loja concentra o catálogo e a publicação de produtos das contas autorizadas.

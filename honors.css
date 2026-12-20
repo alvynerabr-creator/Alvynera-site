@@ -115,3 +115,34 @@
 }
 @media(max-width:380px){.honorTab{font-size:.82rem;padding:8px 6px}.honorTab svg{display:none}.honorControls .frameFilters{gap:4px}.honorControls .frameFilters button{padding:7px 5px;font-size:.74rem}.titleTop small svg{display:none}.trackGoals button .honorName svg{display:none}}
 @media(max-width:315px){.titleGrid{grid-template-columns:1fr}.honorNav{flex-wrap:wrap}}
+
+/* Collection images use fixed quadrants. Their ids are independent of display order. */
+.badgeShelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;margin:12px 0 22px}
+.badgeCard,.badgeSync,.labHeader,.badgeStrip,.badgeProgress{display:flex;align-items:center;gap:14px}
+.badgeCard{background:radial-gradient(circle at 13% 0%,#7c9bee14,transparent 72%),#0f1928;border:1px solid var(--stroke);border-radius:20px;padding:20px;min-width:0}
+.badgeCard:first-child{background:radial-gradient(circle at 0% 20%,#98762526,transparent 72%),#151a25;border-color:#eac47742}
+.badgeCard:first-child h3{color:#ffe2a2}
+.badgeCard>div{min-width:0;flex:1}
+.badgeCard h3,.badgeSync h3{margin:0;font-size:17px}
+.badgeCard p,.badgeSync p{margin:7px 0 14px;color:var(--muted);font-size:14px;line-height:1.5}
+.badgeCard .mint,.badgeProgress{font-size:13px}
+.badgeProgress b{white-space:nowrap}
+.badgeProgress progress,.missionMeter{min-width:0;width:100%;height:8px;accent-color:var(--mint);border-radius:10px;display:block}
+.missionMeter{margin:0 0 14px}
+.badgeArt{display:block;width:31%;max-width:135px;flex:none;aspect-ratio:1;background:url(assets/badges.webp) 0 0/200% 200% no-repeat;filter:drop-shadow(0 4px 10px #06112299)}
+.ba1{background-position:100% 0}.ba2{background-position:0 100%}.ba3{background-position:100% 100%}
+.locked .badgeArt{filter:saturate(.72);opacity:.83}
+.badgeStrip{gap:4px;margin-top:6px;flex-wrap:wrap}
+.badgeStrip .badgeArt{width:34px}
+.badgeTotal{padding:8px 14px;white-space:nowrap;background:#84ddc913;border:1px solid #98e8cf30;border-radius:22px;color:var(--mint)}
+.badgeSync{justify-content:space-between;flex-wrap:wrap}.badgeSync p{margin-bottom:0}.badgeSync>div{flex:1 1 260px}
+.labHeader .frameArt,.labHeader>.logo{width:88px;flex:none}
+#labResult:not(:empty){padding:14px;background:var(--hover);border-radius:16px}
+@media(max-width:460px){.badgeCard{padding:15px;gap:12px}.badgeCard h3{font-size:16px}.badgeCard p{font-size:13px}.badgeArt{width:29%}.badgeSync .btn{width:100%}.missions .row{flex-wrap:wrap}}
+.badgeArt{clip-path:inset(1.4% round 14%)}
+.badgeProgress progress,.missionMeter{appearance:none;overflow:hidden;background:#ffffff15;border:0;border-radius:10px}
+.badgeProgress progress::-webkit-progress-bar,.missionMeter::-webkit-progress-bar{background:transparent}
+.badgeProgress progress::-webkit-progress-value,.missionMeter::-webkit-progress-value{background:var(--mint);border-radius:10px}
+.badgeProgress progress::-moz-progress-bar,.missionMeter::-moz-progress-bar{background:var(--mint);border-radius:10px}
+.staffSections{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.ledger.missions{margin-bottom:18px}

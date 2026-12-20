@@ -41,3 +41,16 @@ function earnedHonor(title,stats){
  if(title.rank)return placeHonor(stats.place)===title.key;
  return !!title.track&&milestoneLevel(title.track,stats)>=title.level;
 }
+
+// Edition 1 is immutable. Add a separate edition for future sets of challenges.
+const constellationOne={prompts:50,stars:200,capsules:20,coins:25000,tasks:300,days:180,invites:25,products:50,support:50000};
+const badgeList=[
+ {id:'atlas-01',name:'Atlas de Alvynera',slot:0,hint:'Chegue ao nível VII nas 9 trilhas da primeira edição, incluindo R$ 500 em apoio confirmado ao ALV Pulse.',target:9},
+ {id:'treasure-01',name:'Tesouro de Jade',slot:1,hint:'Acumule 500 moedas em ganhos e vendas.',track:'coins',target:500},
+ {id:'quill-01',name:'Pena de Ametista',slot:2,hint:'Guarde 5 prompts pessoais e sincronize a contagem.',track:'prompts',target:5},
+ {id:'night-01',name:'Sete Luas',slot:3,hint:'Resgate a visita diária em 7 dias diferentes.',track:'days',target:7}
+];
+function badgeCount(b,stats){
+ const n=b.track?stats[b.track]:Object.entries(constellationOne).filter(([k,goal])=>stats[k]>=goal).length;
+ return Math.min(n||0,b.target);
+}

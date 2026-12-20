@@ -28,7 +28,7 @@ const allItems=()=>[...catalog,...community];
 const product=k=>allItems().find(p=>p.key===k);
 const entitled=p=>p.mine||wallet().items.includes(p.key)||!!(p.minPlan&&planId()>=p.minPlan&&!p.coinsOnly);
 const categories=['Tudo',...offerKinds,'Curtidos','Meus itens'];
-const shopLinks={login:'#entrar',security:'#seguranca',hub:'#biblioteca',preferences:'#configuracoes',achievements:'#conquistas',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
+const shopLinks={login:'#entrar',security:'#seguranca',hub:'#biblioteca',preferences:'#configuracoes',achievements:'#conquistas',badges:'#insignias',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
 const loginLink=()=>openAccount();
 const external=(section,label)=>`<a class="primary" target="_top" href="${esc(salesOrigin())}/${section}">${label} ${icon('ArrowRight')}</a>`;
 function initStore(){
@@ -92,7 +92,7 @@ function enterShop(tab){
   side();if(isGuest())header();shopView();$('#market').scrollTop=0;
 }
 function shopView(){
-  const names={login:'Entrar',security:'Segurança',hub:isSettingsHub()?'Configurações':'Biblioteca',achievements:'Conquistas',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Análise'};
+  const names={login:'Entrar',security:'Segurança',hub:isSettingsHub()?'Configurações':'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Equipe'};
   document.title='Alvynera — '+t(names[shopTab]);
   $('#market').classList.toggle('loginPage',shopTab==='login');
   const top=session.signed?`<div class="marketBar">
@@ -103,7 +103,7 @@ function shopView(){
      ${session.signed?sectionTabs(names):''}
      ${accountError?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
      ${serverState?.maintenance&&shopTab!=='login'?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
-     ${({login:accountPanel,security:securityPage,hub:hubPage,achievements:achievementsPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
+     ${({login:accountPanel,security:securityPage,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);
   if(shopTab==='hub')hubEvents();
   if(shopTab==='frames')bindFrames();
@@ -211,19 +211,25 @@ function planPage(){
      <p class="storeNote">A cota renova à meia-noite de Brasília. Itens de criadores e exclusivos em moedas são vendidos à parte. Sem renovação automática.</p>`;
 }
 function missionDone(id){
-  return wallet().ledger.some(x=>x.ref==='reward:'+dayKey()+':'+id)||id==='daily'&&wallet().daily===dayKey();
+  const c=session.calendar;
+  return c?.today===dayKey()&&c.claimed?.includes(id);
+}
+function missionReady(id){
+  return id==='daily'||session.calendar?.today===dayKey()&&session.calendar.completed?.includes(id);
 }
 function walletPage(){
-  const w=wallet();
+  const w=wallet(),max=missions.reduce((sum,m)=>sum+m.amount,0);
+  const total=session.calendar?.today===dayKey()?session.calendar.earned||0:0;
   return `<div class="marketTitle"><div><h1>Moedas</h1><p>100 moedas equivalem a R$ 1,00 na loja. Saldo de teste, sem saque.</p></div></div>
     <div class="balance"><div><span>Saldo disponível</span><div>${coinTag(w.balance)}</div></div>
     <div><b>${reais(w.balance)}</b><small class="block">Equivalência na loja</small></div></div>
     ${!usable()?`<div class="notice guestNotice"><span>${gateMessage()}</span>${openAccount()}</div>`:''}
-    <div class="missionTitle"><h3>Ganhar moedas</h3></div>
+    <div class="missionTitle"><h3>Ganhar moedas</h3><b class="mint">${total} / ${max} ${t('hoje')}</b></div>
+    <progress class="missionMeter" value="${total}" max="${max}" aria-label="Moedas de missões hoje"></progress>
     <div class="ledger missions">${missions.map(m=>{
-      const ready=m.id==='daily'||bank().goals[m.id]===dayKey(),done=missionDone(m.id);
+      const ready=missionReady(m.id),done=missionDone(m.id);
       return `<div class="row"><div class="flex">${icon(m.icon,'mint')}<span>${t(m.name)}<small>+${m.amount} ${t('moedas por dia')}</small></span></div>
-      <button class="${ready&&!done?'primary':'btn'}" data-do="earn" data-v="${m.id}" ${done?'disabled':''}>${done?'Recebido':ready?'Resgatar':'Fazer agora'}</button></div>`
+      <button class="${ready&&!done?'primary':'btn'}" data-do="earn" data-v="${m.id}" ${done||!usable()?'disabled':''}>${done?t('Recebido'):ready?t('Resgatar')+' +'+m.amount:t('Fazer agora')}</button></div>`
     }).join('')}
     </div>
     ${independence()?referralPanel():''}
@@ -232,11 +238,18 @@ function walletPage(){
     <div class="ledger">${w.ledger.map(tx=>`<div class="row"><div class="fit"><b class="block fit" data-raw>${esc(t(tx.title))}</b><small>${new Date(tx.at).toLocaleString(state.lang)}</small></div><b class="${tx.amount>=0?'mint':'muted'}">${tx.amount>=0?'+':''}${num(tx.amount)}</b></div>`).join('')}
     ${!w.ledger.length?'<div class="row">Nenhuma movimentação.</div>':''}</div>`;
 }
-function goal(key){
-  if(!usable()||bank().goals[key]===dayKey())return;
-  bank().goals[key]=dayKey();
-  api('community',{action:'goal',task:key}).catch(()=>{delete bank().goals[key];toast('Não foi possível registrar a missão.',true)});
-  if(!missionDone(key))toast('Missão concluída. Resgate suas moedas na carteira.');
+async function goal(key,fromWallet=false){
+  if(!usable()||missionDone(key)||missionReady(key))return;
+  const accountId=session.vaultId;
+  try{
+    const r=await api('community',{action:'goal',task:key});
+    if(!session.signed||accountId!==session.vaultId)return;
+    const c=session.calendar;
+    if(c&&c.today===r.today)c.completed=[...new Set([...(c.completed||[]),key])];
+    else await refreshStore();
+    if(fromWallet&&!shopTab&&accountId===session.vaultId)enterShop('wallet');
+    if(!missionDone(key))toast('Missão concluída. Resgate suas moedas na carteira.');
+  }catch{toast('Não foi possível registrar a missão.',true)}
 }
 async function transact(change,event){
   if(isGuest()||shopBusy||event&&!usable())return false;
@@ -245,6 +258,10 @@ async function transact(change,event){
   try{
     if(event&&session.signed){
       session.wallet=(await api('event',event)).wallet;
+      if(event.type==='reward'&&session.calendar&&!missionDone(event.mission)){
+        (session.calendar.claimed??=[]).push(event.mission);
+        session.calendar.earned=(session.calendar.earned||0)+missions.find(x=>x.id===event.mission).amount;
+      }
     }else{
       const next=structuredClone(prev);
       if(change(next)===false||next.balance<0)return false;
@@ -258,11 +275,16 @@ async function redeem(id){
   if(!gate())return;
   const m=missions.find(x=>x.id===id);
   if(!m||missionDone(id))return;
-  if(id!=='daily'&&bank().goals[id]!==dayKey()){
-    exitShop();if(id==='prompt')editPrompt();else contextEditor();return;
+  if(session.calendar?.today!==dayKey()){await refreshStore();return}
+  if(!missionReady(id)){
+    if(id==='context'&&temporary)return toast('Abra uma conversa com histórico para fazer esta missão.',true);
+    exitShop();if(id==='prompt')editPrompt({},'',true);else contextEditor(true);return;
   }
-  if(id!=='daily')try{await api('community',{action:'goal',task:id})}catch(e){return toast(e.message,true)}
-  if(await transact(null,{type:'reward',mission:id})){logAlert('Recompensa recebida.');await save();await refreshStore()}
+  if(await transact(null,{type:'reward',mission:id})){
+    logAlert('Recompensa recebida.');toast('+'+m.amount+' '+t('moedas'));
+    await save();await refreshStore()
+  }else if(!shopBusy)await refreshStore();
+
 }
 function checkout(p,tier=0){
   if(!p)return;
@@ -298,7 +320,7 @@ function publishPage(){
     ${history.length?history.map(p=>offerEntry(p,false)).join(''):'<p>Nenhum envio nesta conta.</p>'}
     ${draft?`<div class="row"><span>Rascunho local<small data-raw>${esc(draft.name||draft.filename||draft.kind)}</small></span>${btn('dropDraft','Trash2','Excluir rascunho')}</div>`:''}
     ${bank().listings.map((p,i)=>`<div class="row"><span class="fit" data-raw>${esc(p.name)}</span><button class="btn" data-do="oldListing" data-v="${i}">Preparar</button></div>`).join('')}
-    ${session.admin?'<button class="primary" data-do="admin">Analisar produtos</button>':''}
+
     </div></div>`
 }
 function offerEntry(p,admin){
@@ -401,8 +423,9 @@ function adminPage(){
   if(!onSite)return `<div class="notice">${external('#admin','Abrir painel')}</div>`;
   if(!session.signed)return `<div class="notice guestNotice"><span>Entre com a conta administradora.</span>${loginLink('#admin')}</div>`;
   if(!session.admin)return '<div class="notice">Acesso restrito à administração.</div>';
-  return `<div class="marketTitle"><div><h1>Análise</h1><p>Preço manual enquanto o leitor de IA estiver offline.</p></div><button class="btn" data-do="sync">Atualizar</button></div>
-   ${adminTools()}<div class="surface">${session.pending.map(p=>offerEntry(p,true)).join('')||'<p>Nenhum produto em análise.</p>'}</div>`;
+  return `<div class="marketTitle"><div><h1>${session.developer?t('Painel do desenvolvedor'):t('Painel administrativo')}</h1></div><button class="btn" data-do="sync">Atualizar</button></div>
+   <div class="staffSections"><div class="surface badgeSync"><div><h3>Testar assinatura</h3><p>Compare os seis planos sem compras nem cobranças.</p></div>${actionBtn('testPlans','Abrir simulador','Gauge')}</div>
+   <div class="surface"><h3>Produtos em análise</h3>${session.pending.map(p=>offerEntry(p,true)).join('')||'<p>Nenhum produto em análise.</p>'}</div>${adminTools()}</div>`;
 }
 async function getFile(p,inspect=false){
   const res=await fetch('/api/file?id='+encodeURIComponent(p.id||p.key),{cache:'no-store'});
@@ -440,7 +463,9 @@ function storeAction(a,v,b){
   if(honorsAction(a,v)||frameAction(a,v)||hubAction(a,v)||extrasAction(a,v))return true;
   const p=product(v),error=e=>toast(e.message,true);
   switch(a){
-    case 'frames':case 'finance':case 'market':case 'plans':case 'wallet':case 'publish':case 'admin':enterShop(a);break;
+    case 'syncBadges':syncCollection(b);break;
+    case 'testPlans':testPlans();break;
+    case 'badges':case 'frames':case 'finance':case 'market':case 'plans':case 'wallet':case 'publish':case 'admin':enterShop(a);break;
     case 'sync':refreshStore();break;
     case 'saveListing':saveDraftOffer(sellerValues()).then(ok=>{if(ok)shopView()}).catch(error);break;
     case 'dropDraft':confirmBox('Excluir rascunho','O arquivo do rascunho será removido.',async()=>{delete bank().pendingForm;await save();shopView()});break;

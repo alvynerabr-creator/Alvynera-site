@@ -9,7 +9,7 @@ function accountPanel(){
    <button class="primary googleLogin" data-do="google" ${enabled?'':'disabled'}>${icon('Globe')}Entrar com Google</button>
    ${enabled?'<label class="rememberMe"><input type="checkbox" id="rememberMe"> Manter a sessão por até 30 dias neste aparelho</label>':
    '<p class="loginStatus" role="status">O login com Google ainda não foi configurado. O chat continua disponível como visitante.</p>'}
-   <small>Apple e Microsoft em breve</small>
+   <small>O Google confirma sua identidade e seu e-mail. Sua senha fica no Google.</small>
    </section>`;
 }
 function securityPanel(){
@@ -62,7 +62,7 @@ function financePage(){
 </section>
    <section class="surface"><div class="flex">${icon('Shield','mint')}<h3>Antes de pagar</h3></div><p>Confira o produto, o preço e a moeda. A Alvynera não pede número de cartão, código de segurança ou senha bancária no chat.</p>
 </section></div></div>
-   ${session.admin&&session.overview?adminTotals(session.overview):''}`
+   `
 }
 function adminTotals({sales,coins}){
  const total=sales.reduce((n,s)=>n+s.cents,0);

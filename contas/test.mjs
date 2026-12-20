@@ -31,6 +31,8 @@ async function login(remember=true,patch={}){
  const begin=await target('/auth/google?remember='+(remember?'1':'0'));
  assert.equal(begin.status,303);
  params=new URL(begin.headers.get('location')).searchParams;
+ assert.equal(params.get('scope'),'openid email');
+ assert.equal(params.get('redirect_uri'),origin+'/auth/google/return');
  const path='/auth/google/return?code=fixture&state='+params.get('state');
  assert.match((await target(path)).headers.get('location'),/failed/);
  const back=await target(path,cookies(begin));

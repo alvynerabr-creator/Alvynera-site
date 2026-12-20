@@ -29,7 +29,7 @@ function leaveDraft(){
     else state.drafts[draftKey()]=value;
     state.lastDraft=current?.id||draftKey();
   }
-  save();
+  return save();
 }
 function scheduleDraft(){
   if(!session.signed||temporary)return;
@@ -75,10 +75,11 @@ function renderWorkspace(){
 function setContext(newValue){
   workspaceContext=newValue;
   if(current)current.context=newValue;
-  if(!temporary){scheduleDraft();leaveDraft()}
-  renderWorkspace();meter();
+  let saved;
+  if(!temporary){scheduleDraft();saved=leaveDraft()}
+  renderWorkspace();meter();return saved;
 }
-function contextEditor(){
+function contextEditor(fromWallet=false){
   chosenClips=structuredClone(contextNow().clips);
   const pool=[];
   for(const chat of state.chats.slice().sort(byTime)){
@@ -92,9 +93,11 @@ function contextEditor(){
   <label>Instruções<textarea id="ctxText" name="note" maxlength="5000" rows="4" placeholder="${t('Ex. Explique em português e use exemplos de Luau.')}">${esc(contextNow().note)}</textarea></label>
   ${pool.length?`<label>Trechos de outras conversas<input id="findClips" type="search" placeholder="${t('Buscar mensagens')}"></label><div id="clips"></div><small id="clipCount"></small>`:''}
   <div class="minorActions"><button type="button" data-do="clearChoices" class="link">Limpar seleção</button></div>
-  <small>Trechos incluídos ficam copiados nas mensagens salvas.</small>`,'Aplicar contexto',data=>{
+  <small>Trechos incluídos ficam copiados nas mensagens salvas.</small>`,'Aplicar contexto',async data=>{
     const note=data.get('note').trim();
-    if(!temporary&&(note||chosenClips.length))goal('context');setContext({note,clips:chosenClips});modal.close();msg.focus();
+    const applies=!temporary&&(note||chosenClips.length);
+    const saved=setContext({note,clips:chosenClips});modal.close();msg.focus();
+    if(applies&&await saved)await goal('context',fromWallet);
   });
   function paint(){
     if(!pool.length)return;
@@ -165,14 +168,14 @@ function bindPrompts(){
   };
   $('#findPrompt').oninput=paint;paint();
 }
-function editPrompt(p={},seed=''){
+function editPrompt(p={},seed='',fromWallet=false){
   form(p.id?'Editar prompt':'Salvar como prompt',`<label>Título<input name="name" maxlength="62" value="${esc(p.name||'')}" required autofocus></label>
     <label>Prompt<textarea rows="6" name="text" required maxlength="18000">${esc(p.text||seed)}</textarea></label>
     <small>Use {tema} ou {objetivo} para criar campos preenchíveis.</small>`,'Salvar',async data=>{
       const text=data.get('text').trim(),name=data.get('name').trim();
       if(!text||!name)return toast('Preencha os campos.',true);
       if(p.id)Object.assign(p,{name,text});else state.prompts.unshift({id:id(),name,text});
-      modal.close();capturePeaks(true);goal('prompt');if(await save())toast('Prompt salvo.');if(shopTab==='achievements'||shopTab==='titles'||shopTab==='hub')shopView();
+      modal.close();capturePeaks(true);if(await save()){toast('Prompt salvo.');await goal('prompt',fromWallet)}if(shopTab==='achievements'||shopTab==='titles'||shopTab==='hub')shopView();
     })
 }
 function openTemplate(p){

@@ -63,8 +63,10 @@ function bonusPanel(){
 }
 function adminTools(){
  const p=session.panel;if(!session.admin||!p)return '';
+ if(!session.developer)return card('Denúncias',p.requests.map(x=>line(x.product||x.target,x.detail,toolsBtn('decision','Analisar','',x.id))).join('')||emptyNote('Nada pendente.'),'ShieldCheck');
  const sum=(session.overview?.sales||[]).reduce((a,x)=>a+x.cents,0);
  return `<div class="hubGrid"><div>
+ ${session.overview?adminTotals(session.overview):''}
  ${card('Resultado financeiro',line('Recebimentos confirmados',reais(sum))+line('Despesas registradas',reais(p.total))+line('Resultado após despesas',reais(sum-p.total))+'<small>Acumulado da plataforma, incluindo apoios. Lance tarifas e tributos como despesas.</small><div class="toolActions">'+toolsBtn('expense','Registrar despesa','Plus')+'</div>','WalletCards')}
  ${card('Orçamento mensal de API',['Pulse','Dawn','Zenith'].map(n=>line('ALV '+n,reais(p.spending.find(s=>s.category===n)?.cents||0)+' / '+reais(p.limits[n]||0),toolsBtn('budget','Definir limite','Gauge',n))).join('')+'<small>APIs offline. Limite zero bloqueia novas reservas de custo.</small>')}
  ${card('Últimas despesas',p.expenses.map(e=>line(e.category+' · '+e.note,dateString(e.at),reais(e.cents))).join('')||emptyNote('Nenhuma despesa.'))}
@@ -75,7 +77,7 @@ function adminTools(){
 }
 function reviewCase(key){
  const x=session.panel?.requests.find(s=>s.id===key);if(!x)return;
- const actions=x.kind==='refund'?['refund']:x.kind==='appeal'?['restore']:x.product?['hide','suspend','ban']:[];
+ const actions=!session.developer?(x.kind==='report'&&x.product?['hide']:[]):x.kind==='refund'?['refund']:x.kind==='appeal'?['restore']:x.product?['hide','suspend','ban']:[];
  if(x.status==='open')actions.push('deny');
  const labels={refund:x.status==='processing'?'Conferir estorno':'Estornar valor integral',restore:'Retirar suspensão',hide:'Ocultar produto',suspend:'Ocultar e suspender por 7 dias',ban:'Ocultar e suspender permanentemente',deny:'Recusar pedido'};
  form('Analisar solicitação',`<p data-raw>${esc(x.detail)}</p><small data-raw>${esc(x.product||x.target)}</small><label>Decisão<select name="action" required><option value="">Escolha uma ação</option>${actions.map(a=>`<option value="${a}">${labels[a]}</option>`).join('')}</select></label>

@@ -5,7 +5,7 @@ const publicActions = new Set([
   'backChat','market','plans','pulse','account','login','google','category','detail','sync',
   'close','dismiss','new','start','send','copy','editMessage','revision','reuse','guestInfo'
 ]);
-const accountPages = ['account','achievements','titles','frames','security'];
+const accountPages = ['account','achievements','badges','titles','frames','security'];
 const financePages = ['finance','wallet','plans','limits'];
 const isGuest = () => !session.signed;
 function destination(tab){
@@ -62,7 +62,7 @@ document.addEventListener('change',e=>{
   render();
 });
 function sectionTabs(names){
-  const iconsByTab={account:'UserRound',achievements:'Award',titles:'Stars',frames:'Gem',security:'ShieldCheck',finance:'ReceiptText',wallet:'Coins',plans:'Crown',limits:'Gauge'};
+  const iconsByTab={account:'UserRound',achievements:'Award',badges:'Gem',titles:'Stars',frames:'Gem',security:'ShieldCheck',finance:'ReceiptText',wallet:'Coins',plans:'Crown',limits:'Gauge'};
   const tabs=[accountPages,financePages].find(group=>group.includes(shopTab));
   if(!tabs)return '';
   const words={...names,account:'Perfil',finance:'Pagamentos'};

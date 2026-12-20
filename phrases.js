@@ -1882,3 +1882,41 @@ Object.assign(translations,{
   "Las integraciones externas siguen en desarrollo."
  ]
 });
+
+Object.assign(translations,{
+ "O Google confirma sua identidade e seu e-mail. Sua senha fica no Google.":["Google confirms your identity and email. Your password stays with Google.","Google confirma tu identidad y correo. Tu contraseña se queda en Google."],
+ "Insígnias":["Badges","Insignias"],
+ "As insígnias da primeira edição continuam na conta quando novas conquistas chegam.":["You keep your first edition badges when new achievements arrive.","Conservas las insignias de la primera edición cuando llegan nuevos logros."],
+ "Atlas de Alvynera":["Atlas of Alvynera","Atlas de Alvynera"],
+ "Tesouro de Jade":["Jade Treasure","Tesoro de Jade"],
+ "Pena de Ametista":["Amethyst Quill","Pluma de Amatista"],
+ "Sete Luas":["Seven Moons","Siete Lunas"],
+ "Chegue ao nível VII nas 9 trilhas da primeira edição, incluindo R$ 500 em apoio confirmado ao ALV Pulse.":["Reach level VII in all 9 original tracks, including R$ 500 in confirmed ALV Pulse support.","Alcanza el nivel VII en las 9 rutas originales, incluidos R$ 500 de apoyo confirmado a ALV Pulse."],
+ "Acumule 500 moedas em ganhos e vendas.":["Earn 500 coins from rewards and sales.","Acumula 500 monedas en premios y ventas."],
+ "Guarde 5 prompts pessoais e sincronize a contagem.":["Save 5 personal prompts and sync your count.","Guarda 5 prompts personales y sincroniza el recuento."],
+ "Resgate a visita diária em 7 dias diferentes.":["Claim the daily check-in on 7 different days.","Reclama la visita diaria en 7 días diferentes."],
+ "Obtida em":["Earned on","Obtenida el"],
+ "Progresso do aparelho":["Device progress","Progreso del dispositivo"],
+ "Sincronize apenas as contagens de prompts, favoritos e cápsulas. Os textos ficam no aparelho.":["Sync only the counts of prompts, favorites and capsules. Your text stays on this device.","Sincroniza solo la cantidad de prompts, favoritos y cápsulas. Los textos se quedan en el dispositivo."],
+ "Sincronizar contagens":["Sync counts","Sincronizar recuentos"],
+ "Atualizar coleção":["Refresh collection","Actualizar colección"],
+ "Nova insígnia":["New badge","Nueva insignia"],
+ "Coleção atualizada.":["Collection updated.","Colección actualizada."],
+ "hoje":["today","hoy"],
+ "Moedas de missões hoje":["Mission coins today","Monedas de misiones de hoy"],
+ "Abra uma conversa com histórico para fazer esta missão.":["Open a saved chat to complete this mission.","Abre un chat con historial para completar esta misión."],
+ "Equipe":["Team","Equipo"],
+ "Painel do desenvolvedor":["Developer panel","Panel de desarrollador"],
+ "Denúncias":["Reports","Denuncias"],
+ "Produtos em análise":["Products under review","Productos en revisión"],
+ "Testar assinatura":["Test subscription","Probar suscripción"],
+ "Compare os seis planos sem compras nem cobranças.":["Compare all six plans without a purchase or charge.","Compara los seis planes sin compras ni cargos."],
+ "Abrir simulador":["Open simulator","Abrir simulador"],
+ "Simulação isolada. O plano, o saldo e a cota da conta ficam intactos.":["This simulation leaves the account plan, balance and quota unchanged.","Esta simulación no modifica el plan, el saldo ni la cuota de la cuenta."],
+ "Tamanho do pedido em bytes":["Request size in bytes","Tamaño de la solicitud en bytes"],
+ "Simular":["Simulate","Simular"],
+ "Cota restante":["Remaining quota","Cuota restante"],
+ "O pedido ultrapassa a cota do plano.":["This request exceeds the plan quota.","La solicitud supera la cuota del plan."],
+ "Apenas desenvolvedores.":["Developers only.","Solo desarrolladores."],
+ "Acesso restrito à equipe.":["Staff only.","Solo para el equipo."]
+});

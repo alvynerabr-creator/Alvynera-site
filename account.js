@@ -22,14 +22,14 @@ function identityPage(){
   const me=profile();
   return `<div class="marketTitle"><div><h1>Minha conta</h1></div>
     ${actionBtn('logout','Sair','Unlink')}</div>
-    <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${honorLabel(selectedHonor())}</div><div class="spacer"></div>${actionBtn('settings','Editar perfil','Pencil')}</div>
+    <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${honorLabel(selectedHonor())}${badgeStrip()}</div><div class="spacer"></div>${actionBtn('settings','Editar perfil','Pencil')}</div>
     <div class="accountGrid">
       <div>${!me?'':
       `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>Conta conectada</b></div>
        <p>${({child:'Chat supervisionado. Sem personagens, anúncios, compras ou vendas.',teen:'Proteção reforçada. Personagens e publicação dependem de autorização. Cada compra precisa de aprovação.',seventeen:'Uso independente e personagens com proteção juvenil. Compras com moedas sem autorização familiar.',adult:'Uso independente. Controle as permissões da família e as preferências dos personagens.'})[band()]}</p>
        ${me.characters?`<div class="row"><span>Mostrar personagens</span>${actionBtn('toggleCharacters',state.characters===false?'Ativar':'Ocultar','')}</div>`:''}
-       ${session.admin?actionBtn('admin','Painel administrativo','ShieldCheck','','btn provider'):''}
        </div>`}
+       ${session.admin?actionBtn('admin',session.developer?'Painel do desenvolvedor':'Painel administrativo','ShieldCheck','','btn provider'):''}
        ${agePanel()}</div>
       <div>${me?familyPanel(me):''}${casePanel()}</div>
     </div>`;
