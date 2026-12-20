@@ -158,7 +158,7 @@ function editPrompt(p={},seed=''){
       const text=data.get('text').trim(),name=data.get('name').trim();
       if(!text||!name)return toast('Preencha os campos.',true);
       if(p.id)Object.assign(p,{name,text});else state.prompts.unshift({id:id(),name,text});
-      modal.close();goal('prompt');if(await save())toast('Prompt salvo.');
+      modal.close();capturePeaks(true);goal('prompt');if(await save())toast('Prompt salvo.');if(shopTab==='achievements'||shopTab==='titles')shopView();
     })
 }
 function openTemplate(p){

@@ -1446,3 +1446,325 @@ Object.assign(translations,{
   "Prueba los 12 marcos de perfil."
  ]
 });
+Object.assign(translations,{
+ "Títulos": [
+  "Titles",
+  "Títulos"
+ ],
+ "Conquistas": [
+  "Achievements",
+  "Logros"
+ ],
+ "Oficina de prompts": [
+  "Prompt workshop",
+  "Taller de prompts"
+ ],
+ "Guarde prompts pessoais na sua biblioteca.": [
+  "Save personal prompts in your library.",
+  "Guarda prompts personales en tu biblioteca."
+ ],
+ "Céu estrelado": [
+  "Starry sky",
+  "Cielo estrellado"
+ ],
+ "Marque mensagens como favoritas em conversas salvas.": [
+  "Star messages in saved chats.",
+  "Marca mensajes como favoritos en chats guardados."
+ ],
+ "Crie cápsulas para reutilizar instruções entre conversas.": [
+  "Create capsules to reuse instructions across chats.",
+  "Crea cápsulas para reutilizar instrucciones entre chats."
+ ],
+ "Moedas acumuladas": [
+  "Coins earned",
+  "Monedas acumuladas"
+ ],
+ "Acumule moedas em recompensas e vendas. Gastar não reduz o total.": [
+  "Earn coins from rewards and sales. Spending never reduces this total.",
+  "Acumula monedas con recompensas y ventas. Gastarlas no reduce el total."
+ ],
+ "Missões concluídas": [
+  "Missions completed",
+  "Misiones completadas"
+ ],
+ "Resgate as recompensas das missões diárias na carteira.": [
+  "Claim daily mission rewards in your wallet.",
+  "Recoge las recompensas de misiones diarias en tu cartera."
+ ],
+ "Dias de presença": [
+  "Check-in days",
+  "Días de actividad"
+ ],
+ "Resgate a visita diária na carteira. Os dias podem ser alternados.": [
+  "Claim your daily check-in in your wallet. Days need not be consecutive.",
+  "Recoge la recompensa de visita diaria en tu cartera. Los días no tienen que ser consecutivos."
+ ],
+ "Convites aceitos": [
+  "Successful invites",
+  "Invitaciones aceptadas"
+ ],
+ "Receba a recompensa de indicação por amigos que concluíram uma missão válida.": [
+  "Earn referral rewards when friends complete an eligible mission.",
+  "Recibe recompensas cuando tus amigos completen una misión válida."
+ ],
+ "Criações na loja": [
+  "Store creations",
+  "Creaciones en la tienda"
+ ],
+ "Tenha produtos aprovados e disponíveis na loja.": [
+  "Have approved products available in the store.",
+  "Ten productos aprobados disponibles en la tienda."
+ ],
+ "Apoio ao ALV Pulse": [
+  "ALV Pulse support",
+  "Apoyo a ALV Pulse"
+ ],
+ "Somente apoios confirmados em reais, inclusive anônimos. Estornos deixam de contar.": [
+  "Confirmed BRL contributions, including anonymous ones. Refunds are excluded.",
+  "Solo aportes confirmados en reales, incluidos los anónimos. Los reembolsos se excluyen."
+ ],
+ "1º lugar": [
+  "1st place",
+  "1.er lugar"
+ ],
+ "2º e 3º lugares": [
+  "2nd and 3rd place",
+  "2.º y 3.er lugar"
+ ],
+ "4º ao 10º lugar": [
+  "4th to 10th place",
+  "Del 4.º al 10.º lugar"
+ ],
+ "11º ao 20º lugar": [
+  "11th to 20th place",
+  "Del 11.º al 20.º lugar"
+ ],
+ "Viajante": [
+  "Traveler",
+  "Viajero"
+ ],
+ "Entre Estrelas": [
+  "Among Stars",
+  "Entre Estrellas"
+ ],
+ "Pena de Luz": [
+  "Quill of Light",
+  "Pluma de Luz"
+ ],
+ "Tecelão de Mundos": [
+  "World Weaver",
+  "Tejedor de Mundos"
+ ],
+ "Astrônomo": [
+  "Astronomer",
+  "Astrónomo"
+ ],
+ "Garimpeiro": [
+  "Prospector",
+  "Buscador de Oro"
+ ],
+ "Alquimista": [
+  "Alchemist",
+  "Alquimista"
+ ],
+ "Desbravador": [
+  "Trailblazer",
+  "Explorador"
+ ],
+ "Guardião da Lua": [
+  "Moon Guardian",
+  "Guardián de la Luna"
+ ],
+ "Artista da Casa": [
+  "Resident Artist",
+  "Artista Residente"
+ ],
+ "Visionário": [
+  "Visionary",
+  "Visionario"
+ ],
+ "Faísca do Pulse": [
+  "Pulse Spark",
+  "Chispa de Pulse"
+ ],
+ "Estrela Polar": [
+  "North Star",
+  "Estrella Polar"
+ ],
+ "Órbita de Honra": [
+  "Orbit of Honor",
+  "Órbita de Honor"
+ ],
+ "Aliado do Pulse": [
+  "Pulse Ally",
+  "Aliado de Pulse"
+ ],
+ "Neste aparelho": [
+  "On this device",
+  "En este dispositivo"
+ ],
+ "Na conta": [
+  "Account",
+  "En la cuenta"
+ ],
+ "Com título": [
+  "With titles",
+  "Con título"
+ ],
+ "Liberados": [
+  "Unlocked",
+  "Desbloqueados"
+ ],
+ "Especiais": [
+  "Special",
+  "Especiales"
+ ],
+ "Bloqueados": [
+  "Locked",
+  "Bloqueados"
+ ],
+ "Nível": [
+  "Level",
+  "Nivel"
+ ],
+ "Novo título": [
+  "New title",
+  "Nuevo título"
+ ],
+ "Escolher título": [
+  "Choose title",
+  "Elegir título"
+ ],
+ "Níveis concluídos": [
+  "Levels completed",
+  "Niveles completados"
+ ],
+ "Títulos liberados": [
+  "Titles unlocked",
+  "Títulos desbloqueados"
+ ],
+ "Concluída": [
+  "Completed",
+  "Completado"
+ ],
+ "Título no nível": [
+  "Title at level",
+  "Título en el nivel"
+ ],
+ "Apenas progresso": [
+  "Progress only",
+  "Solo progreso"
+ ],
+ "Neste aparelho, vale o maior número de itens que você manteve de uma vez. As outras conquistas usam os registros da sua conta.": [
+  "Device achievements track the most items saved at once. Other achievements use your account records.",
+  "En este dispositivo cuenta la mayor cantidad de elementos guardados a la vez. Los demás logros usan los registros de tu cuenta."
+ ],
+ "Disponível desde o início": [
+  "Available from the start",
+  "Disponible desde el inicio"
+ ],
+ "Especial": [
+  "Special",
+  "Especial"
+ ],
+ "Inicial": [
+  "Starter",
+  "Inicial"
+ ],
+ "Conquista": [
+  "Achievement",
+  "Logro"
+ ],
+ "Liberado": [
+  "Unlocked",
+  "Desbloqueado"
+ ],
+ "Bloqueado": [
+  "Locked",
+  "Bloqueado"
+ ],
+ "Todos os títulos já foram liberados.": [
+  "All titles are unlocked.",
+  "Ya se desbloquearon todos los títulos."
+ ],
+ "Escolha um título para o perfil. A tabela de apoio mostra o título da posição atual.": [
+  "Choose one profile title. The support leaderboard shows the title of each current position.",
+  "Elige un título para tu perfil. La clasificación muestra el título de cada posición actual."
+ ],
+ "Ver missões": [
+  "View missions",
+  "Ver misiones"
+ ],
+ "Ver ranking": [
+  "View leaderboard",
+  "Ver clasificación"
+ ],
+ "Progresso": [
+  "Progress",
+  "Progreso"
+ ],
+ "Entre na sua conta para registrar esse progresso.": [
+  "Sign in to record this progress.",
+  "Inicia sesión para registrar este progreso."
+ ],
+ "O título acompanha sua posição entre os apoios públicos confirmados.": [
+  "Your title follows your rank among confirmed public supporters.",
+  "El título depende de tu posición entre los aportes públicos confirmados."
+ ],
+ "Este título fica no perfil deste aparelho.": [
+  "This title stays on this device’s profile.",
+  "Este título se guarda en el perfil de este dispositivo."
+ ],
+ "Escolha este título para usar no perfil.": [
+  "Choose this title for your profile.",
+  "Elige este título para tu perfil."
+ ],
+ "Ver conquista": [
+  "View achievement",
+  "Ver logro"
+ ],
+ "Prévia do título": [
+  "Title preview",
+  "Vista previa del título"
+ ],
+ "Remover título": [
+  "Remove title",
+  "Quitar título"
+ ],
+ "Título indisponível para esta conta.": [
+  "Title unavailable for this account.",
+  "Título no disponible para esta cuenta."
+ ],
+ "Título aplicado.": [
+  "Title equipped.",
+  "Título aplicado."
+ ],
+ "Título removido.": [
+  "Title removed.",
+  "Título eliminado."
+ ],
+ "Títulos e conquistas": [
+  "Titles and achievements",
+  "Títulos y logros"
+ ],
+ "Os títulos do ranking mudam com a posição. Em caso de empate, o primeiro apoio confirmado tem prioridade.": [
+  "Titles change with rank. Ties favor the earliest confirmed contribution.",
+  "Los títulos cambian con la posición. En caso de empate se prioriza el primer aporte confirmado."
+ ],
+ "Complete conquistas e escolha seu título de perfil.": [
+  "Earn achievements and choose your profile title.",
+  "Consigue logros y elige tu título de perfil."
+ ],
+ "Criar prompt": [
+  "Create prompt",
+  "Crear prompt"
+ ],
+ "Título": [
+  "Title",
+  "Título"
+ ],
+ "Todos": [
+  "All",
+  "Todos"
+ ]
+});

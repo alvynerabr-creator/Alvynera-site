@@ -89,7 +89,7 @@ function copyDialog(mode,source){
     if(read){
      const copy=await openCopy(source,pass),next=mergeWorkspace(state,copy);
      if(!storageOK)throw Error();
-     await Vault.save(next);state=next;modal.close();render();toast('Cópia restaurada.');return;
+     capturePeaks(false,next);await Vault.save(next);state=next;modal.close();render();toast('Cópia restaurada.');return;
     }
     const blob=await createCopy(packWorkspace(),pass);
     if(cloud){

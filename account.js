@@ -20,7 +20,7 @@ function identityPage(){
   const me=profile();
   return `<div class="marketTitle"><div><h1>Minha conta</h1><p>Acesso, proteção e controles de família</p></div>
     ${session.signed?actionBtn('logout','Sair','Unlink'):''}</div>
-    ${profileFrameLink()}
+    ${rewardShortcuts()}${profileFrameLink()}
     <div class="accountGrid">
       <div>${!session.signed?accountPanel():!me?'<div class="surface"><h3>Conta conectada</h3><p>Verifique sua idade para liberar o acesso.</p></div>':
       `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>Conta conectada</b></div>
@@ -117,11 +117,7 @@ function pulsePage(){
     <div class="foot">${supportChoices.map(v=>actionBtn('contribute',reais(v),'Heart',v)).join('')}</div>
     ${!session.payments?'<small>Pagamentos em reais ainda indisponíveis.</small>':''}
    </div>
-   <div class="surface"><h3>Ranking de apoiadores</h3>
-     <table class="ranking"><thead><tr><th>Posição</th><th>Apoiador</th><th>Apoio em reais</th></tr></thead>
-      <tbody>${pulse.ranking.map((row,i)=>`<tr><td>${i+1}º</td><td data-raw>${esc(row.alias)}</td><td>${reais(row.cents)}</td></tr>`).join('')||`<tr><td colspan="3">${pulseError?'Não foi possível atualizar os dados.':'Ainda não há apoios públicos confirmados.'}</td></tr>`}</tbody></table>
-    <small>O nome só aparece com autorização. Apoios anônimos contam para a meta.</small>
-   </div>`;
+   ${pulseTable()}`;
 }
 function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=false}){
   if(!gate())return;

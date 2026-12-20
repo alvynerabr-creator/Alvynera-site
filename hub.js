@@ -27,7 +27,7 @@ function hubPage(){
 function openHub(key){
  hubTab=Object.hasOwn(hubPages,key)?key:'memories';hubFind='';
  if(hubTab==='lab'&&labDraft===null)labDraft=msg.value;
- if(hubTab==='news'&&state.lastRelease!=='8'){state.lastRelease='8';save()}
+ if(hubTab==='news'&&state.lastRelease!=='9'){state.lastRelease='9';save()}
  enterShop('hub');
 }
 function activeMemories(){
@@ -79,7 +79,7 @@ function capsuleEditor(key,index){
   const name=d.get('name').trim(),text=d.get('text').trim();
   if(!name||!text)return toast('Preencha os campos.',true);
   if(cap)Object.assign(cap,{name,text});else state.capsules.unshift({id:id(),name,text});
-  await hubSave('Cápsula salva.');
+  capturePeaks(true);await hubSave('Cápsula salva.');
  });
 }
 function favoritePage(){
@@ -117,7 +117,7 @@ function appearancePage(){
  ${Object.entries(looks).map(([kind,choices],i)=>card(['Tema','Fundo','Fonte'][i],`<div class="toolActions">${choices.map(([key,name])=>`<button class="btn swatch ${key}" data-do="stylePick" data-v="${kind}:${key}" aria-pressed="${state.look[kind]===key}">${state.look[kind]===key?icon('Check'):''} ${t(name)}</button>`).join('')}</div>`)).join('')}`
 }
 function newsPage(){
- return `<div class="hubGrid"><div>${card('Central de notificações',`<div class="notice">${icon('Sparkles')}<div><b>Alvynera 0.8</b><p>Experimente as 12 molduras de perfil.</p>${toolsBtn("frames","Molduras","Gem")}</div></div>
+ return `<div class="hubGrid"><div>${card('Central de notificações',`<div class="notice">${icon('Sparkles')}<div><b>Alvynera 0.9</b><p>Complete conquistas e escolha seu título de perfil.</p>${toolsBtn("achievements","Conquistas","Award")}</div></div>
  ${state.alerts.map(a=>line(a.title,new Date(a.at).toLocaleString(state.lang))).join('')}
  ${state.alerts.length?toolsBtn('clearAlerts','Limpar notificações','Trash2'):''}`,'Bell')}
  ${card('Conta',line('Avisos de confirmação','Alertas importantes permanecem visíveis.',toolsBtn('noticeToggle',state.notices?'Desativar':'Ativar'))+toolsBtn('account','Conta e segurança','ShieldCheck'))}</div>
@@ -168,7 +168,7 @@ function hubAction(a,v){
   }
   case 'starMsg':case 'starOff':{
     const m=a==='starOff'?chat?.messages[+sub]:current?.messages[+v];if(!m||a==='starMsg'&&temporary)break;
-    m.star=m.star?0:Date.now();const scroll=$('#scroll').scrollTop;hubSave(m.star?'Mensagem favoritada.':'Favorito removido.').then(()=>requestAnimationFrame(()=>$('#scroll').scrollTop=scroll));break
+    m.star=m.star?0:Date.now();capturePeaks(true);const scroll=$('#scroll').scrollTop;hubSave(m.star?'Mensagem favoritada.':'Favorito removido.').then(()=>requestAnimationFrame(()=>$('#scroll').scrollTop=scroll));break
   }
   case 'starJump':if(chat)replaceDraft(()=>{go(chat);requestAnimationFrame(()=>$('.messageBody[data-pos="'+Number(sub)+'"]')?.scrollIntoView({block:'center'}))});break;
   case 'eco':ecoMode(!state.eco);hubSave();break;

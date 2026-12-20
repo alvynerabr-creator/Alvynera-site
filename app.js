@@ -60,7 +60,8 @@ function side(){
   html($('#side'),`<div class="brand flex">${logo}<b>Alvynera</b><span class="spacer"></span>${btn('sidebar','PanelLeft','Recolher menu')}</div>
     <button class="new" data-do="new">${icon('SquarePen')}Nova conversa</button>
     <button class="nav" data-do="search">${icon('Search')}<span>Buscar conversas</span><kbd>Ctrl K</kbd></button>
-    ${nav('hub','Layers','Central','memories','hubShortcut',state.lastRelease==='8'?'':'Nova',shopTab==='hub')}
+    ${nav('hub','Layers','Central','memories','hubShortcut',state.lastRelease==='9'?'':'Nova',shopTab==='hub')}
+    ${nav('achievements','Award','Conquistas','','','',shopTab==='achievements'||shopTab==='titles')}
     ${nav('prompts','BookMarked','Prompts')}
     ${nav('library','Files','Arquivos')}
     ${hasChar()?nav('characters','MessageCircle','Personagens'):''}
@@ -74,7 +75,7 @@ function side(){
     </div>
     ${Vault.protected()?nav('lock','LockKeyhole','Bloquear agora'):''}
     <div id="walletNav"><button data-do="plans">${icon('Crown')}Planos</button><button data-do="wallet" title="${t('Moedas')}">${coinTag(wallet().balance)}</button></div>
-    <div id="account"><button id="profile" data-do="account">${avatar()}<span class="fit"><b data-raw class="block fit">${esc(session.signed?(state.name||t("Minha conta")):t("Entrar"))}</b><small class="block">${t(planNow().title)}</small></span></button>${btn('preferences','Settings','Configurações')}</div>`);
+    <div id="account"><button id="profile" data-do="account">${avatar()}<span class="fit"><b data-raw class="block fit">${esc(session.signed?(state.name||t("Minha conta")):t("Entrar"))}</b><small class="block">${honorLabel(selectedHonor())||t(planNow().title)}</small></span></button>${btn('preferences','Settings','Configurações')}</div>`);
   $('#navbody').scrollTop=top;
 }
 function header(){
@@ -83,7 +84,7 @@ function header(){
     <button id="model" data-do="models" aria-haspopup="true" title="${t('Alterar modelo')}">${icon(m[1])}ALV ${m[0]} ${icon('ChevronDown')}</button>
     <button id="off" data-do="offline" title="${t('Modelo indisponível')}" aria-label="${t('Modelos offline')}">Offline</button>
     <div class="spacer"></div>
-    <button class="icon bellBtn" data-do="hub" data-v="news" aria-label="${t('Notificações')}">${icon('Bell')}${state.lastRelease==='8'?'':'<i></i>'}</button>
+    <button class="icon bellBtn" data-do="hub" data-v="news" aria-label="${t('Notificações')}">${icon('Bell')}${state.lastRelease==='9'?'':'<i></i>'}</button>
     <button class="icon accountIcon"  data-do="account" aria-label="${t(session.signed?'Minha conta':'Entrar')}">${icon(session.signed?'CircleUserRound':'UserRound')}</button>
     <button id="quota"  class="${remaining()<=5?'empty':''}" data-do="quota" title="${t('Cota de uso')}">${icon('Gauge')}${remaining()} / ${state.usage.limit}</button>
     <button id="temporary" class="icon ${temporary?'selected':''}" data-do="temp" aria-label="${t('Conversa temporária')}" aria-pressed="${temporary}" title="${t('Conversa temporária')}">${icon('MessageCircleDashed')}</button>
@@ -331,7 +332,7 @@ function settingsPage(tab=0){
   let body=[
     `<form id="profileForm"><div class="photoRow">${avatar()}<button class="btn" type="button" data-do="photo">Alterar foto</button>${btn('removePhoto','Trash2','Remover foto')}</div>
       <label>Nome de exibição<input data-raw name="display" maxlength="36" value="${esc(state.name)}" placeholder="${t('Visitante')}"></label>
-      <p>Perfil local neste navegador.</p>${actionBtn("frames","Molduras","Gem")} ${openAccount()} ${actionBtn("connectors","Conectores","Unlink")}
+      <p>Perfil local neste navegador.</p>${actionBtn("titles","Títulos","Stars")} ${actionBtn("frames","Molduras","Gem")} ${openAccount()} ${actionBtn("connectors","Conectores","Unlink")}
       <div class="foot"><button class="primary" type="submit">Salvar alterações</button></div></form>`,
     `<p>Proteja o perfil, os anexos e o histórico neste navegador com uma senha local.</p>
       <div class="row"><span>Criptografia local<small>${locked?'Ativada':'Desativada'}</small></span><button class="btn" data-do="password" ${storageOK&&crypto.subtle?'':'disabled'}>${locked?'Alterar senha':'Criar senha'}</button></div>
@@ -540,7 +541,7 @@ document.addEventListener('drop',e=>{
 });
 function start(){
   activity();temporary=!state.history;app.hidden=false;
-  initHub();initStore();state.prompts??=[];state.drafts??={};
+  initHub();state.prompts??=[];capturePeaks();initStore();state.drafts??={};
   if(!temporary){
     const chat=state.chats.find(c=>c.id===state.lastDraft&&c.draft);
     if(chat){current=chat;scope=chat.space}

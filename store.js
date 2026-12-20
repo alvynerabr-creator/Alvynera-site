@@ -28,7 +28,7 @@ const allItems=()=>[...catalog,...community];
 const product=k=>allItems().find(p=>p.key===k);
 const entitled=p=>p.mine||wallet().items.includes(p.key)||!!(p.minPlan&&planId()>=p.minPlan&&!p.coinsOnly);
 const categories=['Tudo',...offerKinds,'Curtidos','Meus itens'];
-const shopLinks={hub:'#central',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
+const shopLinks={hub:'#central',achievements:'#conquistas',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
 const loginLink=()=>openAccount();
 const external=(section,label)=>`<a class="primary" target="_top" href="${esc(salesOrigin())}/${section}">${label} ${icon('ArrowRight')}</a>`;
 function initStore(){
@@ -54,7 +54,7 @@ async function refreshStore(){
   await Promise.all([
     api('config').then(v=>{config=v;serverState={online:true,maintenance:v.maintenance};voteTotals=v.votes||{}}).catch(()=>{serverState={online:false};config={host:'',age:false,payments:false}}),
     api('pulse').then(r=>{pulse=r;pulseError=false}).catch(()=>{pulseError=true}),
-    onSite?api('me').then(v=>{if(run!==refreshCount)return;if((v.vaultId||'')!==vaultUser){forgetSession();return}session=v;accountError=false;
+    onSite?api('me').then(v=>{if(run!==refreshCount)return;if((v.vaultId||'')!==vaultUser){forgetSession();return}announceOnlineLevels(session.honors,v.honors);session=v;accountError=false;
       armSessionTimer();frameTimer()}).catch(()=>{if(run===refreshCount){accountError=true;if(!vaultUser)session={signed:false}}}):null,
     api('catalog').then(({products})=>{catalogError=false;community=products.map(p=>({...p,key:p.id,format:p.kind==='Prompts'?'Prompt':p.kind,remote:true}))}).catch(()=>{catalogError=true})
   ]);
@@ -90,20 +90,23 @@ function enterShop(tab){
   side();shopView();$('#market').scrollTop=0;
 }
 function shopView(){
-  const names={hub:'Central',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Análise'};
+  const names={hub:'Central',achievements:'Conquistas',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Análise'};
   const tab=(k,ic)=>`<button class="${shopTab===k?'active':''}" data-do="${k}">${icon(ic)}${names[k]}</button>`;
   document.title='Alvynera — '+t(names[shopTab]);
   html($('#market'),`<div class="marketBar">
      <button data-do="backChat" class="backChat">${icon('ArrowLeft')}Chat</button>
      <div class="spacer"></div>${openAccount()}
      <button class="value" data-do="wallet" aria-label="${t('Moedas')} · ${wallet().balance}">${coinTag(wallet().balance)}</button>
-     </div><div class="storePage"><div class="marketTabs" ${shopTab==='hub'?'hidden':''}>${tab('market','Store')}${tab('frames','Gem')}${tab('plans','Crown')}${tab('wallet','Coins')}${tab('finance','WalletCards')}${tab('limits','Gauge')}${tab('pulse','Heart')}${shopTab==='publish'?tab('publish','Upload'):''}${session.admin?tab('admin','ShieldCheck'):''}</div>
+     </div><div class="storePage"><div class="marketTabs" ${['hub','achievements','titles'].includes(shopTab)?'hidden':''}>${tab('market','Store')}${tab('frames','Gem')}${tab('plans','Crown')}${tab('wallet','Coins')}${tab('finance','WalletCards')}${tab('limits','Gauge')}${tab('pulse','Heart')}${shopTab==='publish'?tab('publish','Upload'):''}${session.admin?tab('admin','ShieldCheck'):''}</div>
      ${accountError?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
      ${serverState?.maintenance?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
-     ${({hub:hubPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
+     ${({hub:hubPage,achievements:achievementsPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);
   if(shopTab==='hub')hubEvents();
   if(shopTab==='frames')bindFrames();
+  if((shopTab==='achievements'||shopTab==='titles')&&matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const el=$('[data-do="titleMotion"]');el.disabled=true;el.setAttribute('aria-pressed','false');el.title=t('Movimento reduzido no aparelho');
+  }
   if(shopTab==='market'){
     $('#shopSearch').oninput=e=>{term=e.target.value;paintCatalog()};paintCatalog();
   }
@@ -212,7 +215,7 @@ function walletPage(){
     <div><b>${reais(w.balance)}</b><small class="block">Equivalência na loja</small></div></div>
     ${!usable()?`<div class="notice guestNotice"><span>${gateMessage()}</span>${openAccount()}</div>`:''}
     <div class="frameProfile"><span>O anúncio de teste oferece crédito de chat.</span>${actionBtn("limits","Ver cota","Gauge")}</div>
-    <div class="missionTitle"><h3>Ganhar moedas</h3>${actionBtn('finance','Financeiro','WalletCards')}</div>
+    <div class="missionTitle"><h3>Ganhar moedas</h3>${actionBtn('achievements','Conquistas','Award')}</div>
     <div class="ledger missions">${missions.map(m=>{
       const ready=m.id==='daily'||bank().goals[m.id]===dayKey(),done=missionDone(m.id);
       return `<div class="row"><div class="flex">${icon(m.icon,'mint')}<span>${t(m.name)}<small>+${m.amount} ${t('moedas por dia')}</small></span></div>
@@ -429,7 +432,7 @@ async function reviewOffer(p){
 }
 function storeAction(a,v,b){
   if(!state.store)return false;
-  if(frameAction(a,v)||hubAction(a,v)||extrasAction(a,v))return true;
+  if(honorsAction(a,v)||frameAction(a,v)||hubAction(a,v)||extrasAction(a,v))return true;
   const p=product(v),error=e=>toast(e.message,true);
   switch(a){
     case 'frames':case 'finance':case 'market':case 'plans':case 'wallet':case 'publish':case 'admin':enterShop(a);break;
