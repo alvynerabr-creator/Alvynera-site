@@ -63,7 +63,7 @@ async function saveVisibility(value,b){
  }catch(e){toast(e.message,true)}finally{b.disabled=false;savingPrivacy=false}
 }
 function forumPage(){
- const tabs={all:'Recentes',open:'Em aberto',...(!isGuest()?{mine:'Meus posts'}:{}),...(session.admin?{review:'Moderação'}:{})};
+ const tabs={all:'Recentes',open:'Em aberto',...(!isGuest()?{mine:'Meus posts'}:{}),...(staffCan('forum')?{review:'Moderação'}:{})};
  const tabButton=(mode,label)=>`<button class="forumTab" type="button" aria-pressed="${discussion.mode===mode}" data-do="forumMode" data-v="${mode}">${esc(t(label))}</button>`;
  const category=(kind,label)=>`<button class="forumChip ${kind}" type="button" aria-pressed="${discussion.kind===kind}" data-do="forumKind" data-v="${kind}">${kind?icon(discussionTypes[kind]):''} ${esc(t(label))}</button>`;
  return `<div class="forumHero"><div><h1>Fórum da Alvynera</h1><p>Tire dúvidas, proponha melhorias e conte o que deu errado.</p></div>
@@ -76,7 +76,7 @@ function forumPage(){
  <p>Fale sobre o chat, a loja, os planos ou outros recursos da Alvynera.</p>
  <p>Para relatar um erro, descreva o que tentou e o que apareceu. Esconda nomes, e-mails, senhas e códigos nas imagens.</p>
  <p>Cobranças e dados de conta devem ser tratados em privado.</p>
- ${isGuest()?'<small>Leitura pública. Entre para participar.</small>':`<small>${t('Sua assinatura no fórum')} · ${esc(visibleAuthor(false))}</small>`}
+ ${isGuest()?'<small>Acesso para contas verificadas de 13 anos ou mais.</small>':`<small>${t('Sua assinatura no fórum')} · ${esc(visibleAuthor(false))}</small>`}
  <details><summary>Como publicar uma imagem?</summary><p>No novo tópico, escolha uma foto ou captura e descreva a imagem. O tópico fica em análise até a aprovação.</p></details>
  <details><summary>Como ficar anônimo?</summary><p>Em Configurações, abra Privacidade e escolha Ocultar tudo ou personalize cada opção.</p></details>
  </aside></div>`;
@@ -88,21 +88,22 @@ function visibleAuthor(reply){
 const pictureURL=id=>siteOrigin+'/api/forum-image?id='+encodeURIComponent(id);
 function byline(p){
  const who=esc(p.author||t('Anônimo'));
- return `<div class="forumBy"><span>${p.handle?`<button class="link" data-do="publicProfile" data-v="${esc(p.handle)}" data-raw>${who}</button>`:`<span data-raw>${who}</span>`} ${p.own?' · '+t('Você'):''}</span> · ${esc(dateString(p.at))} ${p.state==='review'?`<b>${t('Em análise')}</b>`:''} ${p.solved?`<b>${t('Resolvido')}</b>`:''}</div>`;
+ return `<div class="forumBy"><span>${p.handle?`<button class="link" data-do="publicProfile" data-v="${esc(p.handle)}" data-raw>${who}</button>`:`<span data-raw>${who}</span>`} ${p.official?`<b class="officialLabel">${icon('ShieldCheck')}${alvClasses[p.official][0]} · Alvynera</b>`:''} ${p.own?' · '+t('Você'):''}</span> · ${esc(dateString(p.at))} ${p.state==='review'?`<b>${t('Em análise')}</b>`:''} ${p.solved?`<b>${t('Resolvido')}</b>`:''}</div>`;
 }
 function forumEntry(p,detail=false){
  const button=(a,label,ic='',cls='link')=>forumButton(a,label,ic,p.id,cls);
- const reply=!!p.parent,review=discussion.mode==='review'&&session.admin;
+ const reply=!!p.parent,review=discussion.mode==='review'&&staffCan('forum');
  const topicId=p.parent||p.id;
  return `<article class="forumEntry ${detail?'forumDetail':''}">
  <div class="topicMeta"><span class="forumTag ${p.category}">${icon(discussionTypes[p.category])} ${t(reply?'Resposta':forumKinds[p.category])}</span>${byline(p)}</div>
  ${reply?'':detail?`<h2 data-raw>${esc(p.headline)}</h2>`:`<button data-raw class="topicTitle" data-do="topicOpen" data-v="${topicId}">${esc(p.headline)}</button>`}
+ ${p.stage?`<div class="staffLine"><b class="mint">${ideaStages[p.stage]}</b>${staffCan('forum')&&!p.own&&p.state==='live'?forumButton('ideaStage','Alterar etapa','',p.id+':'+p.stage):''}</div>`:''}
  <p data-raw class="forumBody ${!detail&&!review?'shortBody':''}">${esc(p.body)}</p>
  ${p.image?`<button class="topicPicture ${detail||review?'':'smallPicture'}" data-do="viewPicture" data-v="${p.id}"><img src="${pictureURL(p.id)}" loading="lazy" alt="${esc(p.alt)}" data-raw></button>`:''}
  <div class="forumTools">
  ${!detail?forumButton('topicOpen',reply?'Ver tópico':num(p.count)+' '+t(p.count===1?'resposta':'respostas'),'MessageSquare',topicId,'link'):''}
  ${!reply&&detail&&p.state==='live'?button('answerTopic','Responder','MessageSquare','btn'):''}
- ${!reply&&detail&&p.state==='live'&&(p.own||session.admin)?button('forumSolve',p.solved?'Reabrir':'Marcar como resolvido'):''}
+ ${!reply&&detail&&p.state==='live'&&(p.own||staffCan('forum'))?button('forumSolve',p.solved?'Reabrir':'Marcar como resolvido'):''}
  ${p.own?button('forumRemove','Excluir','Trash2'):!isGuest()&&p.state==='live'&&!review?button('forumFlag','Denunciar'):''}
  ${review&&!p.own?`<b>${p.flags?num(p.flags)+' '+t('denúncias'):t('Imagem')}</b>${button('forumApprove',p.state==='review'?'Aprovar':'Manter','Check','btn')}${button('forumHide','Ocultar','EyeOff','btn')}`:''}
  </div></article>`;
@@ -221,6 +222,12 @@ function forumAction(a,v,b){
   case 'viewPicture':show('Imagem',`<img class="forumLightbox" alt="${t('Imagem')}" src="${pictureURL(v)}">`,true);break;
   case 'publicProfile':profileCard(v);break;
   case 'maskNow':toggleAnonymity(b);break;
+  case 'ideaStage':{
+   const [id,current]=v.split(':');
+   form('Etapa da sugestão',`<label>Andamento<select name="stage">${Object.entries(ideaStages).map(([k,l])=>`<option value="${k}" ${k===current?'selected':''}>${l}</option>`).join('')}</select></label>`,'Atualizar',async d=>{
+    try{await api('forum',{action:'stage',stage:d.get('stage'),id});modal.close();shopView()}catch(e){toast(e.message,true)}
+   });break;
+  }
   case 'forumSolve':changeTopic('solve',v);break;
   case 'forumRemove':confirmBox('Excluir publicação?','Ao excluir um tópico, todas as respostas também serão removidas.',()=>changeTopic('remove',v));break;
   case 'forumFlag':confirmBox('Denunciar publicação?','A equipe vai analisar este conteúdo.',()=>changeTopic('flag',v));break;

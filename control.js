@@ -65,7 +65,7 @@ function bonusPanel(){
 }
 function adminTools(){
  const p=session.panel;if(!session.admin||!p)return '';
- if(!session.developer)return card('Denúncias',p.requests.map(x=>line(x.product||x.target,x.detail,toolsBtn('decision','Analisar','',x.id))).join('')||emptyNote('Nada pendente.'),'ShieldCheck');
+ if(!session.founder)return card('Denúncias',p.requests.map(x=>line(x.product||x.target,x.detail,toolsBtn('decision','Analisar','',x.id))).join('')||emptyNote('Nada pendente.'),'ShieldCheck');
  const sum=(session.overview?.sales||[]).reduce((a,x)=>a+x.cents,0);
  return `<div class="hubGrid"><div>
  ${session.overview?adminTotals(session.overview):''}
@@ -80,7 +80,7 @@ function adminTools(){
 }
 function reviewCase(key){
  const x=session.panel?.requests.find(s=>s.id===key);if(!x)return;
- const actions=!session.developer?(x.kind==='report'&&x.product?['hide']:[]):x.kind==='device'?['reassign']:x.kind==='refund'?['refund']:x.kind==='appeal'?['restore']:x.product?['hide','suspend','ban']:[];
+ const actions=!session.founder?(x.kind==='report'&&x.product?['hide']:[]):x.kind==='device'?['reassign']:x.kind==='refund'?['refund']:x.kind==='appeal'?['restore']:x.product?['hide','suspend','ban']:[];
  if(x.status==='open')actions.push('deny');
  const labels={reassign:'Transferir a cota grátis para quem solicitou',refund:x.status==='processing'?'Conferir estorno':'Estornar valor integral',restore:'Retirar suspensão',hide:'Ocultar produto',suspend:'Ocultar e suspender por 7 dias',ban:'Ocultar e suspender permanentemente',deny:'Recusar pedido'};
  form('Analisar solicitação',`<p data-raw>${esc(x.detail)}</p><small data-raw>${esc(x.kind==='device'?t('Essa decisão muda a conta que usa a cota grátis neste navegador.'):x.product||x.target)}</small><label>Decisão<select name="action" required><option value="">Escolha uma ação</option>${actions.map(a=>`<option value="${a}">${labels[a]}</option>`).join('')}</select></label>

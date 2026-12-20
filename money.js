@@ -26,11 +26,11 @@ function securityPanel(){
 function agePanel(){
  return `<section class="surface"><div class="flex">${icon('ScanText','mint')}<h3>Verificação de idade</h3></div>
    <p>Um serviço externo fará a verificação facial. A Alvynera receberá a faixa etária, sem guardar uma foto do seu rosto.</p>
-   ${profile()?`<div class="row"><b>Faixa verificada</b><span>${t(ageBands[band()])}</span></div>`:
+   ${profile()?`<div class="row"><b>Faixa verificada</b><span>${t(ageLabel[profile().ageClass]||ageBands[band()])}</span></div>`:
     `<button class="btn provider" data-do="ageStart" ${session.signed&&session.age?'':'disabled'}>${session.pendingAge?'Reiniciar verificação':'Verificar idade'} ${!config.age?'<small>Em breve</small>':''}</button>
     ${session.pendingAge?actionBtn('ageCheck','Conferir resultado','Check','','primary provider'):''}
     <small>${!config.age?'O serviço ainda não está conectado.':!session.signed?'Entre na sua conta para verificar a idade.':'Confirme a faixa etária para liberar os recursos permitidos.'}</small>`}
-  <details><summary>Regras por idade</summary><p>Até 12 anos, supervisão familiar e sem personagens. Dos 13 aos 16, o responsável autoriza ações sensíveis. Aos 17, uso independente com proteção juvenil. Anúncios e pagamentos em reais exigem 18 anos.</p></details></section>`
+  <details><summary>Regras por idade</summary><p>A leitura do fórum e a loja exigem 13 anos ou mais e idade verificada. Até os 12 anos, use o chat protegido com supervisão. Dos 13 aos 17, cada compra com moedas exige autorização de um responsável. Anúncios e pagamento em reais exigem 18 anos.</p></details></section>`
 }
 function adBanner(){
  if(profile()&&band()!=='adult')return '';

@@ -1,0 +1,36 @@
+/* Portal uses the account theme and native, keyboard-accessible controls. */
+.staffPortal{max-width:1050px;margin:auto}
+.staffKicker{color:var(--mint);text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:700}
+.staffPortal .marketTitle h1{margin:6px 0}
+.staffPortal .surface,.staffLocked{margin:0;min-width:0;overflow-wrap:anywhere}
+.staffPortal .surface p,.staffPortal small,.staffJoin p,.staffLocked p{color:var(--muted);line-height:1.55;display:block;margin:6px 0 12px}
+.staffPortal h2{font:400 clamp(26px,4vw,38px) Lora,serif;margin:8px 0}
+#staffTabs,.staffButtons,.staffChips{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#staffTabs{border-bottom:1px solid var(--stroke);padding:0 0 12px;margin-bottom:18px}
+#staffTabs button,.staffChips span{padding:8px 12px;color:var(--muted);font-size:14px}
+#staffTabs button[aria-pressed=true],.staffChips span{background:#93ebd612;color:var(--mint)}
+.staffChips span{border-radius:8px;font-size:13px}
+.staffChips{margin-top:14px}
+.staffPortal .staffWelcome{display:flex;align-items:center;justify-content:space-between;padding:clamp(18px,4vw,36px);background:radial-gradient(ellipse at 95% 115%,#125a6766,transparent 76%),linear-gradient(110deg,#132435,#172441)}
+.staffWelcome p{max-width:50ch}
+.staffStamp{display:grid;place-items:center;flex:none;width:86px;aspect-ratio:1;border:1px solid #a1f1d9aa;border-radius:50%;outline:1px solid #a1f1d933;outline-offset:6px;color:var(--mint);font:24px Lora;margin:14px}
+.staffStats,.riskInputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px;margin:12px 0}
+.staffStats:empty{display:none}
+.staffStat{border:1px solid var(--stroke);border-radius:14px;padding:14px;background:#12233366}
+.staffStat strong{font-size:24px;display:block;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.staffStat span,.riskInputs label{color:var(--muted);font-size:13px}
+.riskInputs input{display:block;min-width:0;width:100%;margin-top:6px;color:var(--ink);border:1px solid var(--stroke);background:var(--night);border-radius:8px;padding:10px}
+#riskResult{display:block;color:var(--mint);margin-top:20px;font-weight:bold}
+.staffLine{display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding-block:16px;border-bottom:1px solid var(--stroke)}
+.staffLine:last-child{border:none}
+.staffLine>div:first-child,.staffLine>b+div{flex:1 1 210px;min-width:0}
+.staffLine small,.staffPortal .staffLine p{margin:5px 0}
+.staffJoin{font-size:14px;padding:12px 0;color:var(--muted)}
+.staffJoin summary{cursor:pointer}
+#toolList{border:1px solid var(--stroke);border-radius:12px;padding:12px;min-width:0}
+#toolList label{display:flex;flex-direction:row;align-items:center;gap:10px;margin-block:6px}
+#toolList input[type=checkbox]{width:18px;min-height:18px;height:18px;margin:0;accent-color:var(--mint)}
+.staffPortal :focus-visible,#toolList :focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+@media(max-width:540px){.staffStamp{display:none}#staffTabs{gap:3px}#staffTabs button{font-size:13px;padding:9px}.staffPortal .marketTitle{flex-wrap:wrap}.staffStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.forumBy .officialLabel{display:inline-flex;align-items:center;gap:4px;margin-left:6px;color:var(--mint);font-size:12px}
+.officialLabel svg{height:15px;width:15px}

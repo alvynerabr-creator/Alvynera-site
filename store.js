@@ -20,7 +20,8 @@ const bank=()=>state.store;
 const wallet=()=>session.signed?session.wallet:bank();
 const planId=()=>wallet().expires>Date.now()?wallet().plan:0;
 const planNow=()=>plans[planId()];
-const canUseModel=i=>allowsModel(isGuest()?0:planId(),i);
+const communityAccess=()=>session.signed&&['teen','seventeen','adult'].includes(band())&&!session.restriction;
+const canUseModel=i=>allowsModel(communityAccess()?planId():0,i);
 const tierLabel=i=>t('A partir de')+' '+t(plans[minimumTier[i]].title);
 const planModels=tier=>models.filter((m,i)=>allowsModel(tier,i)).map(([name])=>'ALV '+name).join(' · ');
 function ensureModel(){
@@ -69,7 +70,7 @@ async function refreshConfig(run){
     serverState={online:false};config={host:'',age:false,payments:false};
   }
   checkingGoogle=false;
-  // Login can be ready before the public catalog and donation ranking.
+  // The catalog is fetched only after the account's access has been checked.
   if(!unlocking&&shopTab==='login')shopView();
 }
 async function refreshStore(){
@@ -81,8 +82,16 @@ async function refreshStore(){
       if(session.details&&runProfile!==profileRevision)v.details=session.details;
       session=v;accountError=false;
       armSessionTimer();frameTimer()}).catch(()=>{if(run===refreshCount){accountError=true;if(!vaultUser)session={signed:false}}}):null,
-    api('catalog').then(({products})=>{catalogError=false;community=products.map(p=>({...p,key:p.id,format:p.kind==='Prompts'?'Prompt':p.kind,remote:true}))}).catch(()=>{catalogError=true})
   ]);
+  if(run!==refreshCount)return;
+  community=[];catalogError=false;
+  if(onSite&&communityAccess()&&!accountError){
+    try{
+      const {products}=await api('catalog');
+      if(run!==refreshCount)return;
+      community=products.map(p=>({...p,key:p.id,format:p.kind==='Prompts'?'Prompt':p.kind,remote:true}));
+    }catch{if(run===refreshCount)catalogError=true}
+  }
   if(run!==refreshCount)return;
   for(const p of community)p.mine=session.mine?.some(m=>m.id===p.id);
   if(unlocking)return;
@@ -127,6 +136,12 @@ function shopView(){
      ${btn('sidebar','Menu','Abrir menu','icon sectionMenu')}
      <button data-do="backChat" class="backChat">${icon('ArrowLeft')}Chat</button>
      </div>`:'';
+  if(['forum','market','publish'].includes(shopTab)&&!communityAccess()){
+    html($('#market'),`${top}<div class="storePage"><div class="marketTitle"><h1>${t(names[shopTab])}</h1></div>
+    <section class="surface staffLocked">${icon('LockKeyhole')}<h2>${session.restriction?'Conta suspensa':'Área para maiores de 12 anos'}</h2>
+    <p>${session.restriction?'Consulte sua conta para recorrer.':!profile()?'Confirme que você tem 13 anos ou mais para entrar. '+(session.age?'':'A verificação de idade ainda está indisponível.'):'Esta seção fica indisponível para a sua faixa etária.'}</p>
+    ${actionBtn('account','Minha conta','ShieldCheck')}</section></div>`);return;
+  }
   html($('#market'),`${top}<div class="storePage">
      ${session.signed?sectionTabs(names):''}
      ${accountError&&(shopTab!=='login'||config.host)?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
@@ -135,6 +150,7 @@ function shopView(){
      </div>`);
   if(shopTab==='hub'){hubEvents();if(hubTab==='visibility')bindVisibility()}
   if(shopTab==='forum')bindForum();
+  if(shopTab==='admin'&&session.staff?.job)bindStaffPortal();
   if(shopTab==='frames')bindFrames();
   if((shopTab==='achievements'||shopTab==='titles')&&matchMedia('(prefers-reduced-motion: reduce)').matches){
     const el=$('[data-do="titleMotion"]');el.disabled=true;el.setAttribute('aria-pressed','false');el.title=t('Movimento reduzido no aparelho');
@@ -484,10 +500,7 @@ window.addEventListener('message',async e=>{
 function adminPage(){
   if(!onSite)return `<div class="notice">${external('#admin','Abrir painel')}</div>`;
   if(!session.signed)return `<div class="notice guestNotice"><span>Entre com a conta administradora.</span>${loginLink('#admin')}</div>`;
-  if(!session.admin)return '<div class="notice">Acesso restrito à administração.</div>';
-  return `<div class="marketTitle"><div><h1>${session.developer?t('Painel do desenvolvedor'):t('Painel administrativo')}</h1></div><button class="btn" data-do="sync">Atualizar</button></div>
-   <div class="staffSections"><div class="surface badgeSync"><div><h3>Testar assinatura</h3><p>Compare os seis planos sem compras nem cobranças.</p></div>${actionBtn('testPlans','Abrir simulador','Gauge')}</div>
-   <div class="surface"><h3>Produtos em análise</h3>${session.pending.map(p=>offerEntry(p,true)).join('')||'<p>Nenhum produto em análise.</p>'}</div>${adminTools()}</div>`;
+  return staffPortal();
 }
 async function getFile(p,inspect=false){
   const res=await fetch('/api/file?id='+encodeURIComponent(p.id||p.key),{cache:'no-store'});
@@ -504,7 +517,7 @@ async function getFile(p,inspect=false){
   download(name,url);setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 async function reviewOffer(p){
-  if(!session.admin||!p)return;
+  if(!staffCan('market')||!p)return;
   const content=p.kind==='Prompts'?`<pre data-raw>${esc(await getFile(p,true))}</pre>`:`<button type="button" class="btn" data-do="inspect" data-v="${p.id}">Baixar arquivo para análise</button>`;
   form('Analisar produto',`<h3 data-raw>${esc(p.name)}</h3><p data-raw>${esc(p.info)}</p>
     <small>${esc(p.filename)} · ${Math.ceil(p.size/1024)} KB</small>${content}

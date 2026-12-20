@@ -1,6 +1,6 @@
 # Configuração da conta Alvynera
 
-A loja e o chat funcionam como visitante enquanto o acesso externo estiver desligado. O GitHub Pages publica a interface. A API comercial usa o servidor da Alvynera. O serviço desta pasta oferece uma origem HTTPS própria para entrar pelo Google e navegar com a sessão ativa. Ele também entrega a mesma interface nessa origem e encaminha apenas os pedidos necessários à API. O domínio de entrada deve permanecer o mesmo nos retornos de verificação e de pagamento.
+Visitantes podem usar o chat temporário offline, consultar os planos e ver a campanha do ALV Pulse. A loja e o fórum exigem conta com idade verificada a partir de 13 anos. O GitHub Pages publica a interface. A API comercial usa o servidor da Alvynera. O serviço desta pasta oferece uma origem HTTPS própria para entrar pelo Google e navegar com a sessão ativa. Ele também entrega a mesma interface nessa origem e encaminha apenas os pedidos necessários à API. O domínio de entrada deve permanecer o mesmo nos retornos de verificação e de pagamento.
 
 ## Serviço de contas publicado
 
@@ -86,14 +86,17 @@ WHERE email = lower('conta-oficial@exemplo.invalid')
   AND expires > unixepoch() * 1000
 ```
 
-Confira se há exatamente um identificador e mantenha-o como texto, sem arredondar ou colocar o prefixo `g_`. Na API da Alvynera, guarde o e-mail e esse `sub` em configuração privada. Faça o mesmo com outra conta de confiança para o desenvolvedor. Deixe o segundo par sem configurar até escolher essa conta. Ative a verificação em duas etapas no Google para ambas.
+Mantenha o identificador como texto, sem o prefixo `g_`. Guarde os pares somente na configuração privada da API. Use contas distintas para funções fixas. Ative a verificação em duas etapas no provedor de login.
 
-| Função | Par de variáveis na API | Ações |
+| Função fixa | Variáveis privadas da API | Ações |
 | --- | --- | --- |
-| Administrador | `ALV_ADMIN_EMAIL` e `ALV_ADMIN_SUB` | Analisa produtos de terceiros, define preços, trata denúncias, pode ocultar produtos e simular os seis planos. |
-| Desenvolvedor | `ALV_DEVELOPER_EMAIL` e `ALV_DEVELOPER_SUB` | Inclui as ações acima e libera orçamento, financeiro, manutenção, cupons, auditoria, suspensões, recursos e reembolsos disponíveis na plataforma. |
+| Fundador | `ALV_FOUNDER_EMAIL` e `ALV_FOUNDER_SUB` | Gerencia equipe, auditoria, orçamento, financeiro, manutenção e demais ferramentas disponíveis. |
+| Desenvolvedor | `ALV_DEVELOPER_EMAIL` e `ALV_DEVELOPER_SUB` | Indicadores técnicos e laboratório de planos. |
+| Administrador | `ALV_ADMIN_EMAIL` e `ALV_ADMIN_SUB` | Modera fórum e analisa produtos e denúncias com a idade exigida. |
 
-Ambos os campos da função precisam conferir com a sessão validada. Se a mesma identidade receber os dois pares, prevalece desenvolvedor. Nenhum painel dá acesso às senhas ou conversas privadas. Para revogar o acesso, remova o par da API, aplique a alteração e encerre as sessões dessa conta. Confira **Minha conta → Painel administrativo** ou **Painel do desenvolvedor → Abrir simulador**. O simulador calcula o custo de uma mensagem fictícia e mostra cota, itens e moldura. Não ativa assinatura, não movimenta o saldo e não chama o provedor de pagamentos.
+A sessão deve corresponder aos dois valores. A ordem de resolução para um par duplicado é FND, DEV e ADM. Acesse **Minha conta → Portal da equipe → Desenvolvimento → Abrir simulador** para comparar planos. O simulador não altera saldos, cotas ou assinaturas. Para retirar uma função fixa, remova todos os pares referentes à conta na API, reaplique a configuração e encerre as sessões.
+
+Para os demais integrantes, utilize os convites, os prazos e a suspensão do portal. Consulte o [plano de trabalho e a matriz de acesso](PLANO.md). O portal não dá acesso à caixa de e-mail, às senhas ou ao histórico de conversas privadas.
 
 ### Se o acesso falhar
 
@@ -142,7 +145,7 @@ Aplique novamente o arquivo de estrutura do banco de sessões antes de usar a ve
 
 * A Biblioteca separa perfis por conta e mantém a memória desligada até o usuário ativá-la. O modo temporário ignora memórias. O modo visitante atual não abre dados antigos salvos no navegador. Faça um backup com senha ao trocar de endereço ou aparelho.
 * O envio e a importação de cópias são manuais. Não há compartilhamento automático de históricos. Uma cópia online por conta verificada é mantida, com limite de 12 MB. Memórias importadas começam pausadas. A senha da cópia não é enviada à loja.
-* No painel do desenvolvedor, a conta de desenvolvimento pode registrar custos, definir limites de reserva de API por modelo, gerenciar cupons, aplicar manutenção e revisar solicitações. O valor após despesas depende dos gastos lançados. As APIs de inferência permanecem offline. Antes de conectá-las, use a reserva atômica de custo no servidor e concilie o valor efetivo após cada chamada.
+* No portal da equipe, o fundador pode registrar custos, definir limites de reserva de API por modelo, gerenciar cupons, aplicar manutenção e revisar solicitações. O valor após despesas depende dos gastos lançados. As APIs de inferência permanecem offline. Antes de conectá-las, use a reserva atômica de custo no servidor e concilie o valor efetivo após cada chamada.
 * Login e idade verificada são necessários para usar a carteira. As missões de conteúdo local registram o tipo da ação no servidor sem transferir os textos. Não atribua valor de saque às moedas. Essa validação não comprova que a pessoa realizou o trabalho ou que duas contas são de pessoas distintas.
 * Reembolsos confirmados saem da receita e do ranking. Não há cobrança ativa nesta versão. Teste a integração real em ambiente apropriado antes de aceitar valores. A moderação dos personagens entrará em outra etapa.
 
@@ -164,7 +167,7 @@ O servidor calcula o progresso de moedas ganhas, missões resgatadas, presença,
 
 ## Versão 0.10
 
-A área pública oferece chat temporário com texto, catálogo, comparação de planos e ranking do ALV Pulse. A opção Entrar e os links privados levam a #entrar quando a sessão está ausente. O login real depende da configuração do provedor Google. O visitante pode guardar o idioma e um código de indicação. A aplicação não abre o banco de conversas nem salva rascunhos ou personalização nesse modo. Dados legados de visitantes ficam intactos e não são associados a uma conta.
+A área pública oferece chat temporário com texto, comparação de planos e ranking do ALV Pulse. A opção Entrar e os links privados levam a #entrar quando a sessão está ausente. O login real depende da configuração do provedor Google. O visitante pode guardar o idioma e um código de indicação. A aplicação não abre o banco de conversas nem salva rascunhos ou personalização nesse modo. Dados legados de visitantes ficam intactos e não são associados a uma conta.
 
 A simulação limita o visitante a pedidos de até 12 pontos no Pulse. O plano grátis com conta mantém 60 pontos diários. As mensagens offline não geram débito. Antes de conectar a IA, o servidor de inferência deve calcular o custo e controlar a cota diária acumulada também para visitantes. A estimativa no navegador serve apenas para orientar o uso.
 
@@ -178,7 +181,7 @@ A simulação limita o visitante a pedidos de até 12 pontos no Pulse. O plano g
 
 ### Fórum e privacidade
 
-O [fórum](https://alvynerabr-creator.github.io/Alvynera-site/#forum) recebe perguntas, sugestões, reclamações, erros e dicas sobre a Alvynera. A leitura é pública. Para publicar e responder, a conta precisa ter permissão de publicação e idade verificada. Até 12 anos a leitura é o único acesso. De 13 a 16 anos é necessária autorização de uma conta responsável. Pessoas de 17 anos podem participar sem responsável. O perfil público com apelido fica disponível a partir dos 18 anos.
+O [fórum](https://alvynerabr-creator.github.io/Alvynera-site/#forum) recebe perguntas, sugestões, reclamações, erros e dicas sobre a Alvynera. A leitura, a busca, os perfis do fórum e as imagens exigem uma sessão válida e idade verificada de 13 anos ou mais. Publicar e responder também dependem da autorização da conta. O grupo T16 usa as proteções de adolescente. Uma confirmação anterior de 17 anos mantém a publicação independente. As compras em moedas de 13 a 17 anos exigem autorização do responsável. Apelidos personalizados só ficam disponíveis para adultos.
 
 Cada conta pode criar cinco tópicos e vinte respostas em 24 horas. Não há recompensa em moedas por postagem. Um tópico pode ter uma imagem JPEG, PNG ou WebP de até 8 MB. O navegador reduz a imagem para até 1.600 pixels por lado e envia um JPEG de até 1 MB. Descreva a imagem para leitores de tela. Enquanto o tópico aguarda revisão, só o autor e a equipe podem ver seu conteúdo. A equipe revisa imagens e denúncias em **Fórum → Moderação**. Outro membro da equipe precisa avaliar o próprio envio do moderador.
 
@@ -198,7 +201,7 @@ Use o [gateway.mjs](gateway.mjs) atualizado na origem de contas. Ele encaminha o
 
 Nas vendas de produtos enviados a partir da versão 0.12, a loja retira 10% do preço em moedas de circulação, arredondando a retenção para baixo. Um produto de 150 moedas credita 135 ao vendedor. O desconto não incide sobre envios anteriores. Saldos, preços de assinaturas e itens já comprados foram preservados.
 
-O painel do desenvolvedor diferencia emissão, transferência ao vendedor, retirada de moedas e variação líquida dos últimos 30 dias. Essa medição não representa receita em reais. A avaliação de margem exige custos de uso e pagamentos confirmados.
+A área de administração do fundador diferencia emissão, transferência ao vendedor, retirada de moedas e variação líquida dos últimos 30 dias. Essa medição não representa receita em reais. A avaliação de margem exige custos de uso e pagamentos confirmados.
 
 ## Versão 0.13 · Visita diária progressiva
 

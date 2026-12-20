@@ -42,7 +42,7 @@ async function syncCollection(button){
 }
 
 function testPlans(){
- if(!session.admin)return;
+ if(!staffCan('lab'))return;
  const options=rows=>rows.map((label,i)=>`<option value="${i}">${esc(t(label))}</option>`).join('');
  form('Testar assinatura',`<p>Simulação isolada. O plano, o saldo e a cota da conta ficam intactos.</p>
  <label>Assinatura<select name="tier">${options(plans.map(p=>p.title))}</select></label>
@@ -53,7 +53,7 @@ function testPlans(){
    const out=$('#labResult');
    try{
     const v=await api('simulate',Object.fromEntries(['tier','model','think','bytes'].map(k=>[k,Number(d.get(k))])));
-    if(!session.admin||$('#labResult')!==out)return;
+    if(!staffCan('lab')||$('#labResult')!==out)return;
     const p=plans[v.tier],f=findFrame(v.frame);
     html(out,`<div class="labHeader">${f?frameArt(f):logo}<div><h3>${esc(t(p.title))} · ${reais(p.price)}</h3>${coinTag(p.price)}
      <p>${esc(t(p.bonus))}</p>${f?`<small>${esc(t(f.name))}</small>`:''}</div></div>

@@ -22,23 +22,22 @@ function identityPage(){
   const me=profile();
   return `<div class="marketTitle"><div><h1>Minha conta</h1></div>
     ${actionBtn('logout','Sair','Unlink')}</div>
-    <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${session.developer?'<small class="mint">Desenvolvedor</small>':''}${honorLabel(selectedHonor())}${badgeStrip()}</div><div class="spacer"></div>${actionBtn('settings','Editar perfil','Pencil')}</div>
+    <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${session.staff?.job?`<small class="mint" data-raw>${esc(session.staff.job)} · ${session.staff.role}</small>`:''}${honorLabel(selectedHonor())}${badgeStrip()}</div><div class="spacer"></div>${actionBtn('settings','Editar perfil','Pencil')}</div>
     ${session.details?.bio?`<p class="userBio" data-raw>${esc(session.details.bio)}</p>`:''}
     <div class="accountGrid">
       <div>${!me?'':
-      `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>Conta conectada</b></div>
-       <p>${({child:'Chat supervisionado. Sem personagens, anúncios, compras ou vendas.',teen:'Proteção reforçada. Personagens e publicação dependem de autorização. Cada compra precisa de aprovação.',seventeen:'Uso independente e personagens com proteção juvenil. Compras com moedas sem autorização familiar.',adult:'Uso independente. Controle as permissões da família e as preferências dos personagens.'})[band()]}</p>
+      `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>Conta conectada · ${t(ageLabel[me.ageClass]||ageBands[me.band])}</b></div>
+       <p>${({child:'Chat supervisionado. Sem personagens, anúncios, compras ou vendas.',teen:'Proteção reforçada. Personagens e publicação dependem de autorização. Cada compra precisa de aprovação.',seventeen:'Uso independente e personagens com proteção juvenil. Compras com moedas precisam de autorização familiar.',adult:'Uso independente. Controle as permissões da família e as preferências dos personagens.'})[band()]}</p>
        ${me.characters?`<div class="row"><span>Mostrar personagens</span>${actionBtn('toggleCharacters',state.characters===false?'Ativar':'Ocultar','')}</div>`:''}
        </div>`}
-       ${session.admin?actionBtn('admin',session.developer?'Painel do desenvolvedor':'Painel administrativo','ShieldCheck','','btn provider'):''}
+       ${session.staff?.job?actionBtn('admin','Portal da equipe','ShieldCheck','','btn provider'):`<details class="staffJoin"><summary>Convite para a equipe</summary><p>Gere um código apenas se o fundador solicitou a inclusão da sua conta.</p>${actionBtn('teamCode','Gerar código','')}</details>`}
        ${agePanel()}</div>
       <div>${me?familyPanel(me):''}${casePanel()}</div>
     </div>`;
 }
 function familyPanel(me){
-  if(band()==='seventeen')return '';
   const adult=band()==='adult';
-  const children=(me.kids||[]).map(k=>`<div class="familyCard"><b>${t(ageBands[k.band])} · ${esc(k.code.slice(-6))}</b>
+  const children=(me.kids||[]).map(k=>`<div class="familyCard"><b>${t(ageLabel[k.ageClass]||ageBands[k.band])} · ${esc(k.code.slice(-6))}</b>
     ${k.waiting?`<p>Confirme o vínculo apenas se reconhecer a conta.</p><div class="foot">${actionBtn('pairNo','Recusar','',k.code)}${actionBtn('pairYes','Aceitar','',k.code,'primary')}</div>`:k.band==='teen'?`<div class="row">Personagens ${actionBtn('childAccess',k.allow_char?'Bloquear':'Permitir','',k.code+':char:'+Number(!k.allow_char))}</div>
     <div class="row">Publicação ${actionBtn('childAccess',k.allow_publish?'Bloquear':'Permitir','',k.code+':publish:'+Number(!k.allow_publish))}</div>`:'<small>Supervisão ativa</small>'}</div>`).join('');
   return `<div class="surface"><h3>Família</h3>
@@ -133,7 +132,8 @@ function pulsePage(){
 function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=false}){
   if(!gate())return;
   const help=profile().requests.find(r=>r.sku===sku&&r.cost===cost),support=sku.startsWith('support:');
-  const need=band()==='teen'&&cost>0;
+  const need=band()!=='adult'&&cost>0;
+  if(need&&!profile().guardian){enterShop('account');return toast('Vincule um responsável antes de comprar.',true)}
   const enough=wallet().balance>=cost,ask=need&&help?.state!=='approved';
   const cash=session.payments&&band()==='adult'&&!creator;
   const brlReason=creator?'Repasses para criadores ainda não estão conectados.':band()!=='adult'?'Pagamento real restrito a adultos.':'Aguardando conexão do provedor de pagamentos.';
