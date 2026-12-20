@@ -2,7 +2,7 @@
 
 **Revisão de 20 de dezembro de 2026** · [Portal da equipe](https://alvynera-contas.alvynera-br.workers.dev/#admin) · [Configuração](README.md)
 
-O próximo passo para abrir a comunidade é integrar a verificação de idade. Enquanto o serviço estiver desligado, uma conta nova pode entrar pelo Google e testar o chat offline. Ela permanece sem acesso ao fórum e à loja. A equipe pode testar assinaturas no laboratório sem comprar um plano ou simular uma idade na conta real.
+A integração de idade está preparada. Falta validar o fluxo com a Yoti e habilitar a operação real conforme o [guia de ativação](IDADE.md). Enquanto o serviço estiver desligado, uma conta nova pode entrar pelo Google e testar o chat offline. Ela permanece sem acesso ao fórum e à loja. A equipe pode testar assinaturas no laboratório sem comprar um plano ou simular uma idade na conta real.
 
 ## Como testar e organizar a equipe
 
@@ -50,10 +50,10 @@ O campo de cargo aceita texto livre e oferece mais de 100 sugestões. Um cargo o
 | NV · sem confirmação | Bloqueados inclusive por link direto | Sem compra |
 | K12 · até 12 | Bloqueados | Sem compra ou personagens |
 | T13 · 13 a 15 | Leitura autenticada | Publicação autorizada e aprovação por compra em moedas |
-| T16 · 16 a 17 | Leitura autenticada | Mesma proteção de T13 enquanto o provedor informar só a faixa |
+| T16 · 16 a 17 | Leitura autenticada | Mesma proteção de T13 nas novas verificações |
 | A18 · a partir de 18 | Conforme regras do serviço | Pagamentos em reais dependem do provedor e da disponibilidade |
 
-A faixa anterior de 13 a 16 anos continua identificada separadamente, sem inventar a idade exata. A indicação anterior de 17 anos conserva autonomia para publicar. Uma assinatura, promoção ou simulação não substitui verificação de idade. O portal de idade mostra apenas totais por grupo e verificações pendentes recentes. Não há edição manual nem upload de documentos para a equipe.
+A faixa anterior de 13 a 16 anos continua identificada separadamente, sem inventar a idade exata. A indicação anterior de 17 anos conserva autonomia para publicar. Uma assinatura, promoção ou simulação não substitui verificação de idade. O portal de idade tem um simulador isolado. A equipe com acesso a verificações vê totais por grupo e atividade das últimas 24 horas. O fundador também pode conferir a configuração e pausar novas tentativas. Não há edição manual nem upload de documentos para a equipe.
 
 ## Ordem de entrega
 
@@ -66,7 +66,7 @@ Cada tarefa tem uma condição de conclusão. **Ativo** significa que existe có
 | S01 | Ativo | Separar DEV, ADM e FND. Um DEV comum pode simular planos e não recebe denúncias, cupons ou financeiro. |
 | S02 | Ativo | Convites, troca de função, prazo, suspensão e registro de motivos. Repetir um código ou salvar uma revisão antiga deve falhar. |
 | S03 | Ativo | Restringir leituras e escritas de comunidade na API. Testar busca, imagens, links, arquivos, equipe, visitante, NV e K12. |
-| S04 | Externo · prioridade imediata | Escolher e integrar o serviço de idade. Validar aprovação, recusa, indisponibilidade, expiração, revisão, exclusão e autorização familiar em ambiente de teste. Um erro deve manter o bloqueio. |
+| S04 | Preparado · aguarda Yoti | Simulador e integração com respostas fictícias testados localmente. Confirmar cobertura e custos, testar o fluxo com o fornecedor e organizar revisão, exclusão e autorização familiar antes de abrir. Um erro deve manter o bloqueio. |
 | S05 | Parcial | Há exigência de sessão recente em operações sensíveis. Implementar desafio adicional, revogação emergencial, auditoria externa e dupla aprovação antes de liberar operações em massa. |
 | S06 | Pendente | Versionar a política comum para o aplicativo e o site. Repetir os testes de acesso por cliente. O aplicativo ainda não foi publicado. |
 
@@ -85,7 +85,7 @@ Cada tarefa tem uma condição de conclusão. **Ativo** significa que existe có
 
 | ID | Estado | Entrega e critério de conclusão |
 | --- | --- | --- |
-| D01 | Parcial | Laboratório de planos e métricas de reservas. Adicionar cenários isolados de falha de login, provedor, pagamento, compras, cota e idade com dados fictícios. |
+| D01 | Parcial | Laboratório de planos, simulador de idade e métricas de reservas. Adicionar cenários isolados de falha de login, pagamento, compras e cota. |
 | D02 | Externo | Conectar modelos um a um com limite por chamada, orçamento global, teto por plano e dispositivo, conciliação e desligamento individual. O chat atual é offline. |
 | D03 | Pendente | Catálogo de modelos, provedores, versões de prompts, fallback e teste comparativo. Nunca enviar chaves ao navegador. |
 | D04 | Pendente · depende de S05 | Monitorar erros, latência, custos, cache e armazenamento. Ensaiar restauração de cópias isoladas e reversão de versão. Substituir a manutenção geral por controles por serviço. |

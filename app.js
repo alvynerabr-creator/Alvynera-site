@@ -628,7 +628,7 @@ function start(){
     else if(state.lastDraft&&state.drafts[state.lastDraft]&&spaceBy(state.lastDraft))scope=state.lastDraft;
     restoreDraft();
   }
-  render();openSection();requestTransfer();checkDevice()
+  render();openSection();requestTransfer();checkDevice();resumeAgeCheck()
 }
 (async()=>{
   try{

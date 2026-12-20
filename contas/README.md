@@ -116,11 +116,9 @@ A primeira edição tem quatro imagens. O Atlas exige nível VII nas nove trilha
 
 ## Verificação de idade
 
-O adaptador do fornecedor escolhido precisa atender ao contrato abaixo. Configure na API `ALV_AGE_API` e `ALV_AGE_PAGE` com as origens HTTPS do adaptador e da página de verificação. Use `ALV_AGE_KEY` como segredo de servidor. Deixe sem configurar enquanto o fornecedor não for escolhido.
+A integração da Yoti está preparada e a verificação real começa desligada. Em **Minha conta → Verificação de idade**, o usuário vê a disponibilidade e pode consultar uma tentativa iniciada. A equipe autorizada pode testar as regras no [simulador de idade](https://alvynera-contas.alvynera-br.workers.dev/#idade), sem alterar cadastros, gastar créditos ou abrir a câmera.
 
-* A API envia `POST /checks` com `return_url`. O adaptador retorna `id` aleatório e único, com 8 a 150 caracteres alfanuméricos, traço ou sublinhado, e `url` HTTPS para a sessão hospedada. A página de verificação deve estar na origem autorizada.
-* Ao voltar, a pessoa toca em **Conferir resultado**. A API consulta `GET /checks/{id}` com a chave do servidor. Os dois pedidos usam `Authorization: Bearer`. Somente a confirmação de mesmo `id`, `status` igual a `verified` e `band` válida libera a faixa. O código de consulta é descartado na confirmação.
-* Os valores de `band` são `child` até 12 anos, `teen` de 13 a 16, `seventeen` para 17 e `adult` a partir de 18. Não converta uma estimativa incerta em permissão de adulto. Defina com o fornecedor um procedimento de revisão, alternativas e tratamento de dados antes de ativar. A interface da Alvynera não pede câmera e a API não solicita imagens.
+O [guia da Yoti](IDADE.md) explica o cadastro, os limites, as faixas, a validação e a pausa. Nenhum resultado enviado pelo navegador ou por uma notificação aprova uma conta.
 
 ## Financeiro
 

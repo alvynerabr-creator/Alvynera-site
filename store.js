@@ -108,6 +108,11 @@ function applyPlan(){
   }else $('main').style.removeProperty('background-image');
 }
 function openSection(){
+  if(location.hash==='#idade'){
+    if(staffCan('ages')||staffCan('lab')){lastStaffSection='age';enterShop('admin')}
+    else enterShop('account');
+    return;
+  }
   const key=location.hash==='#central'?'hub':Object.keys(shopLinks).find(k=>shopLinks[k]===location.hash);
   if(key==='visibility'){openHub('visibility');return}
   if(key==='preferences'||key==='hub'){openHub(key==='preferences'?'prefs':'prompts');return}
@@ -140,7 +145,7 @@ function shopView(){
     html($('#market'),`${top}<div class="storePage"><div class="marketTitle"><h1>${t(names[shopTab])}</h1></div>
     <section class="surface staffLocked">${icon('LockKeyhole')}<h2>${session.restriction?'Conta suspensa':'Área para maiores de 12 anos'}</h2>
     <p>${session.restriction?'Consulte sua conta para recorrer.':!profile()?'Confirme que você tem 13 anos ou mais para entrar. '+(session.age?'':'A verificação de idade ainda está indisponível.'):'Esta seção fica indisponível para a sua faixa etária.'}</p>
-    ${actionBtn('account','Minha conta','ShieldCheck')}</section></div>`);return;
+    ${actionBtn('account',!session.restriction&&!profile()?'Ver verificação de idade':'Minha conta','ShieldCheck')}</section></div>`);return;
   }
   html($('#market'),`${top}<div class="storePage">
      ${session.signed?sectionTabs(names):''}

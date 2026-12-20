@@ -224,8 +224,10 @@ function extrasAction(a,v){
     }break;
     case 'logout':leaveAccount(false);break;
     case 'logoutAll':confirmBox('Sair de todos os aparelhos?','As sessões da Alvynera serão encerradas, inclusive esta.',()=>leaveAccount(true));break;
-    case 'ageStart':startAgeCheck();break;
-    case 'ageCheck':mutateProfile('age',{action:'finish'});break;
+    case 'ageStart':confirmAgeStart();break;
+    case 'ageCheck':ageOperation('finish');break;
+    case 'ageCancel':confirmBox('Encerrar verificação?', 'O resultado desta tentativa não será usado. Você poderá iniciar outra depois.',()=>ageOperation('cancel'));break;
+    case 'openAgeLab':lastStaffSection='age';enterShop('admin');break;
     case 'makeCode':mutateProfile('family',{action:'invite'});break;
     case 'pair':case 'useInvite':{
       const family=a==='pair',ref=new URLSearchParams(location.search).get('ref')||localStorage.getItem('alvynera-invite')||'';

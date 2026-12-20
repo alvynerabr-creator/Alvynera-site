@@ -12,7 +12,7 @@ async function teamCode(){
 }
 function staffTabs(){
  return Object.entries({summary:'Visão geral',team:session.founder&&'Equipe',ops:(session.founder||staffCan('reports')||staffCan('market')||staffCan('forum'))&&'Administração',
-  dev:(staffCan('lab')||staffCan('health'))&&'Desenvolvimento',age:staffCan('ages')&&'Idade',safety:staffCan('incidents')&&'Anti-Raid',log:session.founder&&'Auditoria'}).filter(([,v])=>v);
+  dev:(staffCan('lab')||staffCan('health'))&&'Desenvolvimento',age:(staffCan('ages')||staffCan('lab'))&&'Idade',safety:staffCan('incidents')&&'Anti-Raid',log:session.founder&&'Auditoria'}).filter(([,v])=>v);
 }
 function staffPortal(){
  const st=session.staff;
@@ -36,7 +36,7 @@ function staffSummary(data){
  ${data.ages?staffStat(data.pending,'Verificações pendentes'):''}</div>
  <section class="surface"><h3>Ferramentas liberadas</h3><div class="staffChips">${st.modules.map(k=>`<span>${alvModules[k]}</span>`).join('')||'Nenhuma ferramenta liberada nesta sessão.'}</div>
  ${!communityAccess()?'<p>O fórum e a loja exigem idade verificada de 13 anos ou mais, inclusive para a equipe.</p>':''}</section>
- ${session.founder?`<section class="surface"><h3>Plano de trabalho</h3>${[['01','Segurança e permissões','Em andamento · Acesso por ferramenta e prazo. Faltam verificador de idade e autenticação reforçada.'],['02','Administração','Aprimorar suporte, assinaturas, cotas e recursos do fórum.'],['03','Desenvolvimento','Ampliar o laboratório e integrar os provedores de IA com limites de gastos.'],['04','Loja e pagamentos','Validar compras, anúncios e estornos antes de ativar cobranças.'],['05','Proteção adaptativa','Calibrar os alertas por setor e revisar falsos positivos.']].map(([n,t,d])=>`<div class="staffLine"><b class="mint">${n}</b><div><b>${t}</b><small>${d}</small></div></div>`).join('')}
+ ${session.founder?`<section class="surface"><h3>Plano de trabalho</h3>${[['01','Segurança e permissões','Em andamento · Acesso por ferramenta e prazo. Consulte a integração da Yoti em Idade. A autenticação reforçada continua pendente.'],['02','Administração','Aprimorar suporte, assinaturas, cotas e recursos do fórum.'],['03','Desenvolvimento','Ampliar o laboratório e integrar os provedores de IA com limites de gastos.'],['04','Loja e pagamentos','Validar compras, anúncios e estornos antes de ativar cobranças.'],['05','Proteção adaptativa','Calibrar os alertas por setor e revisar falsos positivos.']].map(([n,t,d])=>`<div class="staffLine"><b class="mint">${n}</b><div><b>${t}</b><small>${d}</small></div></div>`).join('')}
  <a class="link" href="https://github.com/alvynerabr-creator/Alvynera-site/blob/main/contas/PLANO.md" target="_blank" rel="noopener noreferrer">Abrir plano completo ↗</a></section>`:''}`;
 }
 function staffTeam(data){
@@ -61,12 +61,6 @@ function staffTech(data){
  return `${staffCan('lab')?`<section class="surface staffLine"><div><h3>Laboratório de planos</h3><p>Compare os seis planos sem cobrar, trocar a assinatura ou gastar cota.</p></div>${actionBtn('testPlans','Abrir simulador','Gauge')}</section>`:''}
  ${data.calls?`<section class="surface"><h3>Reservas de IA · última hora</h3>${data.calls.map(r=>`<p>${esc(String(r.model))} · ${r.n} reservas · ${r.points} pontos</p>`).join('')||'<p>Sem reservas registradas. Os modelos estão offline.</p>'}</section>`:''}`;
 }
-function staffAges(data){
- return `<section class="surface"><h3>Verificação de idade</h3><p>${data.provider?'Provedor configurado':'Provedor ainda não configurado'} · ${data.pending} pendentes nos últimos 30 minutos.</p>
- <p>Somente o resultado do provedor pode confirmar uma faixa. A equipe não pode editar idades.</p>
- <div class="staffStats">${['K12','T13','T16','A18','13–16'].map(k=>staffStat(data.ages.find(r=>r.band===k)?.n||0,ageLabel[k])).join('')}</div>
- ${[['NV / K12','Chat protegido. Sem acesso ao fórum e à loja.'],['T13 / T16','Fórum e loja com restrições. Compras em moedas dependem do responsável.'],['A18','Recursos de adulto sujeitos às regras do plano e à disponibilidade.']].map(([k,msg])=>`<div class="staffLine"><b>${k}</b><div>${msg}</div></div>`).join('')}</section>`;
-}
 function staffSafety({activity:a}){
  return `<section class="surface"><span class="staffKicker">FÓRUM · ÚLTIMA LEITURA</span><h2>${a.risk} / 5 · ${riskNames[a.risk]}</h2>
  <div class="staffStats">${[['second','No último segundo'],['minute','No último minuto'],['hour','Na última hora'],['actors','Autores no minuto'],['peak','Máximo por autor']].map(([k,l])=>staffStat(a[k],l)).join('')}</div>
@@ -89,6 +83,7 @@ function bindStaffPortal(){
    body.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>accessForm(data.people[b.dataset.edit],loadData));
    body.querySelectorAll('[data-revoke]').forEach(b=>b.onclick=()=>accessForm(data.people[b.dataset.revoke],loadData,true));
   }
+  if(selected==='age')bindAgeLab(body,data);
   if(selected==='safety'){
    const update=()=>{
      const inputs=[...body.querySelectorAll('input')], [active,posts,similar,peak]=inputs.map(n=>n.valueAsNumber);

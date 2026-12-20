@@ -35,3 +35,8 @@ function forumRisk(active,posts,similarity,peak=0,baseline=0){
 }
 const riskNames=['Normal','Observação','Defesa','Contenção','Bloqueio parcial','Emergência'];
 const ideaStages={received:'Recebida',review:'Em análise',approved:'Aprovada',planned:'Planejada',building:'Em desenvolvimento',shipped:'Implementada',rejected:'Rejeitada'};
+
+function ageGroup(years){
+ if(!Number.isInteger(years)||years<0||years>125)return 'NV';
+ return years<13?'K12':years<16?'T13':years<18?'T16':'A18';
+}

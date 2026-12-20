@@ -1,0 +1,36 @@
+/* Age verification and the isolated rule preview */
+.avsStatus,.avsResult,.avsWait{display:flex;align-items:center;gap:12px;border:1px solid var(--stroke);background:var(--hover);padding:12px 14px;border-radius:13px;margin-block:14px;overflow-wrap:anywhere}
+.avsStatus{justify-content:space-between;flex-wrap:wrap;font-weight:700}
+.avsStatus.valid,.avsResult{background:linear-gradient(115deg,#1d585655,#24385380);border-color:#93ebd62b}
+.avsStatus b,.avsResult strong{color:var(--mint)}
+.avsResult strong{border-radius:10px;background:#091a24a6;padding:9px 14px;letter-spacing:.07em;font-size:17px}
+.avsWait{color:#f6d799;font-size:14px;background:#ebb6650a}
+.avsActions,.avsPresets{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-block:15px}
+.avsActions button{white-space:normal}
+.avsSteps{margin:0;padding-left:22px;color:var(--muted);line-height:1.6}
+.avsSteps li+li{margin-top:12px}
+.avsCard details,.avsMonitor details{padding:12px 0;border-top:1px solid var(--stroke)}
+.avsCard summary,.avsMonitor summary{font-weight:700;cursor:pointer;font-size:14px;color:var(--ink)}
+.avsMonitor .staffLine{padding-top:0}
+.avsMonitor .staffLine:only-child{padding-bottom:0}
+.avsLab .staffKicker,.avsMonitor .staffKicker{display:block;margin-bottom:8px}
+.avsLab,.avsMonitor{container-type:inline-size}
+.avsFields{display:grid;grid-template-columns:minmax(0,2fr) minmax(125px,1fr);gap:10px;margin:20px 0 12px}
+.avsFields label{color:var(--muted);display:grid;gap:8px;font-size:14px}
+.avsFields input,.avsFields select{background:#0a1421;color:var(--ink);border:1px solid var(--stroke);border-radius:12px;padding:12px;width:100%;min-width:0;min-height:45px}
+.avsFields input:disabled,.avsGuardian:has(input:disabled){opacity:.52}
+.avsPresets button{flex:1 1 70px;font-size:13px;border:1px solid var(--stroke);background:var(--hover);padding:11px}
+.avsPresets button[aria-pressed=true]{background:#93ebd61c;border-color:var(--mint);color:var(--mint)}
+.avsLab .avsGuardian{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.5;cursor:pointer;margin:18px 0}
+.avsLab .avsGuardian input{margin:0;width:19px;height:19px;min-width:19px;accent-color:var(--mint)}
+.avsCheck>div{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--stroke);font-size:14px}
+.avsCheck>div:last-child{border:none}
+.avsCheck b{text-align:right;max-width:52%;color:var(--mint)}
+.avsCheck b.off{color:var(--muted)}
+.avsLab small{border-top:1px solid var(--stroke);padding-top:12px}
+@container(max-width:430px){
+ .avsFields{grid-template-columns:minmax(0,1fr)}
+ .avsPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .avsPresets button{padding-inline:3px}
+ .avsCheck>div{font-size:13px}
+}

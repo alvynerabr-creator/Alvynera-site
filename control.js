@@ -1,7 +1,7 @@
 'use strict';
 const ticketKinds={device:'Vínculo de cota',appeal:'Recurso',report:'Denúncia',refund:'Reembolso'};
 const ticketStates={open:'Em análise',processing:'Processando',resolved:'Resolvido',denied:'Recusado',refunded:'Reembolsado'};
-const adminActionName={reassign:'Vínculo corrigido','forum-approve':'Tópico aprovado','forum-hide':'Publicação ocultada',expense:'Despesa',budget:'Orçamento',coupon:'Cupom',stopCoupon:'Cupom encerrado',maintenance:'Manutenção',publish:'Aprovado',reject:'Recusado',hide:'Ocultado',restore:'Restaurado',suspend:'Suspensão',ban:'Banimento',deny:'Recusa',refund:'Estorno'};
+const adminActionName={agePause:'Pausa da verificação de idade',reassign:'Vínculo corrigido','forum-approve':'Tópico aprovado','forum-hide':'Publicação ocultada',expense:'Despesa',budget:'Orçamento',coupon:'Cupom',stopCoupon:'Cupom encerrado',maintenance:'Manutenção',publish:'Aprovado',reject:'Recusado',hide:'Ocultado',restore:'Restaurado',suspend:'Suspensão',ban:'Banimento',deny:'Recusa',refund:'Estorno'};
 const noConnection='Aguarda configuração do login.';
 function extraSecurity(){
  return `<div class="surface"><div class="flex">${icon('Monitor','mint')}<h3>Dispositivos e acesso</h3></div>
