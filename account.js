@@ -11,37 +11,27 @@ const actionBtn=(a,l,i,v='',css='btn')=>`<button type="button" class="${css}" da
 const openAccount=()=>actionBtn('account',session.signed?'Minha conta':'Entrar','UserRound','','btn');
 const gateMessage=()=>!session.signed?'Entre em uma conta para comprar ou resgatar moedas.':!profile()?'Verifique sua idade para continuar.':band()==='child'?'Compras e vendas ficam desativadas para esta faixa etária.':'Vincule uma conta responsável para continuar.';
 function gate(){
+  if(isGuest()){enterShop('login');return false}
   if(session.restriction){toast('Conta suspensa. Consulte Minha conta para recorrer.',true);return false}
   if(usable())return true;
   show('Minha conta',`<div class="content"><p>${gateMessage()}</p><div class="foot">${actionBtn('account',session.signed?'Idade e família':'Ver opções de login','UserRound','','primary')}</div></div>`);
   return false;
 }
 function identityPage(){
+  if(isGuest())return accountPanel();
   const me=profile();
-  return `<div class="marketTitle"><div><h1>Minha conta</h1><p>Acesso, proteção e controles de família</p></div>
-    ${session.signed?actionBtn('logout','Sair','Unlink'):''}</div>
-    ${rewardShortcuts()}${profileFrameLink()}
+  return `<div class="marketTitle"><div><h1>Minha conta</h1></div>
+    ${actionBtn('logout','Sair','Unlink')}</div>
+    <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${honorLabel(selectedHonor())}</div><div class="spacer"></div>${actionBtn('settings','Editar perfil','Pencil')}</div>
     <div class="accountGrid">
-      <div>${!session.signed?accountPanel():!me?'<div class="surface"><h3>Conta conectada</h3><p>Verifique sua idade para liberar o acesso.</p></div>':
+      <div>${!me?'':
       `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>Conta conectada</b></div>
-       <div class="row"><span>Faixa verificada</span><b>${t(ageBands[me.band])}</b></div>
-       <div class="row"><span>Assinatura</span><b>${t(planNow().title)}</b></div>
        <p>${({child:'Chat supervisionado. Sem personagens, anúncios, compras ou vendas.',teen:'Proteção reforçada. Personagens e publicação dependem de autorização. Cada compra precisa de aprovação.',seventeen:'Uso independente e personagens com proteção juvenil. Compras com moedas sem autorização familiar.',adult:'Uso independente. Controle as permissões da família e as preferências dos personagens.'})[band()]}</p>
        ${me.characters?`<div class="row"><span>Mostrar personagens</span>${actionBtn('toggleCharacters',state.characters===false?'Ativar':'Ocultar','')}</div>`:''}
        ${session.admin?actionBtn('admin','Painel administrativo','ShieldCheck','','btn provider'):''}
-       </div>${familyPanel(me)}`}
-      ${agePanel()}</div>
-      <div>${casePanel()}${securityPanel()}${extraSecurity()}<div class="surface"><h3>Serviços</h3>
-      ${toolsBtn('hub','Memórias e dados','Layers','data','btn provider')}
-      ${actionBtn('finance','Financeiro e pagamentos','WalletCards','','btn provider')}
-      ${actionBtn('connectors','Conectores','Unlink','','btn provider')}
-      ${actionBtn('limits','Cota de uso','Gauge','','btn provider')}
-      ${hasChar()?actionBtn('characters','Personagens','MessageCircle','','btn provider'):''}
-      ${actionBtn('pulse','Apoiar o ALV Pulse','Heart','','btn provider')}
-      </div>
-      ${independence()?referralPanel():''}
-
-      </div>
+       </div>`}
+       ${agePanel()}</div>
+      <div>${me?familyPanel(me):''}${casePanel()}</div>
     </div>`;
 }
 function familyPanel(me){
@@ -68,9 +58,9 @@ function referralPanel(){
   ${!profile().referred?actionBtn('useInvite','Usar convite nos primeiros 7 dias','Ticket','','btn provider'):'<p>Convite registrado.</p>'}</div>`;
 }
 function connectorPanel(){
-  show('Conectores',`<div class="content"><p>Você decide o que anexar a cada conversa.</p>
-    <div class="row"><span>Arquivos do dispositivo<small>Disponível · escolha manual</small></span>${actionBtn('localFile','Selecionar','Paperclip')}</div>
-    <div class="row"><span>Outras conversas<small>Escolha trechos salvos</small></span>${actionBtn('myClips','Escolher','Layers')}</div>
+  show('Conectores',`<div class="content"><p>As integrações externas ainda estão em preparação.</p>
+
+
     ${['Google Drive','GitHub','OneDrive','Dropbox'].map(k=>`<div class="row"><span>${k}</span><small>Em breve</small></div>`).join('')}</div>`)
 }
 
@@ -82,11 +72,13 @@ function meter(){
   el.hidden=!visible;if(!visible)return;
   const amount=costPreview();
   el.classList.toggle('over',amount>remaining());
-  el.textContent=t('Estimativa')+' · '+num(amount)+' '+t(amount===1?'ponto':'pontos')+' · '+t('Offline, sem desconto');
+  el.textContent=isGuest()&&amount>remaining()?t('O pedido ultrapassa sua cota. Encurte o texto ou inicie uma nova conversa.'):
+    t('Estimativa')+' · '+num(amount)+' '+t(amount===1?'ponto':'pontos')+' · '+t('Offline, sem desconto');
 }
 // Only the chat simulator includes demo credit. Store credit and the actual quota are separate.
 const activeQuota=()=>{
- const q=session.wallet?.quota||{limit:60,used:0,left:60,extra:0,reset:false};
+ if(isGuest())return {limit:guestQuota,used:0,left:guestQuota,extra:0,reset:false};
+ const q=session.wallet?.quota||{limit:plans[0].limit,used:0,left:plans[0].limit,extra:0,reset:false};
  const bonus=q.demoChat===1?1:0;
  return {...q,extra:q.extra+bonus,left:q.left+bonus};
 };
@@ -114,8 +106,8 @@ function pulsePage(){
    <div class="surface progressPulse"><div class="row"><b>${reais(pulse.total)} de ${reais(pulseGoal)}</b><b class="mint">${pct.toLocaleString('pt-BR',{maximumFractionDigits:2})}%</b></div>
     <progress value="${Math.min(pulse.total,pulseGoal)}" max="${pulseGoal}"></progress>
     <small>Somente apoios confirmados em reais entram na meta e no ranking. As moedas ficam de fora.</small>
-    <div class="foot">${supportChoices.map(v=>actionBtn('contribute',reais(v),'Heart',v)).join('')}</div>
-    ${!session.payments?'<small>Pagamentos em reais ainda indisponíveis.</small>':''}
+    ${session.signed?`<div class="foot">${supportChoices.map(v=>actionBtn('contribute',reais(v),'Heart',v)).join('')}</div>`:''}
+    ${session.signed&&!session.payments?'<small>Pagamentos em reais ainda indisponíveis.</small>':''}
    </div>
    ${pulseTable()}`;
 }
@@ -148,7 +140,7 @@ function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=fa
       try{
         const result=await api(req?'request':cashMode?'order':'event',{sku,cost,public:!!alias,alias});
         if(cashMode){if(result.url?.startsWith('https://checkout.stripe.com/'))location.assign(result.url);return}
-        modal.close();previewQuota=null;
+        modal.close();
         await refreshStore();render();toast(req?'Pedido enviado ao responsável.':'Compra confirmada.');
         if(!req&&sku.startsWith('buy:')){
           const frame=findFrame(sku.slice(4));
@@ -200,8 +192,6 @@ function extrasAction(a,v){
     case 'characters':if(hasChar())show('Personagens',`<div class="content"><p>ALV Love está em preparação.</p><div class="row"><span>Proteção</span><b>${band()==='teen'?'Reforçada':band()==='seventeen'?'Juvenil':'Padrão'}</b></div></div>`);break;
     case 'toggleCharacters':state.characters=state.characters===false;save();render();break;
     case 'connectors':connectorPanel();break;
-    case 'localFile':modal.close();exitShop();app.classList.remove('open');choose(false);break;
-    case 'myClips':exitShop();app.classList.remove('open');contextEditor();break;
     case 'internalAd':adPanel();break;
     case 'quotaBuy':{const q=quotaGoods[v];payChoice({sku:'quota:'+v,title:q.name,cost:v==='reset'?resetCost(activeQuota()):q.price});break}
     case 'contribute':payChoice({sku:'support:'+v,title:'Apoio ao ALV Pulse',cost:Number(v)});break;

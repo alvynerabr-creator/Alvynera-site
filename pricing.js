@@ -1,5 +1,6 @@
 'use strict';
 // Price units are demo coins. 100 coins are the display equivalent of one real.
+const guestQuota=12;
 const plans=[
   ['Grátis',0,60,'UserRound','Chat, arquivos e biblioteca pessoal'],
   ['Bronze',5000,150,'Star','Oficina de histórias'],

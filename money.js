@@ -2,13 +2,15 @@
 let config={host:'',age:false,payments:false};
 function accountPanel(){
  const enabled=!!config.host;
- return `<section class="surface providerPanel">
-  <div class="flex">${icon('CircleUserRound','mint')}<h3>Entrar na Alvynera</h3></div>
-  <p>Use sua conta para acessar a carteira, as compras e seus produtos.</p>
-  <button class="primary provider" data-do="google" ${enabled?'':'disabled'}>${icon('Globe')}Entrar com Google${enabled?'':'<small>Em breve</small>'}</button>
-  ${enabled?'<label class="rememberMe"><input type="checkbox" id="rememberMe"> Manter a sessão por até 30 dias neste aparelho</label>':'<p>O login aguarda configuração. Você pode explorar o site como visitante.</p>'}
-  ${['Apple','Microsoft'].map(x=>`<button class="btn provider" disabled>${x}<small>Em breve</small></button>`).join('')}
-  <small>A senha da conta é digitada no provedor. Nunca envie senhas pelo chat.</small></section>`
+ return `<section class="signInCard">
+   ${logo}
+   <h1>Entrar na Alvynera</h1>
+   <p>Guarde suas conversas, use arquivos e personalize seu perfil.</p>
+   <button class="primary googleLogin" data-do="google" ${enabled?'':'disabled'}>${icon('Globe')}Entrar com Google</button>
+   ${enabled?'<label class="rememberMe"><input type="checkbox" id="rememberMe"> Manter a sessão por até 30 dias neste aparelho</label>':
+   '<p class="loginStatus" role="status">O login com Google ainda não foi configurado. O chat continua disponível como visitante.</p>'}
+   <small>Apple e Microsoft em breve</small>
+   </section>`;
 }
 function securityPanel(){
  const active=Vault.protected();
@@ -17,7 +19,7 @@ function securityPanel(){
   <div class="row"><span>Conversas e anexos<small>Proteção neste navegador</small></span><b>${active?'Criptografados':'Sem senha local'}</b></div>
   <div class="row"><span>Bloqueio automático</span><b>${active?state.lock+' min':'Desativado'}</b></div>
   ${actionBtn('privacyPanel',active?'Gerenciar proteção':'Proteger meus dados','LockKeyhole','','btn provider')}
-  ${session.signed?`<div class="row"><span>Sessão atual<small>Expira em ${new Date(session.expires).toLocaleString('pt-BR')}</small></span></div>${actionBtn('logoutAll','Sair de todos os aparelhos','Unlink','','btn provider')}`:''}
+  ${session.signed?`<div class="row"><span>Sessão atual<small>Expira em ${new Date(session.expires).toLocaleString('pt-BR')}</small></span></div>`:''}
   <p>A verificação em duas etapas é configurada no provedor de login.</p></section>`
 }
 function agePanel(){
@@ -51,17 +53,16 @@ function financePage(){
     <div class="row"><span>Reais<small>Stripe · Pix ou cartão, se habilitados</small></span><b>${status}</b></div>
     <div class="row"><span>Moedas<small>Saldo de teste · sem saque</small></span>${coinTag(wallet().balance)}</div>
     <p>Escolha o que quer comprar. As formas de pagamento disponíveis aparecem antes da confirmação.</p>
-    <div class="financeActions">${actionBtn('plans','Planos','Crown')+actionBtn('limits','Cota','Gauge')+actionBtn('market','Produtos','ShoppingBag')}</div>
    </section>
    <section class="surface"><div class="flex">${icon('Crown','mint')}<h3>Assinatura</h3></div>
-   <div class="row"><div><b>${planNow().title}</b><small>${planId()?'Até '+dateString(wallet().expires)+' · sem renovação automática':'Sem cobrança recorrente'}</small></div>${actionBtn('plans','Ver planos','')}</div>
-   ${actionBtn('wallet','Ganhar moedas','Coins','','btn provider')}</section></div>
+   <div class="row"><div><b>${planNow().title}</b><small>${planId()?'Até '+dateString(wallet().expires)+' · sem renovação automática':'Sem cobrança recorrente'}</small></div></div>
+</section></div>
    <div><section class="surface"><div class="flex">${icon('ReceiptText','mint')}<h3>Pedidos em reais</h3></div>
     ${session.signed?`<p>Pagamentos confirmados · ${reais(paid?.cents||0)}</p>${billRows||'<p>Nenhum pedido registrado.</p>'}`:'<p>Entre para ver suas compras e os comprovantes de pagamento.</p>'}
-    ${actionBtn('wallet','Extrato de moedas','History','','btn provider')}</section>
+</section>
    <section class="surface"><div class="flex">${icon('Shield','mint')}<h3>Antes de pagar</h3></div><p>Confira o produto, o preço e a moeda. A Alvynera não pede número de cartão, código de segurança ou senha bancária no chat.</p>
-   ${actionBtn('account','Conta e segurança','ShieldCheck','','btn provider')}</section></div></div>
-   ${session.admin&&session.overview?adminTotals(session.overview)+adminTools():''}`
+</section></div></div>
+   ${session.admin&&session.overview?adminTotals(session.overview):''}`
 }
 function adminTotals({sales,coins}){
  const total=sales.reduce((n,s)=>n+s.cents,0);
@@ -76,7 +77,7 @@ function adminTotals({sales,coins}){
 async function leaveAccount(all){
  try{
   await api(all?'logout-all':'logout',{});
-  refreshCount++;session={signed:false};modal.close();leaveDraft();await Vault.ready();
+  refreshCount++;leaveDraft();session={signed:false};app.hidden=true;modal.close();await Vault.ready();
   forgetSession()
  }catch{toast('Não foi possível confirmar a saída. Tente de novo.',true)}
 }

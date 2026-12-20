@@ -3,14 +3,16 @@ let vaultUser='';
 const snapshotLimit=12*1024*1024;
 function storagePage(){
  return `<div class="hubGrid"><div>${card('Backup protegido',`<p>Guarde uma cópia criptografada das conversas salvas, espaços, anexos, prompts, memórias e cápsulas. A cópia não inclui saldo, credenciais ou conversas temporárias.</p>
- ${line('Conversas salvas',String(state.chats.length))}
  <div class="toolActions">${toolsBtn('snapshotSave','Baixar backup','Download','','primary')}${toolsBtn('snapshotRead','Restaurar arquivo','Upload')}</div>
  <small>Limite de 12 MB por arquivo. A restauração preserva as conversas existentes.</small>`,'Archive')}
- ${card('Neste navegador',line('Proteção local',Vault.protected()?'Ativada':'Desativada',toolsBtn('privacyPanel','Segurança','ShieldCheck'))+toolsBtn('dataSettings','Dados e histórico','Database'))}</div>
+ ${card('Histórico neste navegador',`${toggle('history','Salvar novas conversas','Desative para iniciar conversas temporárias.')}
+ ${line('Conversas salvas',String(state.chats.length))}
+ ${line('Exportar dados','O arquivo JSON inclui os anexos e não tem senha.',toolsBtn('export','Exportar','Download'))}
+ ${toolsBtn('clearChats','Excluir todo o histórico','Trash2','','btn danger')}`,'History')}</div>
  <div>${card('Sincronizar aparelhos',`<p>A sincronização é manual. Envie a cópia protegida em um aparelho e importe no outro com a mesma conta e a senha do backup.</p>
  ${session.signed?`<div class="toolActions">${toolsBtn('cloudSave','Enviar cópia','CloudUpload')}${toolsBtn('cloudRead','Importar cópia','FileDown')}</div>
  ${session.backupAt?line('Última cópia',new Date(session.backupAt).toLocaleString(state.lang),btn('cloudDrop','Trash2','Excluir cópia online','icon danger')):emptyNote('Sem cópia online.') }`:openAccount()}`,'Globe')}
- ${card('Acesso e privacidade',`<p>O histórico pertence ao perfil deste aparelho. A senha do backup não pode ser recuperada.</p>${toolsBtn('account','Conta e segurança','ShieldCheck')}`,'LockKeyhole')}</div></div>`
+ ${card('Acesso e privacidade',`<p>O histórico pertence ao perfil deste aparelho. A senha do backup não pode ser recuperada.</p>`,'LockKeyhole')}</div></div>`
 }
 function packWorkspace(){
  const {chats,spaces,prompts,memories,capsules}=state;
@@ -111,7 +113,7 @@ function dataAction(a){
  case 'cloudSave':if(gate())copyDialog('cloud');break;
  case 'cloudRead':if(gate())api('backup').then(x=>copyDialog('read',x.blob)).catch(e=>toast(e.message,true));break;
  case 'cloudDrop':confirmBox('Excluir cópia online?','Os dados deste navegador serão mantidos.',()=>mutateProfile('backup',{action:'remove',rev:session.backupRev}));break;
- case 'dataSettings':settingsPage(3);break;
+
  default:return false
  }
  return true;
@@ -120,9 +122,13 @@ async function bindVault(){
  if(onSite){
   try{session=await api('me')}catch{accountError=true}
  }
- vaultUser=session.signed?session.vaultId:'';
- Vault.select(vaultUser);
+ if(!session.signed||!session.vaultId){
+  if(session.signed)accountError=true;
+  session={signed:false};vaultUser='';return;
+ }
+ vaultUser=session.vaultId;Vault.select(vaultUser);
+ armSessionTimer();
 }
 function forgetSession(){
- refreshCount++;session={signed:false};app.hidden=true;modal.close();location.replace(location.pathname+'?out='+Date.now()+'#conta');
+ refreshCount++;session={signed:false};app.hidden=true;modal.close();clearTimeout(draftTimer);location.replace(location.pathname+'?out='+Date.now()+'#conta');
 }

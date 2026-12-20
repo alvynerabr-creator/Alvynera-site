@@ -1,0 +1,115 @@
+/* Public navigation stays in place on the chat, catalog and sign-in screens. */
+.visitor #top{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;
+  height:auto;min-height:80px;padding:14px clamp(20px,4vw,72px);
+  background:linear-gradient(#061221a6,transparent);
+}
+.visitorBrand,.visitor #top nav,.visitorActions,.languagePicker,#visitorNote,
+.visitorSession,.pulseStatus,.visitorPoints,.memberIntro{display:flex;align-items:center}
+.visitorBrand{gap:10px;letter-spacing:-.045em;font-size:1.38rem}
+.visitor #top nav{justify-content:center;gap:6px;padding:4px;border-radius:32px;background:#07162780;border:1px solid #d0eeff1c}
+.visitor #top nav button{font-weight:500;color:#cedce9;font-size:.93rem;border-radius:25px;padding:10px 18px}
+.visitor #top nav [aria-current]{color:var(--mint);background:#96ecd91c}
+.visitorActions{justify-content:flex-end;gap:18px}
+.visitorActions .primary{border-radius:25px;padding:10px 24px}
+.languagePicker{position:relative;gap:6px;font-size:.875rem;min-height:40px}
+.languagePicker svg{width:17px}
+.languagePicker svg:last-of-type{width:14px}
+.languagePicker select{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.languagePicker:focus-within{outline:2px solid var(--mint);outline-offset:2px}
+.visitor #stage:not(.thread){padding-bottom:clamp(30px,12dvh,148px)}
+.visitor #hero{gap:16px;margin-bottom:30px}
+.visitor #hero .logo{width:92px}
+.visitor #hero h1{font-size:clamp(2.1rem,4.1vw,3.55rem)}
+.visitor #composer{background:linear-gradient(125deg,#152a3df5,#102236ec);border-color:#bce7fa54}
+.visitor #composer:focus-within{border-color:#96ebd9a1}
+#usageMeter{display:block}
+.pulseStatus{gap:7px;color:#d3eee9;font-weight:700;padding:7px 6px;font-size:.89rem}
+.pulseStatus svg,.visitorPoints svg,.visitorSession svg,#visitorNote svg{width:17px;height:17px;color:var(--mint)}
+.pulseStatus small{border:1px solid #e6bd7826;color:#f4ce99;border-radius:12px;padding:1px 8px;font-weight:400;background:#f9ca6f09}
+.visitorPoints,.visitorSession,#visitorNote{color:#bcd0e0;gap:7px;font-size:.86rem}
+.visitorPoints{margin-right:6px}
+.visitor #starts{gap:9px}
+.visitor #starts button{padding-inline:14px;font-size:.89rem}
+#visitorNote{justify-content:center;margin:18px auto 0;text-shadow:0 1px 5px #000b;line-height:1.5;font-size:.835rem;text-wrap:pretty}
+#visitorNote svg,.visitorSession svg{color:inherit}
+#market.loginPage{background:transparent;display:flex;align-items:safe center;justify-content:center;padding:24px 4% 10dvh}
+#market.loginPage .storePage{width:min(100%,435px);margin:0}
+.signInCard{
+  border-radius:26px;border:1px solid #e2f4ff25;text-align:center;
+  background:linear-gradient(145deg,#182d42e8,#0c1a2be8);padding:36px clamp(18px,5vw,38px);box-shadow:0 28px 76px #01070c4f;
+}
+.signInCard .logo{width:74px}
+.signInCard h1{margin:16px 0 12px;letter-spacing:-.04em;font-size:clamp(1.72rem,4vw,2.1rem)}
+.signInCard p{color:#c4d3e4;line-height:1.55}
+.signInCard small{display:block;margin-top:24px;border-top:1px solid var(--stroke);padding-top:18px}
+.signInCard .googleLogin{margin:26px 0 13px;width:100%;min-height:48px;border-radius:14px}
+.signInCard .googleLogin:disabled{opacity:1;color:#c3d2d9;border:1px solid #d0eaff2b;background:#d0eaff0a}
+.signInCard .loginStatus{color:#f3d5a0;font-size:.87rem}
+.loginPage .rememberMe{font-size:.87rem;line-height:1.5}
+.memberIntro{gap:13px;padding:18px;background:linear-gradient(100deg,#203650f0,#1422318c),url(assets/aurora.webp) center/cover;border:1px solid var(--stroke);border-radius:18px}
+.memberIntro .avatar{height:54px;width:54px;flex:none}
+.memberIntro .honorName{margin-top:6px}
+.hubCard input[type=checkbox]{padding:3px;width:41px;flex:none;background:#3d4957}
+.hubCard input[type=checkbox]:checked{background:var(--mint)}
+.hubCard details{margin-top:14px}
+#findPrompt{min-width:0;flex:1;padding:12px;background:#081422;border:1px solid var(--stroke);border-radius:11px}
+#market .marketBar{padding-block:10px}
+@media(min-width:821px){#app:not(.closed) .sectionMenu{display:none}}
+@media(max-width:900px){
+  .visitor #top{padding-inline:20px}
+  .visitorBrand{font-size:1.18rem;gap:6px}
+  .visitorBrand .logo{width:36px}
+  .visitor #top nav button{padding-inline:12px}
+  .visitorActions{gap:12px}
+  .visitorActions .primary{padding-inline:18px}
+}
+@media(max-width:790px){
+  .visitor #top{grid-template-columns:1fr auto;gap:10px;padding:10px 16px 12px}
+  .visitor #top nav{grid-row:2;grid-column:1/-1;width:min(100%,420px);justify-self:center;gap:2px}
+  .visitor #top nav button{flex:1;font-size:.88rem;padding:8px 6px}
+  .visitor #hero h1{font-size:clamp(1.9rem,7vw,2.65rem)}
+  .visitor #starts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,430px);gap:8px}
+  .visitor #starts button{justify-content:flex-start;padding:7px 11px;white-space:normal;text-align:left;line-height:1.23;min-height:43px;height:auto;gap:7px}
+  #visitorNote{width:fit-content;text-align:left}
+}
+@media(max-width:600px){
+  #temporary{display:inline-flex;width:34px;height:34px}
+  .visitor #hero{gap:14px;margin-bottom:23px}
+  .visitor #hero .logo{width:76px}
+  .visitor #stage:not(.thread){padding-bottom:7dvh}
+  .visitor #starts button{font-size:.83rem;border-radius:15px}
+  .visitor #composer{padding:14px 12px 11px}
+  .pulseStatus,.visitorPoints{font-size:.8rem;gap:5px;margin:0}
+  .pulseStatus{padding-inline:1px}
+  .pulseStatus small{padding:1px 5px;font-size:.72rem}
+  #visitorNote{font-size:.78rem;align-items:flex-start;margin-top:15px}
+  #visitorNote svg{margin-top:1px}
+  .visitor #controls{gap:5px}
+  .hubNav,.marketTabs{display:flex;flex-wrap:wrap;gap:5px;padding-bottom:6px}
+  .hubNav .btn,.marketTabs button{white-space:nowrap;flex:none;font-size:.85rem}
+  .memberIntro{padding:13px;gap:7px}.memberIntro .avatar{height:40px;width:40px}
+  .memberIntro .btn{white-space:normal;padding:8px;font-size:.8rem}
+}
+@media(max-width:390px){
+  .visitor #top{padding-inline:12px}
+  .visitorActions{gap:9px}
+  .visitorActions .primary{padding-inline:15px}
+  .visitorPoints svg,.languagePicker svg:last-of-type{display:none}
+  .visitor #starts button{font-size:.79rem;padding:6px 8px}
+  .visitorPoints,.pulseStatus{font-size:.76rem}
+}
+@media(max-width:350px){.pulseStatus svg,.visitorBrand .logo{display:none}#quota{padding-inline:5px}}
+@media(max-height:600px){
+  .visitor #top{min-height:0;padding-block:6px;display:flex;justify-content:space-between;gap:4px}
+  .visitor #top nav{width:auto}
+  .visitor #top nav button{padding:7px 9px}
+  .visitorBrand,.languagePicker{display:none}
+  .visitor #stage:not(.thread){padding-bottom:14px}
+  .visitor #hero .logo{display:none}
+  .visitor #starts{display:none}
+}
+@media(max-height:600px) and (max-width:420px){
+  .visitor #top nav button{font-size:.78rem;padding-inline:6px}
+  .visitorActions .primary{padding:7px 10px;font-size:.79rem}
+}

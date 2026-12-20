@@ -9,26 +9,28 @@
 <title>Alvynera — Chat</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="preload" as="image" href="assets/aurora.webp">
-<link rel="stylesheet" href="app.css?v=9">
-<link rel="stylesheet" href="frames.css?v=9">
-<link rel="stylesheet" href="honors.css?v=9">
-<script src="icons.js?v=9" defer></script>
-<script src="languages.js?v=9" defer></script>
-<script src="vault.js?v=9" defer></script>
-<script src="workspace.js?v=9" defer></script>
-<script src="rewards.js?v=9" defer></script>
-<script src="pricing.js?v=9" defer></script>
-<script src="products.js?v=9" defer></script>
-<script src="store.js?v=9" defer></script>
-<script src="account.js?v=9" defer></script>
-<script src="money.js?v=9" defer></script>
-<script src="hub.js?v=9" defer></script>
-<script src="data.js?v=9" defer></script>
-<script src="control.js?v=9" defer></script>
-<script src="phrases.js?v=9" defer></script>
-<script src="frames.js?v=9" defer></script>
-<script src="honors.js?v=9" defer></script>
-<script src="app.js?v=9" defer></script>
+<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="frames.css?v=10">
+<link rel="stylesheet" href="honors.css?v=10">
+<script src="icons.js?v=10" defer></script>
+<script src="languages.js?v=10" defer></script>
+<script src="vault.js?v=10" defer></script>
+<script src="workspace.js?v=10" defer></script>
+<script src="rewards.js?v=10" defer></script>
+<script src="pricing.js?v=10" defer></script>
+<script src="products.js?v=10" defer></script>
+<script src="store.js?v=10" defer></script>
+<script src="account.js?v=10" defer></script>
+<script src="money.js?v=10" defer></script>
+<script src="hub.js?v=10" defer></script>
+<script src="data.js?v=10" defer></script>
+<script src="control.js?v=10" defer></script>
+<script src="phrases.js?v=10" defer></script>
+<script src="frames.js?v=10" defer></script>
+<script src="honors.js?v=10" defer></script>
+<link rel="stylesheet" href="navigation.css?v=10">
+<script src="navigation.js?v=10" defer></script>
+<script src="app.js?v=10" defer></script>
 </head>
 <body>
 <div id="app" hidden>
@@ -45,11 +47,12 @@
         <div id="composer">
           <div id="selectedContext" hidden></div>
           <div id="attachments" hidden></div>
-          <textarea id="msg" maxlength="20000" rows="1" aria-label="Mensagem" placeholder="Pergunte à Alvynera..."></textarea>
-          <button id="usageMeter" data-do="limits" hidden></button>
+          <textarea autocomplete="off" id="msg" maxlength="20000" rows="1" aria-label="Mensagem" placeholder="Pergunte à Alvynera..."></textarea>
+          <output id="usageMeter" for="msg" hidden></output>
           <div id="controls"></div>
         </div>
         <div id="starts"></div>
+        <div id="visitorNote" hidden></div>
       </div>
     </section>
     <section id="market" hidden></section>

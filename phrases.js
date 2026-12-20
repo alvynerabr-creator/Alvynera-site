@@ -1768,3 +1768,117 @@ Object.assign(translations,{
   "Todos"
  ]
 });
+Object.assign(translations,{
+ "Idioma": [
+  "Language",
+  "Idioma"
+ ],
+ "Navegação": [
+  "Navigation",
+  "Navegación"
+ ],
+ "Biblioteca": [
+  "Library",
+  "Biblioteca"
+ ],
+ "Editar perfil": [
+  "Edit profile",
+  "Editar perfil"
+ ],
+ "Pagamentos": [
+  "Payments",
+  "Pagos"
+ ],
+ "Histórico neste navegador": [
+  "History in this browser",
+  "Historial de este navegador"
+ ],
+ "O que vamos": [
+  "What shall we",
+  "¿Qué vamos a"
+ ],
+ "criar hoje?": [
+  "create today?",
+  "crear hoy?"
+ ],
+ "Plano de estudos": [
+  "Study plan",
+  "Plan de estudios"
+ ],
+ "Monte um plano para estudar {assunto} em {dias} dias, com {minutos} minutos por dia. Divida o tempo entre explicação, prática e revisão. Inclua um exercício por dia.": [
+  "Plan how I can study {topic} in {days} days, for {minutes} minutes per day. Divide the time between explanation, practice and review. Include a daily exercise.",
+  "Prepara un plan para estudiar {tema} en {días} días, con {minutos} minutos al día. Reparte el tiempo entre explicación, práctica y repaso. Incluye un ejercicio por día."
+ ],
+ "Modo visitante. Ao recarregar ou sair do site, a conversa desaparece.": [
+  "Guest mode. This chat disappears when you reload or leave the site.",
+  "Modo visitante. El chat desaparece al recargar o salir del sitio."
+ ],
+ "Modo visitante": [
+  "Guest mode",
+  "Modo visitante"
+ ],
+ "Escreva uma mensagem de teste...": [
+  "Type a test message...",
+  "Escribe un mensaje de prueba..."
+ ],
+ "ALV Pulse offline. Ver limites do visitante": [
+  "ALV Pulse offline. See guest limits",
+  "ALV Pulse sin conexión. Ver límites de visitante"
+ ],
+ "Sem histórico": [
+  "No history",
+  "Sin historial"
+ ],
+ "Sem histórico. Ao recarregar ou sair do site, a conversa e o rascunho desaparecem.": [
+  "No history. Your conversation and draft disappear when you reload or leave the site.",
+  "Sin historial. La conversación y el borrador desaparecen al recargar o salir del sitio."
+ ],
+ "Conta grátis": [
+  "Free account",
+  "Cuenta gratis"
+ ],
+ "O custo estimado inclui o texto e até oito mensagens desta conversa.": [
+  "The estimate includes the text and up to eight messages in this chat.",
+  "La estimación incluye el texto y hasta ocho mensajes de este chat."
+ ],
+ "O pedido ultrapassa sua cota. Encurte o texto ou inicie uma nova conversa.": [
+  "This request exceeds your limit. Shorten the text or start a new chat.",
+  "La petición supera tu límite. Acorta el texto o inicia otro chat."
+ ],
+ "está offline. Sua mensagem é temporária e não consumiu pontos.": [
+  "is offline. Your message is temporary and used no points.",
+  "está sin conexión. Tu mensaje es temporal y no consumió puntos."
+ ],
+ "Guarde suas conversas, use arquivos e personalize seu perfil.": [
+  "Keep your conversations, use files and personalize your profile.",
+  "Guarda tus conversaciones, usa archivos y personaliza tu perfil."
+ ],
+ "O login com Google ainda não foi configurado. O chat continua disponível como visitante.": [
+  "Google sign-in hasn’t been set up yet. You can still use the chat as a guest.",
+  "El acceso con Google aún no está configurado. Puedes usar el chat como visitante."
+ ],
+ "Apple e Microsoft em breve": [
+  "Apple and Microsoft coming soon",
+  "Apple y Microsoft próximamente"
+ ],
+ "Entrar para obter": [
+  "Sign in to get this item",
+  "Entra para obtenerlo"
+ ],
+ "Consulta pública. Compras e resgates exigem uma conta.": [
+  "Browse freely. Purchases and redemptions require an account.",
+  "Consulta pública. Las compras y los canjes requieren una cuenta."
+ ],
+ "Compare os benefícios das contas grátis e dos planos de 30 dias.": [
+  "Compare the free account with 30-day plans.",
+  "Compara los beneficios de la cuenta gratis y de los planes de 30 días."
+ ],
+ "Títulos, conquistas e molduras agora ficam no perfil.": [
+  "Titles, achievements and frames are now in your profile.",
+  "Los títulos, los logros y los marcos ahora están en tu perfil."
+ ],
+ "As integrações externas ainda estão em preparação.": [
+  "External integrations are still in development.",
+  "Las integraciones externas siguen en desarrollo."
+ ]
+});

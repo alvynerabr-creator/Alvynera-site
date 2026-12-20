@@ -45,9 +45,9 @@ Para conferir a proteção local, abra **Minha conta → Proteger meus dados**, 
 
 Aplique novamente o arquivo de estrutura do banco de sessões antes de usar a versão 0.7. Ele cria a tabela de histórico de aparelhos sem apagar sessões. As alterações do banco da loja são aplicadas pela hospedagem da API.
 
-* A Central separa perfis por conta e mantém a memória desligada até o usuário ativá-la. O modo temporário ignora memórias. Conversas antigas de visitantes continuam no perfil local de visitante. Faça um backup com senha ao trocar de endereço ou aparelho.
+* A Biblioteca separa perfis por conta e mantém a memória desligada até o usuário ativá-la. O modo temporário ignora memórias. O modo visitante atual não abre dados antigos salvos no navegador. Faça um backup com senha ao trocar de endereço ou aparelho.
 * O envio e a importação de cópias são manuais. Não há compartilhamento automático de históricos. Uma cópia online por conta verificada é mantida, com limite de 12 MB. Memórias importadas começam pausadas. A senha da cópia não é enviada à loja.
-* Na aba Financeiro, a conta administradora pode registrar custos, definir limites de reserva de API por modelo, gerenciar cupons, aplicar manutenção e revisar solicitações. O valor após despesas depende dos gastos lançados. As APIs de inferência permanecem offline. Antes de conectá-las, use a reserva atômica de custo no servidor e concilie o valor efetivo após cada chamada.
+* No painel administrativo, a conta administradora pode registrar custos, definir limites de reserva de API por modelo, gerenciar cupons, aplicar manutenção e revisar solicitações. O valor após despesas depende dos gastos lançados. As APIs de inferência permanecem offline. Antes de conectá-las, use a reserva atômica de custo no servidor e concilie o valor efetivo após cada chamada.
 * Login e idade verificada são necessários para usar a carteira. As missões de conteúdo local registram o tipo da ação no servidor sem transferir os textos. Não atribua valor de saque às moedas. Essa validação não comprova que a pessoa realizou o trabalho ou que duas contas são de pessoas distintas.
 * Reembolsos confirmados saem da receita e do ranking. Não há cobrança ativa nesta versão. Teste a integração real em ambiente apropriado antes de aceitar valores. A moderação dos personagens entrará em outra etapa.
 
@@ -63,6 +63,18 @@ Antes de ativar uma campanha comercial, confirme o acesso do titular ao [Ad Mana
 
 [Títulos](https://alvynerabr-creator.github.io/Alvynera-site/#titulos) e [conquistas](https://alvynerabr-creator.github.io/Alvynera-site/#conquistas) compartilham o catálogo de regras em `rewards.js`. São nove categorias com sete níveis cada. A tela de cada categoria indica os níveis que liberam um título.
 
-O aparelho registra o maior número de prompts pessoais, favoritos e cápsulas guardados ao mesmo tempo. Esses três contadores ficam no perfil local. Os dois títulos iniciais podem ser usados por visitantes. Uma conta conectada também pode selecionar um título validado no servidor. Títulos obtidos com conteúdo local ficam no aparelho e não concedem benefícios, moedas ou posições no ranking.
+O aparelho registra o maior número de prompts pessoais, favoritos e cápsulas guardados ao mesmo tempo. Esses três contadores ficam no perfil local. Desde a versão 0.10 os dois títulos iniciais exigem login. Uma conta conectada também pode selecionar um título validado no servidor. Títulos obtidos com conteúdo local ficam no aparelho e não concedem benefícios, moedas ou posições no ranking.
 
 O servidor calcula o progresso de moedas ganhas, missões resgatadas, presença, indicações válidas, produtos aprovados e apoio confirmado. Uma compra em moedas não apaga o histórico de moedas ganhas. O ranking considera somente apoios em reais confirmados com apelido público, até a 20ª posição. Apoios anônimos contam para a meta e o progresso particular, sem afetar a posição pública. O título na tabela acompanha a posição atual. Estornos confirmados deixam de contar.
+
+## Versão 0.10
+
+A área pública oferece chat temporário com texto, catálogo, comparação de planos e ranking do ALV Pulse. A opção Entrar e os links privados levam a #entrar quando a sessão está ausente. O login real depende da configuração do provedor Google. O visitante pode guardar o idioma e um código de indicação. A aplicação não abre o banco de conversas nem salva rascunhos ou personalização nesse modo. Dados legados de visitantes ficam intactos e não são associados a uma conta.
+
+A simulação limita o visitante a pedidos de até 12 pontos no Pulse. O plano grátis com conta mantém 60 pontos diários. As mensagens offline não geram débito. Antes de conectar a IA, o servidor de inferência deve calcular o custo e controlar a cota diária acumulada também para visitantes. A estimativa no navegador serve apenas para orientar o uso.
+
+* A Biblioteca reúne prompts, arquivos, favoritos, memórias e comparação dos modelos.
+* O Perfil reúne identificação, família, conquistas, títulos, molduras e segurança.
+* Financeiro reúne pagamentos, moedas, indicações, planos e cota de uso.
+* Configurações reúne preferências, aparência, dados e histórico, notificações e ajuda.
+* A Loja concentra o catálogo e a publicação de produtos das contas autorizadas.

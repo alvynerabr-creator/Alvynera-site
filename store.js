@@ -28,7 +28,7 @@ const allItems=()=>[...catalog,...community];
 const product=k=>allItems().find(p=>p.key===k);
 const entitled=p=>p.mine||wallet().items.includes(p.key)||!!(p.minPlan&&planId()>=p.minPlan&&!p.coinsOnly);
 const categories=['Tudo',...offerKinds,'Curtidos','Meus itens'];
-const shopLinks={hub:'#central',achievements:'#conquistas',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
+const shopLinks={login:'#entrar',security:'#seguranca',hub:'#biblioteca',preferences:'#configuracoes',achievements:'#conquistas',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
 const loginLink=()=>openAccount();
 const external=(section,label)=>`<a class="primary" target="_top" href="${esc(salesOrigin())}/${section}">${label} ${icon('ArrowRight')}</a>`;
 function initStore(){
@@ -54,7 +54,7 @@ async function refreshStore(){
   await Promise.all([
     api('config').then(v=>{config=v;serverState={online:true,maintenance:v.maintenance};voteTotals=v.votes||{}}).catch(()=>{serverState={online:false};config={host:'',age:false,payments:false}}),
     api('pulse').then(r=>{pulse=r;pulseError=false}).catch(()=>{pulseError=true}),
-    onSite?api('me').then(v=>{if(run!==refreshCount)return;if((v.vaultId||'')!==vaultUser){forgetSession();return}announceOnlineLevels(session.honors,v.honors);session=v;accountError=false;
+    onSite?api('me').then(v=>{if(run!==refreshCount)return;if((v.vaultId||'')!==vaultUser||!!v.signed!==!!vaultUser){forgetSession();return}announceOnlineLevels(session.honors,v.honors);session=v;accountError=false;
       armSessionTimer();frameTimer()}).catch(()=>{if(run===refreshCount){accountError=true;if(!vaultUser)session={signed:false}}}):null,
     api('catalog').then(({products})=>{catalogError=false;community=products.map(p=>({...p,key:p.id,format:p.kind==='Prompts'?'Prompt':p.kind,remote:true}))}).catch(()=>{catalogError=true})
   ]);
@@ -72,7 +72,8 @@ function applyPlan(){
   }else $('main').style.removeProperty('background-image');
 }
 function openSection(){
-  const key=Object.keys(shopLinks).find(k=>shopLinks[k]===location.hash);
+  const key=location.hash==='#central'?'hub':Object.keys(shopLinks).find(k=>shopLinks[k]===location.hash);
+  if(key==='preferences'||key==='hub'){openHub(key==='preferences'?'prefs':'prompts');return}
   if(key)enterShop(key);else exitShop()
 }
 window.addEventListener('hashchange',()=>{if(!unlocking&&state.store)openSection()});
@@ -84,23 +85,25 @@ function exitShop(){
   $('main').classList.toggle('reading',!!current);side();header();resize();
 }
 function enterShop(tab){
+  tab=destination(tab);
   if(rec)return toast('Finalize o áudio primeiro.',true);
-  leaveDraft();modal.close();app.classList.remove('open');shopTab=tab;setSection(shopLinks[tab]);
-  $('#market').hidden=false;$('#top').hidden=true;$('#stage').hidden=true;$('main').classList.add('reading');
-  side();shopView();$('#market').scrollTop=0;
+  leaveDraft();modal.close();app.classList.remove('open');shopTab=tab;setSection(tab==='hub'&&isSettingsHub()?shopLinks.preferences:shopLinks[tab]);
+  $('#market').hidden=false;$('#top').hidden=session.signed;$('#stage').hidden=true;$('main').classList.add('reading');
+  side();if(isGuest())header();shopView();$('#market').scrollTop=0;
 }
 function shopView(){
-  const names={hub:'Central',achievements:'Conquistas',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Análise'};
-  const tab=(k,ic)=>`<button class="${shopTab===k?'active':''}" data-do="${k}">${icon(ic)}${names[k]}</button>`;
+  const names={login:'Entrar',security:'Segurança',hub:isSettingsHub()?'Configurações':'Biblioteca',achievements:'Conquistas',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Análise'};
   document.title='Alvynera — '+t(names[shopTab]);
-  html($('#market'),`<div class="marketBar">
+  $('#market').classList.toggle('loginPage',shopTab==='login');
+  const top=session.signed?`<div class="marketBar">
+     ${btn('sidebar','Menu','Abrir menu','icon sectionMenu')}
      <button data-do="backChat" class="backChat">${icon('ArrowLeft')}Chat</button>
-     <div class="spacer"></div>${openAccount()}
-     <button class="value" data-do="wallet" aria-label="${t('Moedas')} · ${wallet().balance}">${coinTag(wallet().balance)}</button>
-     </div><div class="storePage"><div class="marketTabs" ${['hub','achievements','titles'].includes(shopTab)?'hidden':''}>${tab('market','Store')}${tab('frames','Gem')}${tab('plans','Crown')}${tab('wallet','Coins')}${tab('finance','WalletCards')}${tab('limits','Gauge')}${tab('pulse','Heart')}${shopTab==='publish'?tab('publish','Upload'):''}${session.admin?tab('admin','ShieldCheck'):''}</div>
+     </div>`:'';
+  html($('#market'),`${top}<div class="storePage">
+     ${session.signed?sectionTabs(names):''}
      ${accountError?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
-     ${serverState?.maintenance?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
-     ${({hub:hubPage,achievements:achievementsPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
+     ${serverState?.maintenance&&shopTab!=='login'?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
+     ${({login:accountPanel,security:securityPage,hub:hubPage,achievements:achievementsPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);
   if(shopTab==='hub')hubEvents();
   if(shopTab==='frames')bindFrames();
@@ -114,11 +117,11 @@ function shopView(){
 }
 function shopHome(){
   return `<div class="marketTitle"><div><h1>Loja</h1><p>Itens avulsos para usar com qualquer plano.</p></div>
-     ${!session.signed||profile()?.publish?'<button class="primary" data-do="publish">'+icon('Plus')+'Publicar produto</button>':''}</div>
+     ${session.signed&&profile()?.publish?'<button class="primary" data-do="publish">'+icon('Plus')+'Publicar produto</button>':''}</div>
      <div class="shopTools"><div class="searchGoods">${icon('Search')}<input data-raw type="search" id="shopSearch" placeholder="${t('Buscar na loja')}" aria-label="${t('Buscar na loja')}" value="${esc(term)}"></div>
      <select id="currencyFilter" aria-label="${t('Forma de pagamento')}">${[['all','Todos os preços'],['pure','Só moedas'],['both','Reais ou moedas'],['free','Grátis']].map(([v,l])=>`<option value="${v}" ${modeFilter===v?'selected':''}>${t(l)}</option>`).join('')}</select></div>
-     <div id="filters">${categories.map((c,i)=>`<button data-do="category" data-v="${i}" aria-pressed="${category===c}">${t(c)}</button>`).join('')}</div>
-     <p class="storeNote">Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.</p>
+     <div id="filters">${(isGuest()?categories.slice(0,-2):categories).map((c,i)=>`<button data-do="category" data-v="${i}" aria-pressed="${category===c}">${t(c)}</button>`).join('')}</div>
+     <p class="storeNote">${isGuest()?'Consulta pública. Compras e resgates exigem uma conta.':'Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.'}</p>
      ${catalogError?'<small>Catálogo de criadores indisponível. <button class="link" data-do="sync">Tentar de novo</button></small>':''}
      <div id="goods"></div>`;
 }
@@ -136,6 +139,7 @@ function artwork(p,detail=false){
   return poster(k,k+(detail?'Large':'Small'));
 }
 function heart(p){
+  if(isGuest())return '';
   const liked=bank().liked.includes(p.key);
   return `<button class="heart icon" data-do="likeProduct" data-v="${p.key}" aria-label="${t(liked?'Descurtir':'Curtir')}" aria-pressed="${liked}">${icon('Heart')}</button>`;
 }
@@ -166,18 +170,19 @@ function detailsOf(p){
       <p data-raw>${esc(p.remote?p.info:t(p.info))}</p>
       ${p.prompts?'<div class="includedList">'+p.prompts.map(([name])=>'<small class="block">'+esc(t(name))+'</small>').join('')+'</div>':''}
       <div class="buyRow">${priceBlock(p)}
-      ${!owned?action('buyProduct',p.price?'Escolher pagamento':'Obter','ShoppingBag'):p.remote?action('downloadOffer',p.kind==='Prompts'?'Adicionar aos prompts':'Baixar','Download'):p.prompts?action('install','Adicionar aos prompts','BookMarked'):action('getProduct','Baixar','Download')}
+      ${isGuest()?actionBtn('login','Entrar para obter','UserRound','','primary'):!owned?action('buyProduct',p.price?'Escolher pagamento':'Obter','ShoppingBag'):p.remote?action('downloadOffer',p.kind==='Prompts'?'Adicionar aos prompts':'Baixar','Download'):p.prompts?action('install','Adicionar aos prompts','BookMarked'):action('getProduct','Baixar','Download')}
       ${owned&&!p.own&&p.format==='SVG'?action('wall',bank().wall===k?'Restaurar fundo':'Usar no chat','Image','btn'):''}
-      ${!owned&&!p.coinsOnly&&p.price&&(!session.payments||p.remote)?'<small>Pagamento em reais indisponível.</small>':''}</div>
+      ${session.signed&&!owned&&!p.coinsOnly&&p.price&&(!session.payments||p.remote)?'<small>Pagamento em reais indisponível.</small>':''}</div>
     </div></div>
-    <div class="line"></div>
+    ${session.signed?`<div class="line"></div>
     ${storeProtection(p)}
     <div class="flex"><b>Comentários</b><small>${comments.length}</small></div>
     <small>Visíveis apenas neste navegador.</small>
     ${comments.map((c,i)=>`<div class="row"><div data-raw><small>${esc(c.name)} · ${dateString(c.at)}</small><p>${esc(c.text)}</p></div>${btn('eraseComment','Trash2','Excluir comentário','icon',k+':'+i)}</div>`).join('')}
-    <form class="flex" id="addComment"><input type="text" name="comment" required maxlength="400" placeholder="${t('Escreva um comentário')}" aria-label="${t('Escreva um comentário')}"><button type="submit" class="primary" aria-label="${t('Comentar')}">${icon('Send')}</button></form>
+    <form class="flex" id="addComment"><input type="text" name="comment" required maxlength="400" placeholder="${t('Escreva um comentário')}" aria-label="${t('Escreva um comentário')}"><button type="submit" class="primary" aria-label="${t('Comentar')}">${icon('Send')}</button></form>`:''}
    </div>`,true);
   if($('#rotation'))$('#rotation').oninput=e=>$('#productArt').innerHTML=modelSVG(k,+e.target.value*Math.PI/180);
+  if(isGuest()){submit=null;return}
   submit=async data=>{
     const text=data.get('comment').trim();
     if(!text)return toast('Preencha os campos.',true);
@@ -187,22 +192,22 @@ function detailsOf(p){
   };
 }
 function planPage(){
-  const active=planId();
-  return `<div class="marketTitle"><div><h1>Assinaturas</h1><p>30 dias de acesso. Escolha uma forma de pagamento, sem misturar saldos.</p></div></div>
+  const active=session.signed?planId():-1;
+  return `<div class="marketTitle"><div><h1>Assinaturas</h1><p>${isGuest()?'Compare os benefícios das contas grátis e dos planos de 30 dias.':'30 dias de acesso. Escolha uma forma de pagamento, sem misturar saldos.'}</p></div></div>
     <div class="notice">${icon('Info')}<span>Os modelos estão offline. As cotas são simuladas. Recomendamos continuar no plano gratuito por enquanto.</span></div>
     <div class="plansGrid">${plans.map((p,i)=>`<div class="planBox level${i} ${active===i?'currentPlan':''}">
      <div class="flex">${icon(p.icon)}<h3>${t(p.title)}</h3></div>
      <div class="planAmount">${priceBlock(p)}</div>
      <b>${num(p.limit)} ${t('pontos por dia')}</b>
      <p>${t(p.bonus)}</p>
-     ${i?planFrameLink(i):''}
+
      <div class="spacer"></div>
-     ${i===active?`<b class="mint">Plano atual</b>${active?`<small>${t('Até')} ${dateString(wallet().expires)}</small>`:''}`:
+     ${isGuest()?'':i===active?`<b class="mint">Plano atual</b>${active?`<small>${t('Até')} ${dateString(wallet().expires)}</small>`:''}`:
      i===0?'<button data-do="cancelPlan" class="btn">Voltar ao gratuito</button>':
      i<active?'<small>Disponível após o plano atual</small>':
      `<button class="primary" data-do="tryPlan" data-v="${i}">Escolher pagamento</button>`}
      </div>`).join('')}</div>
-     <p class="storeNote">Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.</p>
+     <p class="storeNote">${isGuest()?'Consulta pública. Compras e resgates exigem uma conta.':'Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.'}</p>
      <p class="storeNote">A cota renova à meia-noite de Brasília. Itens de criadores e exclusivos em moedas são vendidos à parte. Sem renovação automática.</p>`;
 }
 function missionDone(id){
@@ -214,15 +219,14 @@ function walletPage(){
     <div class="balance"><div><span>Saldo disponível</span><div>${coinTag(w.balance)}</div></div>
     <div><b>${reais(w.balance)}</b><small class="block">Equivalência na loja</small></div></div>
     ${!usable()?`<div class="notice guestNotice"><span>${gateMessage()}</span>${openAccount()}</div>`:''}
-    <div class="frameProfile"><span>O anúncio de teste oferece crédito de chat.</span>${actionBtn("limits","Ver cota","Gauge")}</div>
-    <div class="missionTitle"><h3>Ganhar moedas</h3>${actionBtn('achievements','Conquistas','Award')}</div>
+    <div class="missionTitle"><h3>Ganhar moedas</h3></div>
     <div class="ledger missions">${missions.map(m=>{
       const ready=m.id==='daily'||bank().goals[m.id]===dayKey(),done=missionDone(m.id);
       return `<div class="row"><div class="flex">${icon(m.icon,'mint')}<span>${t(m.name)}<small>+${m.amount} ${t('moedas por dia')}</small></span></div>
       <button class="${ready&&!done?'primary':'btn'}" data-do="earn" data-v="${m.id}" ${done?'disabled':''}>${done?'Recebido':ready?'Resgatar':'Fazer agora'}</button></div>`
     }).join('')}
-    ${(independence()||!session.signed)?`<div class="row"><div class="flex">${icon('Gift','mint')}<span>Indicar amigos<small>100 moedas por indicação válida</small></span></div>${actionBtn('account','Convidar','')}</div>`:''}
-    <div class="row"><div class="flex">${icon('Store','mint')}<span>Vender produtos<small>Receba moedas de teste nas vendas da sua conta.</small></span></div><button class="btn" data-do="market">Loja</button></div></div>
+    </div>
+    ${independence()?referralPanel():''}
     <p class="storeNote">Até 180 moedas por dia nas três missões. A contagem reinicia à meia-noite de Brasília.</p>
     ${bonusPanel()}<h3>Extrato</h3>
     <div class="ledger">${w.ledger.map(tx=>`<div class="row"><div class="fit"><b class="block fit" data-raw>${esc(t(tx.title))}</b><small>${new Date(tx.at).toLocaleString(state.lang)}</small></div><b class="${tx.amount>=0?'mint':'muted'}">${tx.amount>=0?'+':''}${num(tx.amount)}</b></div>`).join('')}
@@ -235,7 +239,7 @@ function goal(key){
   if(!missionDone(key))toast('Missão concluída. Resgate suas moedas na carteira.');
 }
 async function transact(change,event){
-  if(shopBusy||event&&!usable())return false;
+  if(isGuest()||shopBusy||event&&!usable())return false;
   shopBusy=true;
   const prev=bank();
   try{
@@ -266,6 +270,7 @@ function checkout(p,tier=0){
   payChoice({sku:tier?'plan:'+tier:'buy:'+p.key,title:p.remote?p.name:t(tier?p.title:p.name),cost:price,creator:!!p.remote,only:p.coinsOnly,credit:p.price-price});
 }
 function publishPage(){
+  if(isGuest())return accountPanel();
   if(session.signed&&!profile()?.publish)return `<div class="marketTitle"><h1>Publicar produto</h1></div><div class="notice guestNotice">${!profile()?'Verifique sua idade antes de publicar.':band()==='child'?'Publicação indisponível nesta faixa etária.':'Peça ao responsável para autorizar publicações.'} ${openAccount()}</div>`;
   const gate=onGithub?external('#publicar','Abrir envio online'):onSite&&!session.signed?loginLink('#publicar'):'';
   const draft=bank().pendingForm;
@@ -375,14 +380,14 @@ function transferDraft(item){
   $('#sendStatus').textContent=t(transferWindow?'Aguardando o envio online…':'Permita abrir a loja online ou use o link no topo.');
 }
 function requestTransfer(){
-  if(onSite&&window.opener&&location.hash==='#publicar')window.opener.postMessage({action:'ready'},'https://alvynerabr-creator.github.io');
+  if(session.signed&&onSite&&window.opener&&location.hash==='#publicar')window.opener.postMessage({action:'ready'},'https://alvynerabr-creator.github.io');
 }
 window.addEventListener('message',async e=>{
   if(onGithub&&transferData&&e.source===transferWindow&&e.origin===salesOrigin()&&e.data?.action==='ready'){
     transferWindow.postMessage({action:'listing',item:transferData},salesOrigin());transferData=null;
     if($('#sendStatus'))$('#sendStatus').textContent=t('Continue na aba da loja online.');return;
   }
-  if(!$('#sellerForm')||!onSite||e.origin!=='https://alvynerabr-creator.github.io'||!window.opener||e.source!==window.opener||e.data?.action!=='listing'||shopTab!=='publish')return;
+  if(!session.signed||!$('#sellerForm')||!onSite||e.origin!=='https://alvynerabr-creator.github.io'||!window.opener||e.source!==window.opener||e.data?.action!=='listing'||shopTab!=='publish')return;
   window.opener=null;
   const item=e.data.item;
   if(!item||!offerKinds.includes(item.kind)||typeof item.prompt!=='string'||typeof item.name!=='string'||typeof item.info!=='string'||item.name.length>60||item.info.length>600||item.prompt.length>18000)return;
@@ -448,8 +453,9 @@ function storeAction(a,v,b){
     case 'inspect':getFile(session.pending.find(x=>x.id===v),true).catch(error);break;
     case 'downloadOffer':getFile(p).catch(error);break;
     case 'earn':redeem(v);break;
-    case 'backChat':exitShop();render();break;
+    case 'backChat':if(shopTab){exitShop();render()}else msg.focus();break;
     case 'category':
+      if(!categories[Number(v)]||isGuest()&&Number(v)>=categories.length-2)break;
       category=categories[Number(v)];
       document.querySelectorAll('#filters button').forEach(el=>el.setAttribute('aria-pressed',el===b));paintCatalog();break;
 
@@ -479,7 +485,7 @@ function storeAction(a,v,b){
       if(entitled(p))transact(w=>{w.wall=w.wall===v?'':v}).then(ok=>{if(ok){modal.close();exitShop()}});break;
     case 'tryPlan':checkout(plans[Number(v)],Number(v));break;
     case 'cancelPlan':confirmBox('Voltar ao gratuito','Os benefícios terminam agora. Não há reembolso de moedas.',async()=>{
-      if(await transact(null,{sku:'plan:0',cost:0})){previewQuota=null;render()}
+      if(await transact(null,{sku:'plan:0',cost:0})){render()}
     });break;
     default:return false;
   }

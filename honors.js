@@ -9,8 +9,9 @@ function profileStats(){
  return {...(session.signed?session.honors?.stats:{}),prompts,stars,capsules};
 }
 const selectedHonor=()=>{
+ if(isGuest())return null;
  const local=getHonor(state.personalTitle);
- const choice=session.signed?getHonor(session.honors?.selected)||(local?.track?.local?local:null):local;
+ const choice=getHonor(session.honors?.selected)||(local?.track?.local?local:null);
  return earnedHonor(choice,profileStats())?choice:null;
 };
 function capturePeaks(announce=false,profileState=state){
@@ -47,12 +48,11 @@ function honorHeader(titles=false){
  const done=achievementTracks.reduce((n,a)=>n+milestoneLevel(a,stats),0);
  const levels=achievementTracks.reduce((n,a)=>n+a.goals.length,0);
  const unlocked=titleList.filter(h=>earnedHonor(h,stats)).length;
- const tab=(key,label,ic,active)=>`<button class="honorTab" data-do="${key}" aria-pressed="${active}">${icon(ic)}${t(label)}</button>`;
- return `<div class="honorNav">${tab('achievements','Conquistas','Award',!titles)}${tab('titles','Títulos','Stars',titles)}<div class="spacer"></div>
+ return `<div class="honorNav"><div class="spacer"></div>
  <button type="button" class="frameToggle" data-do="titleMotion" aria-pressed="${state.titleMotion!==false}">${icon('Sparkles')}Efeitos<span></span></button></div>
  <section class="honorHero">
  <div class="honorUser">${frameAvatar(state.photo)}<div><b data-raw>${esc(user())}</b>
- <button data-do="${equipped?'honorInfo':'titles'}" data-v="${equipped?.key||''}">${equipped?honorLabel(equipped):t('Escolher título')}${icon('ChevronRight')}</button></div></div>
+ ${equipped?honorLabel(equipped):''}</div></div>
  <div class="honorCount"><span>Níveis concluídos</span><strong>${done} <small>/ ${levels}</small></strong></div>
  <div class="honorCount"><span>Títulos liberados</span><strong>${unlocked} <small>/ ${titleList.length}</small></strong></div></section>`;
 }
@@ -102,7 +102,7 @@ const trackAction=a=>{
   prompts:['newHonorPrompt','Criar prompt','Plus'],stars:['hub','Favoritos','Star','favorites'],
   capsules:['newHonorCap','Criar cápsula','Plus'],coins:['wallet','Ganhar moedas','Coins'],
   tasks:['wallet','Ver missões','ClipboardCheck'],days:['wallet','Visitar a carteira','CalendarDays'],
-  invites:['account','Minha conta','UserRound'],products:['publish','Publicar produto','Upload'],support:['pulse','Ver ranking','Heart']
+  invites:['wallet','Indicar amigos','Gift'],products:['publish','Publicar produto','Upload'],support:['pulse','Ver ranking','Heart']
  }[a.id];
  return actionBtn(act,label,ic,v,'primary');
 };
@@ -119,7 +119,7 @@ function showTrack(a){
     ${prize?`<button data-do="honorInfo" data-v="${prize.key}">${honorLabel(prize)}${icon('ChevronRight')}</button>`:''}</li>`;
  }).join('')}</ol>
  ${!a.local&&!session.signed?'<small>Entre na sua conta para registrar esse progresso.</small>':''}
- <div class="foot">${actionBtn('close','Fechar')}${trackAction(a)}</div></div>`);
+ <div class="foot">${trackAction(a)}</div></div>`);
 }
 function showHonor(item){
  if(!item)return;
@@ -132,13 +132,13 @@ function showHonor(item){
  <div class="foot">${target} ${unlocked?actionBtn('setHonor',equipped?'Remover título':'Usar no perfil',equipped?'X':'Check',equipped?'':item.key,'primary'):`<span class="honorLocked">${icon('LockKeyhole')}${t('Bloqueado')}</span>`}</div></div>`)
 }
 async function setHonor(key){
- if(changingHonor)return;
+ if(isGuest()||changingHonor)return;
  const item=getHonor(key);
  if(key&&!earnedHonor(item,profileStats()))return toast('Título indisponível para esta conta.',true);
  const person=session,previous=state.personalTitle;
  changingHonor=true;
  try{
-  const local=!person.signed||!!item?.track?.local;
+  const local=!!item?.track?.local;
   if(person.signed&&(!local||person.honors?.selected)){
     const {honors}=await api('title',{key:local?'':key});
     if(session!==person){await refreshStore();return}
@@ -150,20 +150,14 @@ async function setHonor(key){
   toast(key?'Título aplicado.':'Título removido.');
  }catch(err){toast(err.message,true)}finally{changingHonor=false}
 }
-function rewardShortcuts(){
- const selected=selectedHonor();
- return `<div class="frameProfile honorProfile"><div><b>Títulos e conquistas</b>
- <small>${selected?honorLabel(selected):t('Escolher título')}</small></div>
- <div class="toolActions">${actionBtn('achievements','Conquistas','Award')}${actionBtn('titles','Títulos','Stars')}</div></div>`
-}
 function pulseTable(){
- return `<div class="surface pulseBoard"><div class="boardHead"><h3>Ranking de apoiadores</h3>${actionBtn('titles','Títulos','Stars')}</div>
- <div class="boardPrizes">${pulsePlaces.map(p=>`<button data-do="honorInfo" data-v="${p.key}"><small>${t(p.place)}</small>${honorLabel(getHonor(p.key))}</button>`).join('')}</div>
+ return `<div class="surface pulseBoard"><div class="boardHead"><h3>Ranking de apoiadores</h3></div>
+ ${session.signed?`<div class="boardPrizes">${pulsePlaces.map(p=>`<button data-do="honorInfo" data-v="${p.key}"><small>${t(p.place)}</small>${honorLabel(getHonor(p.key))}</button>`).join('')}</div>`:''}
  <table class="ranking"><thead><tr><th>Posição</th><th>Apoiador</th><th>Título</th><th>Apoio em reais</th></tr></thead>
  <tbody>${pulse.ranking.map((row,i)=>`<tr><td>${i+1}º</td><td data-raw>${esc(row.alias)}</td><td>${honorLabel(getHonor(placeHonor(i+1)))}</td><td>${reais(row.cents)}</td></tr>`).join('')||`<tr><td colspan="4">${pulseError?'Não foi possível atualizar os dados.':'Ainda não há apoios públicos confirmados.'}</td></tr>`}</tbody></table>
  <small>O nome só aparece com autorização. Apoios anônimos contam para a meta.</small>
  <p class="storeNote">Os títulos do ranking mudam com a posição. Em caso de empate, o primeiro apoio confirmado tem prioridade.</p>
- ${actionBtn('trackInfo','Apoio ao ALV Pulse','Heart','support')}</div>`;
+</div>`;
 }
 function honorsAction(a,v){
  switch(a){

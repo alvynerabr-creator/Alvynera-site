@@ -21,14 +21,6 @@ function frameAvatar(img){
  const f=activeFrame();
  return f?`<span class="avatar wearing">${frameArt(f,face)}</span>`:`<span class="avatar">${face}</span>`
 }
-function profileFrameLink(){
- const f=activeFrame();
- return `<div class="frameProfile"><div class="flex">${f?frameArt(f):icon('Gem','mint')}<div><b>${t('Molduras de perfil')}</b><small>${t(f?f.name:'Experimente com a sua foto')}</small></div></div>${actionBtn('frames','Molduras','ChevronRight')}</div>`;
-}
-function planFrameLink(tier){
- const f=frameCatalog.find(x=>x.tier===tier);
- return `<button class="framePlan" data-do="viewFrame" data-v="${f.key}">${frameArt(f)}<span>${t(f.name)}<small>${t('Durante a assinatura')}</small></span></button>`;
-}
 function framePrice(f){
  if(f.channel==='plan')return `<span class="frameTier">${icon('Crown')}${t(plans[f.tier].title)}</span>`;
  return f.channel==='coins'?`<span class="frameCoin">${coinTag(f.price)} <span>${t('moedas')}</span></span>`:`<span class="frameCash">${reais(f.price)}</span>`

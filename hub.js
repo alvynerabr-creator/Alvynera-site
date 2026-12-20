@@ -1,5 +1,8 @@
 'use strict';
-const hubPages={memories:['Memórias','Brain'],favorites:['Favoritos','Star'],lab:['Laboratório','Sparkles'],look:['Aparência','Palette'],data:['Meus dados','Database'],news:['Novidades','Bell'],status:['Status','Gauge']};
+const libraryTabs={prompts:['Prompts','BookMarked'],files:['Arquivos','Files'],favorites:['Favoritos','Star'],memories:['Memórias','Brain'],lab:['Comparar modelos','Sparkles']};
+const settingsTabs={prefs:['Preferências','SlidersHorizontal'],look:['Aparência','Palette'],data:['Dados e histórico','Database'],news:['Notificações','Bell'],status:['Ajuda','CircleHelp']};
+const hubPages={...libraryTabs,...settingsTabs};
+const isSettingsHub=()=>Object.hasOwn(settingsTabs,hubTab);
 const toolsBtn=(doIt,label,ic='',v='',style='btn')=>actionBtn(doIt,label,ic,v,style);
 const line=(heading,info,controls='')=>`<div class="row hubLine"><div><b>${esc(t(heading))}</b><small>${esc(t(info))}</small></div><div class="toolActions">${controls}</div></div>`;
 const card=(title,body,ic='')=>`<section class="surface hubCard"><h3>${ic?icon(ic,'mint'):''} ${esc(t(title))}</h3>${body}</section>`;
@@ -19,15 +22,27 @@ function applyLook(){
  root.dataset.theme=state.look.theme;root.dataset.font=state.look.font;root.dataset.wallpaper=state.look.wallpaper;
 }
 function hubPage(){
- const body={memories:memoryPage,favorites:favoritePage,lab:labPage,look:appearancePage,data:storagePage,news:newsPage,status:statusPage}[hubTab];
- return `<div class="hubHead"><h1>Central</h1>${toolsBtn('account','Minha conta','CircleUserRound')}</div>
-   <div class="hubNav">${Object.entries(hubPages).map(([key,[name,ic]])=>toolsBtn('hubTab',name,ic,key,hubTab===key?'btn selected':'btn')).join('')}</div>
+ const body={prompts:promptsPanel,files:filesPanel,memories:memoryPage,favorites:favoritePage,lab:labPage,prefs:preferencesPage,look:appearancePage,data:storagePage,news:newsPage,status:helpPage}[hubTab];
+ const group=isSettingsHub()?settingsTabs:libraryTabs;
+ return `<div class="hubHead"><h1>${isSettingsHub()?'Configurações':'Biblioteca'}</h1></div>
+   <div class="hubNav">${Object.entries(group).map(([key,[name,ic]])=>toolsBtn('hubTab',name,ic,key,hubTab===key?'btn selected':'btn')).join('')}</div>
    <div class="hubContent">${body()}</div>`;
 }
+function preferencesPage(){
+ return card('Preferências',`<label>Idioma<select data-option="lang">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${v===state.lang?'selected':''}>${l}</option>`).join('')}</select></label>
+ ${toggle('enter','Enviar com Enter','Use Shift + Enter para pular uma linha no computador.')}`,'SlidersHorizontal')
+}
+function helpPage(){
+ return `<div class="hubGrid"><div>${card('Ajuda',`<details open><summary>Por que a IA não responde?</summary><p>Os três modelos estão sem API. Você pode preparar mensagens e reutilizá-las depois.</p></details>
+    <details><summary>Como usar os espaços?</summary><p>Crie um espaço com o botão + no menu lateral. Abra o espaço para conversar ou mova uma conversa pelo menu de opções.</p></details>
+    <details><summary>Onde ficam meus arquivos?</summary><p>Os anexos ficam neste navegador. A busca inclui nomes e os primeiros 64 KB de arquivos de texto. Limpar os dados do site apaga o histórico local.</p></details>
+    <details><summary>Como enviar áudio?</summary><p>Toque no microfone para gravar até um minuto e toque novamente para anexar o áudio.</p></details>`,'CircleHelp')}</div>
+    <div>${statusPage()}</div></div>`;
+}
 function openHub(key){
+ if(isGuest()){enterShop('login');return}
  hubTab=Object.hasOwn(hubPages,key)?key:'memories';hubFind='';
  if(hubTab==='lab'&&labDraft===null)labDraft=msg.value;
- if(hubTab==='news'&&state.lastRelease!=='9'){state.lastRelease='9';save()}
  enterShop('hub');
 }
 function activeMemories(){
@@ -117,10 +132,10 @@ function appearancePage(){
  ${Object.entries(looks).map(([kind,choices],i)=>card(['Tema','Fundo','Fonte'][i],`<div class="toolActions">${choices.map(([key,name])=>`<button class="btn swatch ${key}" data-do="stylePick" data-v="${kind}:${key}" aria-pressed="${state.look[kind]===key}">${state.look[kind]===key?icon('Check'):''} ${t(name)}</button>`).join('')}</div>`)).join('')}`
 }
 function newsPage(){
- return `<div class="hubGrid"><div>${card('Central de notificações',`<div class="notice">${icon('Sparkles')}<div><b>Alvynera 0.9</b><p>Complete conquistas e escolha seu título de perfil.</p>${toolsBtn("achievements","Conquistas","Award")}</div></div>
+ return `<div class="hubGrid"><div>${card('Central de notificações',`<div class="notice">${icon('Sparkles')}<div><b>Alvynera 0.10</b><p>Títulos, conquistas e molduras agora ficam no perfil.</p></div></div>
  ${state.alerts.map(a=>line(a.title,new Date(a.at).toLocaleString(state.lang))).join('')}
  ${state.alerts.length?toolsBtn('clearAlerts','Limpar notificações','Trash2'):''}`,'Bell')}
- ${card('Conta',line('Avisos de confirmação','Alertas importantes permanecem visíveis.',toolsBtn('noticeToggle',state.notices?'Desativar':'Ativar'))+toolsBtn('account','Conta e segurança','ShieldCheck'))}</div>
+ ${card('Conta',line('Avisos de confirmação','Alertas importantes permanecem visíveis.',toolsBtn('noticeToggle',state.notices?'Desativar':'Ativar')))}</div>
  <div>${card('Vote nas próximas novidades',`<p>Um voto por conta. Você pode mudar sua escolha.</p>${featureList.map((title,i)=>line(title,num(voteTotals[i]||0)+' '+t('votos'),toolsBtn('vote',session.favoriteIdea===i?'Escolhido':'Votar','Star',i))).join('')}`,'Star')}</div></div>`;
 }
 function statusPage(){
@@ -131,6 +146,7 @@ function statusPage(){
  line('Armazenamento local',storageOK?'Disponível':'Indisponível')+toolsBtn('sync','Verificar agora','RotateCcw'),'Gauge');
 }
 function hubEvents(){
+ if($('#findPrompt'))bindPrompts();
  if($('#labText')){$('#labText').oninput=compareModels;$('#labThink').onchange=compareModels;compareModels()}
  if($('#starSearch'))$('#starSearch').oninput=e=>{
   hubFind=e.target.value;

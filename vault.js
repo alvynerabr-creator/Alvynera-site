@@ -1,6 +1,7 @@
 // One atomic, optionally encrypted snapshot per browser. No credentials or API keys.
 const Vault = (() => {
-  const db = new Promise((resolve,reject)=>{
+  let db;
+  const connect = () => db ??= new Promise((resolve,reject)=>{
     const req=indexedDB.open("alvynera-browser",1);
     req.onupgradeneeded=()=>req.result.createObjectStore("local");
     req.onsuccess=()=>resolve(req.result);
@@ -9,7 +10,7 @@ const Vault = (() => {
   let slot="state",key=null, salt=null, revision=0, queue=Promise.resolve();
   const enc=new TextEncoder();
   const get=async()=>{
-    const conn=await db;
+    const conn=await connect();
     return new Promise((resolve,reject)=>{
       const read=conn.transaction("local").objectStore("local").get(slot);
       read.onsuccess=()=>resolve(read.result);
@@ -17,7 +18,7 @@ const Vault = (() => {
     });
   };
   const put=async data=>{
-    const conn=await db;
+    const conn=await connect();
     return new Promise((resolve,reject)=>{
       const tx=conn.transaction("local","readwrite"), store=tx.objectStore("local");
       const old=store.get(slot);
@@ -70,7 +71,7 @@ const Vault = (() => {
   }
   async function erase(){
     await queue;
-    const conn=await db;
+    const conn=await connect();
     await new Promise((resolve,reject)=>{
       const tx=conn.transaction('local','readwrite');
       tx.objectStore('local').delete(slot);

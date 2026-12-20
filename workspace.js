@@ -21,7 +21,7 @@ function clearCurrentDraft(){
 }
 function leaveDraft(){
   clearTimeout(draftTimer);
-  if(temporary||!draftChanged||!storageOK)return;
+  if(!session.signed||temporary||!draftChanged||!storageOK)return;
   const value={text:msg.value,context:contextNow()};
   clearCurrentDraft();
   if(value.text||!current&&contextText(value.context)){
@@ -32,7 +32,7 @@ function leaveDraft(){
   save();
 }
 function scheduleDraft(){
-  if(temporary)return;
+  if(!session.signed||temporary)return;
   draftChanged=true;clearTimeout(draftTimer);
   draftTimer=setTimeout(leaveDraft,500);
 }
@@ -46,6 +46,14 @@ function newConversation(){
   }else replaceDraft(()=>{go(null,scope);msg.focus()});
 }
 function renderWorkspace(){
+  if(isGuest()){
+    $('#selectedContext').hidden=true;
+    const trail=$('#trail');
+    trail.hidden=!current;
+    html(trail,current?`<span class="visitorSession">${icon('MessageCircleDashed')}Sem histórico</span>
+       <div class="spacer"></div>${actionBtn('new','Nova conversa','SquarePen')}`:'');
+    return;
+  }
   const c=contextNow(), chip=$('#selectedContext');
   const memoryCount=activeMemories().length;
   const exists=!!contextText(c);
@@ -83,7 +91,7 @@ function contextEditor(){
   form('Contexto',`<p>Defina as instruções que acompanham as próximas mensagens desta conversa.</p>
   <label>Instruções<textarea id="ctxText" name="note" maxlength="5000" rows="4" placeholder="${t('Ex. Explique em português e use exemplos de Luau.')}">${esc(contextNow().note)}</textarea></label>
   ${pool.length?`<label>Trechos de outras conversas<input id="findClips" type="search" placeholder="${t('Buscar mensagens')}"></label><div id="clips"></div><small id="clipCount"></small>`:''}
-  <div class="minorActions">${toolsBtn('hub','Cápsulas de contexto','Layers','memories')}<button type="button" data-do="clearChoices" class="link">Limpar seleção</button></div>
+  <div class="minorActions"><button type="button" data-do="clearChoices" class="link">Limpar seleção</button></div>
   <small>Trechos incluídos ficam copiados nas mensagens salvas.</small>`,'Aplicar contexto',data=>{
     const note=data.get('note').trim();
     if(!temporary&&(note||chosenClips.length))goal('context');setContext({note,clips:chosenClips});modal.close();msg.focus();
@@ -138,11 +146,17 @@ function builtins(){
     ['Retomar um projeto','Vamos continuar {projeto}. Já fiz {progresso}. Meu próximo objetivo é {objetivo}. Comece pela próxima ação concreta.'],
     ['Revisar um texto','Revise a clareza e a gramática do texto abaixo. Preserve a minha voz e mostre as principais mudanças.\\n\\n{texto}']
   ];
+  if(isGuest())examples[3]=['Plano de estudos','Monte um plano para estudar {assunto} em {dias} dias, com {minutos} minutos por dia. Divida o tempo entre explicação, prática e revisão. Inclua um exercício por dia.'];
   return examples.map(([name,text],i)=>({name:t(name),text:t(text).replaceAll('\\n','\n'),icon:starts[i]?.[1]||['Folder','NotebookPen'][i-4]}));
 }
 function promptLibrary(){
+  openHub('prompts');
+}
+function promptsPanel(){
   promptList=[...state.prompts,...builtins()];
-  show('Prompts',`<div class="content"><div class="flex promptSearch"><input id="findPrompt" type="search" autofocus placeholder="${t('Buscar prompts')}" aria-label="${t('Buscar prompts')}"><button class="primary" data-do="createPrompt">${icon('Plus')}Novo</button></div><div id="catalog"></div><small>Digite / no início de uma mensagem para abrir os prompts.</small></div>`,true);
+  return `<div class="surface"><div class="flex promptSearch"><input id="findPrompt" type="search" autofocus placeholder="${t('Buscar prompts')}" aria-label="${t('Buscar prompts')}"><button class="primary" data-do="createPrompt">${icon('Plus')}Novo</button></div><div id="catalog"></div><small>Digite / no início de uma mensagem para abrir os prompts.</small></div>`;
+}
+function bindPrompts(){
   const paint=()=>{
     let q=$('#findPrompt').value.toLowerCase();
     $('#catalog').innerHTML=promptList.map((p,i)=>(p.name+' '+p.text).toLowerCase().includes(q)?`<div class="template">
@@ -158,7 +172,7 @@ function editPrompt(p={},seed=''){
       const text=data.get('text').trim(),name=data.get('name').trim();
       if(!text||!name)return toast('Preencha os campos.',true);
       if(p.id)Object.assign(p,{name,text});else state.prompts.unshift({id:id(),name,text});
-      modal.close();capturePeaks(true);goal('prompt');if(await save())toast('Prompt salvo.');if(shopTab==='achievements'||shopTab==='titles')shopView();
+      modal.close();capturePeaks(true);goal('prompt');if(await save())toast('Prompt salvo.');if(shopTab==='achievements'||shopTab==='titles'||shopTab==='hub')shopView();
     })
 }
 function openTemplate(p){
@@ -170,7 +184,7 @@ function openTemplate(p){
       const text=p.text.replace(pattern,(all,k)=>data.get('v'+keys.indexOf(k))?.trim()||all);
       const output=msg.value?msg.value+'\n\n'+text:text;
       if(output.length>msg.maxLength)return toast('O texto ultrapassa 20.000 caracteres.',true);
-      msg.value=output;modal.close();app.classList.remove('open');resize();scheduleDraft();msg.focus();
+      modal.close();exitShop();msg.value=output;app.classList.remove('open');resize();scheduleDraft();msg.focus();
       const first=pattern.exec(output);
       if(first)msg.setSelectionRange(first.index,first.index+first[0].length)
     })
@@ -202,7 +216,7 @@ function carry(index){
 }
 function workspaceAction(a,v,b){
   switch(a){
-    case 'offline':show('Modelos offline',`<div class="content"><p>Os modelos ainda não geram respostas. Você já pode montar um pedido e levá-lo para outra IA.</p><div class="foot"><button class="primary" data-do="carryDraft">Levar para outra IA</button></div></div>`);break;
+    case 'offline':show('Modelos offline',`<div class="content"><p>Os modelos ainda não geram respostas. Você já pode montar um pedido e levá-lo para outra IA.</p></div>`);break;
     case 'context':contextEditor();break;
     case 'resetContext':setContext({note:'',clips:[]});break;
     case 'snapshot':show('Contexto',`<div class="content"><pre data-raw>${esc(current.messages[v].context)}</pre></div>`);break;
