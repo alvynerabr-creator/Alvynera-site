@@ -48,6 +48,13 @@ async function login(remember=true,patch={},previous=''){
  return cookie.split(';')[0]+'; '+browser.split(';')[0];
 }
 try{
+ const setup=async (path,settings)=>gateway.fetch(new Request(origin+path),settings);
+ const pending={...env,GOOGLE_CLIENT_SECRET:undefined};
+ assert.deepEqual(await (await setup('/auth/ready',pending)).json(),{ready:false});
+ assert.deepEqual(await (await setup('/auth/ready',env)).json(),{ready:true});
+ assert.equal((await setup('/auth/google/return',pending)).status,503);
+ assert.equal((await setup('/auth/google',pending)).headers.has('location'),false);
+ assert.equal((await setup('/auth/ready',{...env,AUTH:null})).status,503);
  await login(true,{aud:'invalid'});await login(true,{email_verified:false});await login(true,{nonce:'wrong'});await login(true,{exp:1});
  const a=await login(),b=await login(false);
  const read=async token=>{

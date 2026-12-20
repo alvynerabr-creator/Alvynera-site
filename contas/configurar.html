@@ -19,8 +19,8 @@
 <section>
 <h2><span>1</span> Endereço de retorno</h2>
 <label for="origin">Domínio do Worker de contas</label>
-<input id="origin" type="url" inputmode="url" placeholder="https://contas.seudominio.com" autocomplete="off" spellcheck="false" autocapitalize="off">
-<p id="hint" role="status">Digite a origem HTTPS real, sem caminho. O exemplo é fictício.</p>
+<input id="origin" type="url" inputmode="url" value="https://alvynera-contas.alvynera-br.workers.dev" autocomplete="off" spellcheck="false" autocapitalize="off">
+<p id="hint" role="status">Digite a origem HTTPS do Worker, sem caminho.</p>
 <div id="result" hidden>
 <label for="uri">URI de redirecionamento autorizada</label>
 <output id="uri"></output>
@@ -35,7 +35,7 @@
 </section>
 <section>
 <h2><span>3</span> Chave interna da Alvynera</h2>
-<p>Gere uma chave aleatória neste navegador. Salve o mesmo valor como segredo <code>ALV_GATEWAY_SECRET</code> no Worker e na API da Alvynera. Se já existe uma chave configurada, preserve-a.</p>
+<p><b>A chave interna da Alvynera já está configurada.</b> Preserve esse valor. Use o gerador apenas em uma nova instalação. Nesse caso, salve o mesmo valor como segredo <code>ALV_GATEWAY_SECRET</code> no Worker e na API.</p>
 <button type="button" id="generate">Gerar chave interna</button>
 <div id="keyArea" hidden>
 <label for="key">ALV_GATEWAY_SECRET</label>

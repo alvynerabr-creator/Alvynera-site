@@ -59,7 +59,15 @@ async function identity(jwt,client,nonce){
 }
 async function handle(req,env){
  const url=new URL(req.url),path=url.pathname,params=url.searchParams,origin=url.origin;
- if(url.protocol!=='https:'||origin!==env.ALV_ACCOUNT_ORIGIN||origin===upstream||!env.AUTH||!env.GOOGLE_CLIENT_SECRET||!env.GOOGLE_CLIENT_ID||!(env.ALV_GATEWAY_SECRET?.length>=43))return error(503);
+ if(url.protocol!=='https:'||origin!==env.ALV_ACCOUNT_ORIGIN||origin===upstream||!env.AUTH||!(env.ALV_GATEWAY_SECRET?.length>=43))return error(503);
+ const ready=!!(env.GOOGLE_CLIENT_SECRET&&env.GOOGLE_CLIENT_ID);
+ if(req.method==='GET'&&path==='/auth/ready')return Response.json({ready},{headers:base});
+ if(!ready){
+   if(req.method==='GET'&&(path==='/'||path==='/auth/google')){
+     return new Response('Alvynera · O servidor de contas está online. O login com Google ainda está em configuração.',{headers:{...base,'content-type':'text/plain; charset=utf-8'}});
+   }
+   return error(503);
+ }
  const sql=(q,...v)=>env.AUTH.prepare(q).bind(...v),now=Date.now();
  const get=req.method==='GET',post=req.method==='POST';
  if(!get&&(!post||req.headers.get('origin')!==origin||req.headers.get('x-alvynera')!=='1'))return error(403);

@@ -2,6 +2,14 @@
 
 A loja e o chat funcionam como visitante enquanto o acesso externo estiver desligado. O GitHub Pages publica a interface. A API comercial usa o servidor da Alvynera. O serviço desta pasta oferece uma origem HTTPS própria para entrar pelo Google e navegar com a sessão ativa. Ele também entrega a mesma interface nessa origem e encaminha apenas os pedidos necessários à API. O domínio de entrada deve permanecer o mesmo nos retornos de verificação e de pagamento.
 
+## Serviço de contas publicado
+
+O Worker `alvynera-contas` já tem o banco de sessões e a chave de comunicação com a API. Para este ambiente, preserve `AUTH`, `ALV_ACCOUNT_ORIGIN` e `ALV_GATEWAY_SECRET`. As etapas de criação da infraestrutura abaixo só se aplicam a uma nova instalação.
+
+1. Em [Clientes do Google](https://console.cloud.google.com/auth/clients), abra **Alvynera Web** e salve a URI de redirecionamento exata `https://alvynera-contas.alvynera-br.workers.dev/auth/google/return`.
+2. Na Cloudflare, abra **Workers & Pages → alvynera-contas → Configurações → Variáveis e segredos**. Cadastre o ID em `GOOGLE_CLIENT_ID` e o segredo do cliente em `GOOGLE_CLIENT_SECRET` do tipo **Secret**. Publique as alterações.
+3. Confira o [estado do login](https://alvynera-contas.alvynera-br.workers.dev/auth/ready). O campo `ready` confirma apenas a presença das configurações. Recarregue o site e teste com uma conta de teste autorizada no Google para confirmar que os valores e o retorno estão corretos.
+
 ## Antes de ativar
 
 * Escolha um domínio HTTPS exclusivo para a Alvynera. Não compartilhe essa origem com outros aplicativos. O Worker de contas precisa de D1 e de um domínio ou rota que atenda a raiz e todos os caminhos. Não use a origem do catálogo como origem de contas.
