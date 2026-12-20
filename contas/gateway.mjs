@@ -39,13 +39,20 @@ const redirect=(url,...cookies)=>{
 };
 const error=(code=400)=>Response.json({error:'Não foi possível validar o acesso.'},{headers:base,status:code});
 const googleKeys='https://www.googleapis.com/oauth2/v3/certs';
+// On the pinned Workers runtime, redirect: "error" rejects even a direct request.
+// Never follow a redirect with the token exchange body or the gateway headers.
+async function directFetch(url,init={}){
+ const response=await fetch(url,{...init,redirect:'manual'});
+ if(response.type==='opaqueredirect'||(response.status>=300&&response.status<400))throw Error();
+ return response;
+}
 async function identity(jwt,client,nonce){
  if(typeof jwt!=='string'||jwt.length>8192)throw Error();
  const parts=jwt.split('.');
  if(parts.length!==3)throw Error();
  const h=decode(parts[0]);
  if(h.alg!=='RS256'||typeof h.kid!=='string'||h.crit)throw Error();
- const response=await fetch(googleKeys,{redirect:'error'});
+ const response=await directFetch(googleKeys);
  if(!response.ok)throw Error();
  const jwk=(await response.json()).keys.find(k=>k.kid===h.kid&&k.kty==='RSA'&&k.use==='sig'&&k.alg==='RS256');
  if(!jwk)throw Error();
@@ -96,7 +103,7 @@ async function handle(req,env){
    try{
      const body=new URLSearchParams({code:params.get('code'),client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,
        redirect_uri:callback,grant_type:'authorization_code',code_verifier:a.verifier});
-     const res=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body,redirect:'error'});
+     const res=await directFetch('https://oauth2.googleapis.com/token',{method:'POST',body});
      if(!res.ok)return failed();
      const who=await identity((await res.json()).id_token,env.GOOGLE_CLIENT_ID,a.nonce);
      const agent=req.headers.get('user-agent')||'';
@@ -147,7 +154,7 @@ async function handle(req,env){
     if(params.has(key))target.searchParams.set(key,params.get(key));
  }
  if(path==='/api/file')target.searchParams.set('id',params.get('id')||'');
- const result=await fetch(target,{method:req.method,headers,body:post?req.body:undefined,redirect:'error'});
+ const result=await directFetch(target,{method:req.method,headers,body:post?req.body:undefined});
  if(path==='/api/erase'&&post&&account&&result.ok){
    await env.AUTH.batch([sql('DELETE FROM login_activity WHERE sub=?',account.sub),sql('DELETE FROM logins WHERE sub=?',account.sub)]);
    return Response.json({ok:true},{headers:{...base,'Set-Cookie':cookie('session','',0)}});

@@ -15,6 +15,7 @@ const body=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
 const originalFetch=globalThis.fetch;
 let params,claims={},apiCalls=[];
 globalThis.fetch=async(url,opts)=>{
+ assert.equal(opts.redirect,'manual');
  if(String(url)==='https://www.googleapis.com/oauth2/v3/certs')return Response.json({keys:[jwk]});
  if(String(url)==='https://oauth2.googleapis.com/token'){
    assert.equal(createHash('sha256').update(opts.body.get('code_verifier')).digest('base64url'),params.get('code_challenge'));
@@ -22,6 +23,8 @@ globalThis.fetch=async(url,opts)=>{
    const signed=body({kid:'test',alg:'RS256'})+'.'+body({iss:'https://accounts.google.com',sub:'fixture',aud:env.GOOGLE_CLIENT_ID,iat,exp:iat+600,nonce:params.get('nonce'),email_verified:true,email:'test@example.invalid',...claims});
    return Response.json({id_token:signed+'.'+sign('sha256',Buffer.from(signed),privateKey).toString('base64url')});
  }
+ if(url.pathname==='/')return new Response('Alvynera');
+ if(url.pathname==='/api/config')return Response.redirect('https://other.invalid/',307);
  assert.equal(url.pathname,'/api/me');assert(!opts.headers.has('cookie'));
  apiCalls.push(opts.headers);return Response.json({ok:true});
 };
@@ -52,6 +55,10 @@ try{
  const pending={...env,GOOGLE_CLIENT_SECRET:undefined};
  assert.deepEqual(await (await setup('/auth/ready',pending)).json(),{ready:false});
  assert.deepEqual(await (await setup('/auth/ready',env)).json(),{ready:true});
+ assert.equal(await (await target('/')).text(),'Alvynera');
+ const refused=await target('/api/config');
+ assert.equal(refused.status,503);
+ assert.equal(refused.headers.has('location'),false);
  assert.equal((await setup('/auth/google/return',pending)).status,503);
  assert.equal((await setup('/auth/google',pending)).headers.has('location'),false);
  assert.equal((await setup('/auth/ready',{...env,AUTH:null})).status,503);
