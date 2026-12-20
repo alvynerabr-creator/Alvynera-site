@@ -146,3 +146,12 @@
 .badgeProgress progress::-moz-progress-bar,.missionMeter::-moz-progress-bar{background:var(--mint);border-radius:10px}
 .staffSections{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .ledger.missions{margin-bottom:18px}
+
+.visitProgress{margin:0 0 14px;padding:17px 20px;border:1px solid #87e7d735;border-radius:18px;background:linear-gradient(110deg,#84e9d514,#84e9d504)}
+.visitProgress>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.visitProgress strong,.visitProgress span b{color:var(--mint);font-variant-numeric:tabular-nums}
+.visitProgress .visitTrack{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+.visitTrack i{height:6px;border-radius:5px;background:var(--stroke)}
+.visitTrack .filled{background:var(--mint)}
+.visitProgress span{font-size:.92rem;line-height:1.5}
+.visitProgress small{display:block;margin-top:5px;color:var(--muted);line-height:1.5}

@@ -6,9 +6,33 @@ const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const digest=async str=>b64(await crypto.subtle.digest('SHA-256',encoder.encode(str)));
 const un64=str=>Uint8Array.from(atob(str.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
 const decode=str=>JSON.parse(new TextDecoder().decode(un64(str)));
-const base={'cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"};
+const base={'x-frame-options':'DENY','cross-origin-resource-policy':'same-origin','vary':'Origin, Sec-Fetch-Site','cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"};
 const cookie=(name,value,age)=>'__Host-alv-'+name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax'+(age===undefined?'':'; Max-Age='+age);
-const value=(req,name)=>req.headers.get('cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-alv-'+name+'='))?.split('=')[1]||'';
+const value=(req,name)=>{
+ const prefix='__Host-alv-'+name+'=';
+ const entries=(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(prefix));
+ if(entries.length!==1)return '';
+ const v=entries[0].slice(prefix.length);
+ return (name==='invite'?/^[a-f0-9]{16}$/:/^[A-Za-z0-9_-]{43}$/).test(v)?v:'';
+};
+async function deviceRequest(req){
+ if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return error(415);
+ if(Number(req.headers.get('content-length'))>1024)return error(413);
+ const reader=req.body?.getReader();
+ if(!reader)return error();
+ const bytes=new Uint8Array(1024);
+ let length=0;
+ try{
+   while(true){
+     const {value,done}=await reader.read();
+     if(done)break;
+     if(value.length>bytes.length-length){reader.cancel().catch(()=>{});return error(413)}
+     bytes.set(value,length);length+=value.length;
+   }
+   const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,length)));
+   return typeof data?.id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(data.id)?data.id:error();
+ }catch{return error()}finally{reader.releaseLock()}
+}
 const redirect=(url,...cookies)=>{
  const headers=new Headers({...base,location:url}); for(const v of cookies)headers.append('Set-Cookie',v);
  return new Response(null,{status:303,headers});
@@ -39,6 +63,9 @@ async function handle(req,env){
  const sql=(q,...v)=>env.AUTH.prepare(q).bind(...v),now=Date.now();
  const get=req.method==='GET',post=req.method==='POST';
  if(!get&&(!post||req.headers.get('origin')!==origin||req.headers.get('x-alvynera')!=='1'))return error(403);
+ // Browser account requests stay on this origin. Google must be able to return via top-level GET.
+ const site=req.headers.get('sec-fetch-site');
+ if(path.startsWith('/api/')&&site&&site!=='same-origin'&&!(get&&site==='none'))return error(403);
  const callback=origin+'/auth/google/return';
  if(get&&path==='/auth/google'){
    const state=random(),verifier=random(),nonce=random();
@@ -52,7 +79,8 @@ async function handle(req,env){
  if(get&&path==='/auth/google/return'){
    const reset=cookie('state','',0),failed=()=>redirect('/?login=failed#conta',reset);
    const state=value(req,'state');
-   if(!state||state!==params.get('state')||!params.get('code'))return failed();
+   if(params.has('error')||params.getAll('state').length!==1||params.getAll('code').length!==1||
+      !state||state!==params.get('state')||!params.get('code')||params.get('code').length>4096)return failed();
    const a=await sql('DELETE FROM attempts WHERE id=? AND expires>? RETURNING *',await digest(state),now).first();
    if(!a)return failed();
    try{
@@ -78,7 +106,8 @@ async function handle(req,env){
  if(path==='/api/devices'){
    if(!account)return error(401);
    if(post){
-     const {id}=await req.json();
+     const id=await deviceRequest(req);
+     if(typeof id!=='string')return id;
      await sql('DELETE FROM logins WHERE sub=? AND id<>? AND id=(SELECT link FROM login_activity WHERE id=? AND sub=?)',account.sub,sidHash,id,account.sub).run();
    }
    const rows=await sql('SELECT a.id,a.device,a.created,a.link=? AS current, COALESCE(l.expires,0)>? AS active FROM login_activity a LEFT JOIN logins l ON l.id=a.link WHERE a.sub=? ORDER BY a.created DESC LIMIT 50',sidHash,now,account.sub).all();
@@ -89,6 +118,7 @@ async function handle(req,env){
    if(account)await (path==='/api/logout-all'?sql('DELETE FROM logins WHERE sub=?',account.sub):sql('DELETE FROM logins WHERE id=?',sidHash)).run();
    return Response.json({ok:true},{headers:{...base,'Set-Cookie':cookie('session','',0)}});
  }
+ if(post&&!account)return error(401);
  const headers=new Headers();
  if(post){
    headers.set('origin',origin);headers.set('x-alvynera','1');headers.set('content-type',req.headers.get('content-type')||'application/json');
@@ -112,7 +142,14 @@ async function handle(req,env){
  }
  const safe=new Headers();
  for(const h of ['content-type','content-disposition','referrer-policy','permissions-policy','content-security-policy','x-content-type-options','cache-control','x-frame-options'])if(result.headers.has(h))safe.set(h,result.headers.get(h));
- if(api)safe.set('cache-control','private,no-store');
+ if(api){
+   safe.set('cache-control','private,no-store');
+   safe.set('vary','Origin, Sec-Fetch-Site');
+   safe.set('cross-origin-resource-policy','same-origin');
+ }
+ safe.set('x-content-type-options','nosniff');
+ safe.set('referrer-policy','no-referrer');
+ safe.set('x-frame-options','DENY');
  return new Response(result.body,{headers:safe,status:result.status});
 }
 export default {async fetch(req,env){try{return await handle(req,env)}catch{return error(503)}}};

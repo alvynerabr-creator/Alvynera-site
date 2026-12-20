@@ -2233,9 +2233,9 @@ Object.assign(translations,{
   "Privacy updated.",
   "Privacidad actualizada."
  ],
- "Até 25 moedas por dia nas três missões. A contagem reinicia à meia-noite de Brasília.": [
-  "Earn up to 25 coins a day from the three missions. Resets at midnight in Brasília.",
-  "Hasta 25 monedas al día con las tres misiones. Se reinicia a medianoche de Brasilia."
+ "As missões reiniciam à meia-noite de Brasília.": [
+  "Missions reset at midnight Brasília time.",
+  "Las misiones se reinician a medianoche, hora de Brasilia."
  ],
  "Convide uma nova conta independente. Cada um recebe 25 moedas após a nova conta resgatar a visita em cinco dias diferentes. Até três indicações premiadas a cada 30 dias.": [
   "Invite a new independent account. Each earns 25 coins after the new account checks in on five different days. Up to three rewarded referrals every 30 days.",
@@ -2277,8 +2277,18 @@ Object.assign(translations,{
   "Net change",
   "Variación neta"
  ],
- "O fórum está aberto para leitura. Ajuste a visibilidade em Privacidade.": [
-  "The forum is open for reading. Adjust your visibility in Privacy.",
-  "El foro está abierto para lectura. Ajusta tu visibilidad en Privacidad."
+ "Resgate a visita em cinco dias da semana para aumentar o ganho diário na carteira.": [
+  "Claim your visit on five days this week to increase the daily reward in your wallet.",
+  "Canjea la visita cinco días de la semana para aumentar la recompensa diaria de tu cartera."
+ ],
+ "Presença semanal": ["Weekly check-ins","Visitas semanales"],
+ "Semana completa": ["Week complete","Semana completa"],
+ "A partir de segunda": ["Starting Monday","A partir del lunes"],
+ "Valor mantido na segunda": ["Unchanged on Monday","Sin cambios el lunes"],
+ "Sem resgate até domingo": ["If you skip the whole week","Si no canjeas hasta el domingo"],
+ "Na segunda, se completar": ["Next Monday if you reach the goal","El lunes si completas la meta"],
+ "De segunda a domingo, resgate em 5 dias para ganhar mais 1 moeda por dia. De 1 a 4 dias, o valor fica igual. Sem resgates, cai 1. A visita rende de 5 a 15 moedas.": [
+  "Claim your visit on 5 days from Monday to Sunday to earn 1 more coin per day. With 1 to 4 days it stays the same. With no claims it drops by 1. It stays between 5 and 15 coins.",
+  "Canjea la visita en 5 días de lunes a domingo para ganar 1 moneda más al día. Con 1 a 4 días, el valor se mantiene. Sin canjes, baja en 1. La recompensa se mantiene entre 5 y 15 monedas."
  ]
 });

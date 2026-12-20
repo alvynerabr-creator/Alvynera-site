@@ -59,7 +59,7 @@ function bonusPanel(){
  <div class="calendar">${Array.from({length:n},(_,i)=>{
   const day=prefix+String(i+1).padStart(2,'0');return `<span class="${b.days.includes(day)?'claimed':''} ${b.today===day?'today':''}">${i+1}</span>`
  }).join('')}</div>`,'CalendarDays')}
- ${card('Bônus de frequência',reward('week','Missão semanal',b.week,5,economy.week)+reward('month','Missão mensal',prefix+'01',20,economy.month)+line('Cupom promocional','Válido uma vez por conta.',toolsBtn('promo','Usar cupom','Ticket')),'Gift')}</div>`
+ ${card('Bônus de frequência',reward('week','Missão semanal',b.week,weeklyVisit.required,economy.week)+reward('month','Missão mensal',prefix+'01',20,economy.month)+line('Cupom promocional','Válido uma vez por conta.',toolsBtn('promo','Usar cupom','Ticket')),'Gift')}</div>`
 }
 function adminTools(){
  const p=session.panel;if(!session.admin||!p)return '';

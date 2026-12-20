@@ -10,7 +10,7 @@ const origin='https://auth.invalid',env={ALV_ACCOUNT_ORIGIN:origin,GOOGLE_CLIENT
  AUTH:{prepare(q){return {bind(...v){const s=db.prepare(q);return {run:()=>s.run(...v),first:()=>s.get(...v),all:()=>({results:s.all(...v)})}}}},batch:stmts=>stmts.map(s=>s.run())}};
 const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
 const jwk={...publicKey.export({format:'jwk'}),use:'sig',kid:'test',alg:'RS256'};
-const target=(p,cookie='',other={})=>gateway.fetch(new Request(origin+p,{headers:{cookie,origin,'x-alvynera':'1',...other},method:p.includes('logout')||other.body?'POST':'GET',body:other.body}),env);
+const target=(p,cookie='',other={})=>gateway.fetch(new Request(origin+p,{headers:{cookie,origin,'x-alvynera':'1','content-type':'application/json',...other},method:p.includes('logout')||other.body?'POST':'GET',body:other.body}),env);
 const body=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
 const originalFetch=globalThis.fetch;
 let params,claims={},apiCalls=[];
@@ -35,7 +35,8 @@ async function login(remember=true,patch={}){
  assert.equal(params.get('redirect_uri'),origin+'/auth/google/return');
  const path='/auth/google/return?code=fixture&state='+params.get('state');
  assert.match((await target(path)).headers.get('location'),/failed/);
- const back=await target(path,cookies(begin));
+ assert.match((await target(path+'&code=ambiguous',cookies(begin))).headers.get('location'),/failed/);
+ const back=await target(path,cookies(begin),{'sec-fetch-site':'cross-site'});
  assert.match((await target(path,cookies(begin))).headers.get('location'),/failed/);
  if(Object.keys(patch).length){assert.match(back.headers.get('location'),/failed/);return}
  assert.equal(back.headers.get('location'),'/#conta');
@@ -53,7 +54,17 @@ try{
  assert.equal(await read(''),null);assert.equal(await read(a),'fixture');
  assert.equal(await read(a),'fixture');assert.equal(await read(b),'fixture');
  assert.equal((await target('/api/logout',a,{origin:'https://other.invalid'})).status,403);
- const list=(await (await target('/api/devices',a)).json()).entries;
+ assert.equal((await target('/api/logout-all',a,{'sec-fetch-site':'cross-site'})).status,403);
+ assert.equal((await target('/api/devices',a,{'sec-fetch-site':'same-site'})).status,403);
+ assert.equal((await target('/api/devices',a,{body:'{}'})).status,400);
+ assert.equal((await target('/api/devices',a,{body:' '.repeat(1025)})).status,413);
+ assert.equal((await target('/api/devices',a,{'content-type':'text/plain',body:'{}'})).status,415);
+ assert.equal((await target('/api/event','',{body:'{}'})).status,401);
+ assert.equal(await read(a+'; '+b),null);
+ const devices=await target('/api/devices',a,{'sec-fetch-site':'same-origin'});
+ assert.match(devices.headers.get('cache-control'),/no-store/);
+ assert.equal(devices.headers.get('cross-origin-resource-policy'),'same-origin');
+ const list=(await devices.json()).entries;
  assert.equal(list.filter(x=>x.active).length,2);assert.equal(list.filter(x=>x.current).length,1);
  const extra=await login();await target('/api/devices',extra,{body:JSON.stringify({id:list.find(x=>x.current).id})});
  assert.equal(await read(a),null);assert.equal(await read(extra),'fixture');

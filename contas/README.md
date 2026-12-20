@@ -96,7 +96,7 @@ Documentação oficial do [consentimento Google](https://developers.google.com/w
 
 ## Moedas e insígnias
 
-O saldo inicia em zero. A visita paga 5 moedas de teste, salvar um prompt pessoal paga 10 e aplicar contexto em conversa com histórico paga 10. A carteira acompanha os resgates por conta e dia de Brasília. As duas tarefas locais comunicam a conclusão sem enviar o conteúdo. Ainda são simulações e essa declaração do navegador precisa ser substituída por comprovação confiável antes de atribuir valor financeiro real. O anúncio de teste permanece separado e rende apenas crédito de chat.
+O saldo inicia em zero. A visita paga de 5 a 15 moedas de teste, salvar um prompt pessoal paga 10 e aplicar contexto em conversa com histórico paga 10. A carteira acompanha os resgates por conta e dia de Brasília. As duas tarefas locais comunicam a conclusão sem enviar o conteúdo. Ainda são simulações e essa declaração do navegador precisa ser substituída por comprovação confiável antes de atribuir valor financeiro real. O anúncio de teste permanece separado e rende apenas crédito de chat.
 
 A primeira edição tem quatro imagens. O Atlas exige nível VII nas nove trilhas originais, incluindo a de apoio financeiro. As contagens de prompts, favoritos e cápsulas são locais. Em **Perfil → Insígnias**, sincronize as contagens antes de trocar de aparelho. Dados de moedas, produtos, convites e apoios vêm do servidor. As insígnias obtidas são guardadas por conta, independentemente de atualizações no catálogo. A exclusão da conta remove a coleção.
 
@@ -180,7 +180,7 @@ Use o [gateway.mjs](gateway.mjs) atualizado na origem de contas. Ele encaminha o
 
 | Fonte | Limite |
 | --- | --- |
-| Três missões diárias | 25 moedas no total |
+| Três missões diárias | De 25 a 35 moedas no total, conforme o valor da visita |
 | Cinco visitas na mesma semana | 25 moedas de bônus |
 | Vinte visitas no mesmo mês | 100 moedas de bônus |
 | Indicação | 25 para cada pessoa após cinco resgates de visita em dias distintos. Até três indicações premiadas por conta a cada 30 dias. |
@@ -189,3 +189,20 @@ Use o [gateway.mjs](gateway.mjs) atualizado na origem de contas. Ele encaminha o
 Nas vendas de produtos enviados a partir da versão 0.12, a loja retira 10% do preço em moedas de circulação, arredondando a retenção para baixo. Um produto de 150 moedas credita 135 ao vendedor. O desconto não incide sobre envios anteriores. Saldos, preços de assinaturas e itens já comprados foram preservados.
 
 O painel do desenvolvedor diferencia emissão, transferência ao vendedor, retirada de moedas e variação líquida dos últimos 30 dias. Essa medição não representa receita em reais. A avaliação de margem exige custos de uso e pagamentos confirmados.
+
+## Versão 0.13 · Visita diária progressiva
+
+Em **Financeiro → Moedas**, resgate a visita uma vez por dia. A semana vai de segunda a domingo, no horário de Brasília. O valor inicial é de 5 moedas por dia. A cada segunda, o servidor usa os registros de visita da conta para calcular o valor da nova semana.
+
+* Com pelo menos cinco resgates em dias diferentes, o valor diário aumenta em uma moeda, até 15.
+* Com um a quatro dias de resgate, o valor diário permanece igual.
+* Cada semana inteira sem nenhum resgate reduz o valor diário em uma moeda, até o mínimo de 5. O saldo acumulado fica intacto.
+* O bônus semanal de 25 moedas tem resgate separado. A progressão da visita independe dele. Os resgates antigos contam para a progressão sem alterar créditos já lançados.
+
+A décima semana seguida paga 14 moedas por visita. Ao completar as dez semanas, a próxima paga 15 por visita. Quem resgatou todos os 70 dias recebeu 665 moedas de visitas, fora os demais bônus.
+
+### Proteções da versão 0.13
+
+A API confere o início e o vencimento da sessão. Os limites são de 64 KiB para os pedidos JSON comuns, 5 MiB por produto e até 12.600.000 bytes para a solicitação de cópia de segurança. A API confere os bytes recebidos antes de interpretar os dados. Envio acima do limite retorna 413. Formato incompatível retorna 415.
+
+Ao publicar o serviço de contas, use o [gateway.mjs](gateway.mjs) atualizado. Ele exige uma sessão para encaminhar alterações à carteira, protege a revogação de dispositivos e restringe a API de contas à própria origem quando o navegador informa a origem da requisição. O retorno do Google continua permitido por navegação direta. Para testar sem credenciais reais, rode `node contas/test.mjs` no Node 24 a partir da raiz do repositório.

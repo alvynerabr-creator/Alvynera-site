@@ -219,8 +219,30 @@ function missionDone(id){
 function missionReady(id){
   return id==='daily'||session.calendar?.today===dayKey()&&session.calendar.completed?.includes(id);
 }
+function missionAmount(m){
+  return m.id==='daily'?(session.calendar?.dailyAmount??m.amount):m.amount;
+}
+function visitProgress(){
+  const c=session.calendar;
+  if(!c?.week||c.today!==dayKey())return '';
+  const {min,max,required}=weeklyVisit;
+  const rate=c.dailyAmount??min;
+  const count=Math.min(required,c.days.filter(d=>d>=c.week&&d<=c.today).length);
+  const daysLeft=7-(Date.parse(c.today)-Date.parse(c.week))/86400000-Number(c.days.includes(c.today));
+  const complete=count===required,possible=count+daysLeft>=required;
+  const up=Math.min(rate+1,max),down=Math.max(min,rate-1);
+  const next=possible?up:count?rate:down;
+  const label=complete?'A partir de segunda':possible?'Na segunda, se completar':count?'Valor mantido na segunda':'Sem resgate até domingo';
+  const forecast=`${t(label)} · <b>${next} ${t('moedas por dia')}</b>`;
+  return `<section class="visitProgress">
+    <div><b>${t(complete?'Semana completa':'Presença semanal')}</b><strong>${count} / ${required} ${t('dias')}</strong></div>
+    <div class="visitTrack" aria-hidden="true">${Array.from({length:required},(_,i)=>`<i class="${i<count?'filled':''}"></i>`).join('')}</div>
+    <div><span>${forecast}</span></div>
+    <small>De segunda a domingo, resgate em 5 dias para ganhar mais 1 moeda por dia. De 1 a 4 dias, o valor fica igual. Sem resgates, cai 1. A visita rende de 5 a 15 moedas.</small>
+  </section>`;
+}
 function walletPage(){
-  const w=wallet(),max=missions.reduce((sum,m)=>sum+m.amount,0);
+  const w=wallet(),max=missions.reduce((sum,m)=>sum+missionAmount(m),0);
   const total=session.calendar?.today===dayKey()?session.calendar.earned||0:0;
   return `<div class="marketTitle"><div><h1>Moedas</h1><p>100 moedas equivalem a R$ 1,00 na loja. Saldo de teste, sem saque.</p></div></div>
     <div class="balance"><div><span>Saldo disponível</span><div>${coinTag(w.balance)}</div></div>
@@ -228,14 +250,15 @@ function walletPage(){
     ${!usable()?`<div class="notice guestNotice"><span>${gateMessage()}</span>${openAccount()}</div>`:''}
     <div class="missionTitle"><h3>Ganhar moedas</h3><b class="mint">${total} / ${max} ${t('hoje')}</b></div>
     <progress class="missionMeter" value="${total}" max="${max}" aria-label="Moedas de missões hoje"></progress>
+    ${visitProgress()}
     <div class="ledger missions">${missions.map(m=>{
-      const ready=missionReady(m.id),done=missionDone(m.id);
-      return `<div class="row"><div class="flex">${icon(m.icon,'mint')}<span>${t(m.name)}<small>+${m.amount} ${t('moedas por dia')}</small></span></div>
-      <button class="${ready&&!done?'primary':'btn'}" data-do="earn" data-v="${m.id}" ${done||!usable()?'disabled':''}>${done?t('Recebido'):ready?t('Resgatar')+' +'+m.amount:t('Fazer agora')}</button></div>`
+      const ready=missionReady(m.id),done=missionDone(m.id),amount=missionAmount(m);
+      return `<div class="row"><div class="flex">${icon(m.icon,'mint')}<span>${t(m.name)}<small>+${amount} ${t('moedas por dia')}</small></span></div>
+      <button class="${ready&&!done?'primary':'btn'}" data-do="earn" data-v="${m.id}" ${done||!usable()?'disabled':''}>${done?t('Recebido'):ready?t('Resgatar')+' +'+amount:t('Fazer agora')}</button></div>`
     }).join('')}
     </div>
+    <p class="storeNote">As missões reiniciam à meia-noite de Brasília.</p>
     ${independence()?referralPanel():''}
-    <p class="storeNote">Até 25 moedas por dia nas três missões. A contagem reinicia à meia-noite de Brasília.</p>
     ${bonusPanel()}<h3>Extrato</h3>
     <div class="ledger">${w.ledger.map(tx=>`<div class="row"><div class="fit"><b class="block fit" data-raw>${esc(t(tx.title))}</b><small>${new Date(tx.at).toLocaleString(state.lang)}</small></div><b class="${tx.amount>=0?'mint':'muted'}">${tx.amount>=0?'+':''}${num(tx.amount)}</b></div>`).join('')}
     ${!w.ledger.length?'<div class="row">Nenhuma movimentação.</div>':''}</div>`;
@@ -257,12 +280,20 @@ async function transact(change,event){
   if(isGuest()||shopBusy||event&&!usable())return false;
   shopBusy=true;
   const prev=bank();
+  let reward;
   try{
     if(event&&session.signed){
-      session.wallet=(await api('event',event)).wallet;
-      if(event.type==='reward'&&session.calendar&&!missionDone(event.mission)){
-        (session.calendar.claimed??=[]).push(event.mission);
-        session.calendar.earned=(session.calendar.earned||0)+missions.find(x=>x.id===event.mission).amount;
+      const response=await api('event',event);
+      session.wallet=response.wallet;
+      reward=response.reward;
+      const c=session.calendar;
+      if(reward&&c?.today===reward.today&&!c.claimed.includes(reward.id)){
+        c.claimed.push(reward.id);
+        c.earned=(c.earned||0)+reward.amount;
+        if(reward.id==='daily'){
+          c.dailyAmount=reward.amount;
+          if(!c.days.includes(reward.today))c.days.push(reward.today);
+        }
       }
     }else{
       const next=structuredClone(prev);
@@ -270,7 +301,7 @@ async function transact(change,event){
       state.store=next;
       if(!await save()){state.store=prev;return false}
     }
-    applyPlan();header();side();if(shopTab)shopView();return true;
+    applyPlan();header();side();if(shopTab)shopView();return reward??true;
   }catch(e){toast(e.message,true);return false}finally{shopBusy=false}
 }
 async function redeem(id){
@@ -282,8 +313,9 @@ async function redeem(id){
     if(id==='context'&&temporary)return toast('Abra uma conversa com histórico para fazer esta missão.',true);
     exitShop();if(id==='prompt')editPrompt({},'',true);else contextEditor(true);return;
   }
-  if(await transact(null,{type:'reward',mission:id})){
-    logAlert('Recompensa recebida.');toast('+'+m.amount+' '+t('moedas'));
+  const reward=await transact(null,{type:'reward',mission:id});
+  if(reward){
+    logAlert('Recompensa recebida.');toast('+'+(reward.amount??missionAmount(m))+' '+t('moedas'));
     await save();await refreshStore()
   }else if(!shopBusy)await refreshStore();
 

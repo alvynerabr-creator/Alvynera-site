@@ -13,8 +13,9 @@ const itemRules={
   island:[1490,4],dunes:[390,3],studio:[690,2],gems:[990,5],moon:[0,0],story:[490,1],
   mentor:[150,0,true],mapa:[250,0,true],review:[290,2],pitch:[350,0,true]
 };
+const weeklyVisit={min:5,max:15,required:5};
 const missions=[
-  {id:'daily',name:'Visitar a carteira',amount:5,icon:'CalendarDays'},
+  {id:'daily',name:'Visitar a carteira',amount:weeklyVisit.min,icon:'CalendarDays'},
   {id:'prompt',name:'Salvar um prompt pessoal',amount:10,icon:'BookMarked'},
   {id:'context',name:'Aplicar contexto no chat',amount:10,icon:'Layers'}
 ];
