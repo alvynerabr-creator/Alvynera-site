@@ -42,6 +42,7 @@ function initStore(){
 async function api(path,data){
   const form=data instanceof FormData;
   const res=await fetch(siteOrigin+'/api/'+path,{method:data?'POST':'GET',credentials:onSite?'same-origin':'omit',cache:'no-store',
+    signal:path==='config'?globalThis.AbortSignal?.timeout?.(12000):undefined,
     headers:data?{'X-Alvynera':'1',...(form?{}:{'Content-Type':'application/json'})}:{},
     body:data?(form?data:JSON.stringify(data)):undefined});
   const value=await res.json();
@@ -49,10 +50,26 @@ async function api(path,data){
   if(!res.ok)throw Error(value.error||'Falha na conexão.');
   return value;
 }
+let checkingGoogle=false;
+async function refreshConfig(run){
+  checkingGoogle=!config.host;
+  if(checkingGoogle&&shopTab==='login')shopView();
+  try{
+    const v=await api('config');
+    if(run!==refreshCount)return;
+    config=v;serverState={online:true,maintenance:v.maintenance};voteTotals=v.votes||{};
+  }catch{
+    if(run!==refreshCount)return;
+    serverState={online:false};config={host:'',age:false,payments:false};
+  }
+  checkingGoogle=false;
+  // Login can be ready before the public catalog and donation ranking.
+  if(!unlocking&&shopTab==='login')shopView();
+}
 async function refreshStore(){
   const run=++refreshCount;
   await Promise.all([
-    api('config').then(v=>{config=v;serverState={online:true,maintenance:v.maintenance};voteTotals=v.votes||{}}).catch(()=>{serverState={online:false};config={host:'',age:false,payments:false}}),
+    refreshConfig(run),
     api('pulse').then(r=>{pulse=r;pulseError=false}).catch(()=>{pulseError=true}),
     onSite?api('me').then(v=>{if(run!==refreshCount)return;if((v.vaultId||'')!==vaultUser||!!v.signed!==!!vaultUser){forgetSession();return}announceOnlineLevels(session.honors,v.honors);session=v;accountError=false;
       armSessionTimer();frameTimer()}).catch(()=>{if(run===refreshCount){accountError=true;if(!vaultUser)session={signed:false}}}):null,
@@ -62,6 +79,7 @@ async function refreshStore(){
   for(const p of community)p.mine=session.mine?.some(m=>m.id===p.id);
   if(unlocking)return;
   applyPlan();side();header();resize();if(!shopTab)render();
+  if(shopTab==='login'&&!onSite)return;
   if(shopTab&&!(shopTab==='hub'&&$('#market')?.matches(':focus-within'))&&!$('#sellerForm')?.matches(':focus-within')&&!$('#sellerForm')?.dataset.dirty&&!$('#shopSearch')?.matches(':focus'))shopView();
 }
 function applyPlan(){
@@ -102,7 +120,7 @@ function shopView(){
      </div>`:'';
   html($('#market'),`${top}<div class="storePage">
      ${session.signed?sectionTabs(names):''}
-     ${accountError?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
+     ${accountError&&(shopTab!=='login'||config.host)?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
      ${serverState?.maintenance&&shopTab!=='login'?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
      ${({forum:forumPage,login:accountPanel,security:securityPage,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);

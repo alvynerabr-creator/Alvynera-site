@@ -7,8 +7,9 @@ function accountPanel(){
    <h1>Entrar na Alvynera</h1>
    <p>Guarde suas conversas, use arquivos e personalize seu perfil.</p>
    <button class="primary googleLogin" data-do="google" ${enabled?'':'disabled'}>${icon('Globe')}Entrar com Google</button>
-   ${enabled?'<label class="rememberMe"><input type="checkbox" id="rememberMe"> Manter a sessão por até 30 dias neste aparelho</label>':
-   '<p class="loginStatus" role="status">O login com Google ainda não foi configurado. O chat continua disponível como visitante.</p>'}
+   ${enabled?`<label class="rememberMe"><input type="checkbox" id="rememberMe" ${$('#rememberMe')?.checked?'checked':''}> Manter a sessão por até 30 dias neste aparelho</label>`:
+   checkingGoogle?'<p role="status">Verificando o acesso com Google…</p>':
+   '<p class="loginStatus" role="status">O login com Google está indisponível no momento. Você pode continuar como visitante.</p><button class="btn" data-do="sync">Tentar de novo</button>'}
    <small>O Google confirma sua identidade e seu e-mail. Sua senha fica no Google.</small>
    </section>`;
 }

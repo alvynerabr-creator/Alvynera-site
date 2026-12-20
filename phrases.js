@@ -1853,9 +1853,17 @@ Object.assign(translations,{
   "Keep your conversations, use files and personalize your profile.",
   "Guarda tus conversaciones, usa archivos y personaliza tu perfil."
  ],
- "O login com Google ainda não foi configurado. O chat continua disponível como visitante.": [
-  "Google sign-in hasn’t been set up yet. You can still use the chat as a guest.",
-  "El acceso con Google aún no está configurado. Puedes usar el chat como visitante."
+ "Verificando o acesso com Google…": [
+  "Checking Google sign-in…",
+  "Comprobando el acceso con Google…"
+ ],
+ "O login com Google está indisponível no momento. Você pode continuar como visitante.": [
+  "Google sign-in is temporarily unavailable. You can continue as a guest.",
+  "El acceso con Google no está disponible en este momento. Puedes continuar como visitante."
+ ],
+ "Tentar de novo": [
+  "Try again",
+  "Volver a intentar"
  ],
  "Apple e Microsoft em breve": [
   "Apple and Microsoft coming soon",
