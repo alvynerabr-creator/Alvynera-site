@@ -5,7 +5,7 @@ const publicActions = new Set([
   'backChat','plans','pulse','account','login','google','sync',
   'close','dismiss','new','start','send','copy','editMessage','revision','reuse','guestInfo'
 ]);
-const accountPages = ['account','achievements','badges','titles','frames','security'];
+const accountPages = ['account','achievements','badges','titles','frames'];
 const financePages = ['finance','wallet','plans','limits'];
 const isGuest = () => !session.signed;
 function destination(tab){
@@ -62,12 +62,12 @@ document.addEventListener('change',e=>{
   render();
 });
 function sectionTabs(names){
-  const iconsByTab={account:'UserRound',achievements:'Award',badges:'Gem',titles:'Stars',frames:'Gem',security:'ShieldCheck',finance:'ReceiptText',wallet:'Coins',plans:'Crown',limits:'Gauge'};
+  const iconsByTab={account:'UserRound',achievements:'Award',badges:'Gem',titles:'Stars',frames:'Gem',finance:'ReceiptText',wallet:'Coins',plans:'Crown',limits:'Gauge'};
   const tabs=[accountPages,financePages].find(group=>group.includes(shopTab));
   if(!tabs)return '';
   const words={...names,account:'Perfil',finance:'Pagamentos'};
   return `<nav class="marketTabs">${tabs.map(k=>`<button ${k===shopTab?'class="active" aria-current="page"':''} data-do="${k}">${icon(iconsByTab[k])}${t(words[k])}</button>`).join('')}</nav>`;
 }
 function securityPage(){
-  return `<div class="marketTitle"><h1>Segurança</h1></div><div class="accountGrid"><div>${securityPanel()}</div><div>${extraSecurity()}</div></div>`;
+  return `<div class="accountGrid"><div>${extraSecurity()}</div><div>${securityPanel()}</div></div>`;
 }

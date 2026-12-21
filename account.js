@@ -31,7 +31,7 @@ function identityPage(){
        <p>${({child:'Chat supervisionado. Sem personagens, anúncios, compras ou vendas.',teen:'Proteção reforçada. Personagens e publicação dependem de autorização. Cada compra precisa de aprovação.',seventeen:'Uso independente e personagens com proteção juvenil. Compras com moedas precisam de autorização familiar.',adult:'Uso independente. Controle as permissões da família e as preferências dos personagens.'})[band()]}</p>
        ${me.characters?`<div class="row"><span>Mostrar personagens</span>${actionBtn('toggleCharacters',state.characters===false?'Ativar':'Ocultar','')}</div>`:''}
        </div>`}
-       ${session.staff?.job?actionBtn('admin','Portal da equipe','ShieldCheck','','btn provider'):`<details class="staffJoin"><summary>Convite para a equipe</summary><p>Gere um código apenas se o fundador solicitou a inclusão da sua conta.</p>${actionBtn('teamCode','Gerar código','')}</details>`}
+       ${session.staff?.job?actionBtn('admin',staffPanelName(),session.founder?'Crown':session.staff.role==='DEV'?'CodeXml':'ShieldCheck','','btn provider staffEntry'):`<details class="staffJoin"><summary>Convite para a equipe</summary><p>Gere um código apenas se o fundador solicitou a inclusão da sua conta.</p>${actionBtn('teamCode','Gerar código','')}</details>`}
        ${agePanel()}</div>
       <div>${me?familyPanel(me):''}${casePanel()}</div>
     </div>`;
@@ -211,7 +211,7 @@ async function mutateProfile(path,payload){
 function extrasAction(a,v){
   switch(a){
     case 'account':case 'limits':case 'pulse':enterShop(a);break;
-    case 'privacyPanel':settingsPage(1);break;
+    case 'privacyPanel':localProtection();break;
     case 'characters':if(hasChar())show('Personagens',`<div class="content"><p>ALV Love está em preparação.</p><div class="row"><span>Proteção</span><b>${band()==='teen'?'Reforçada':band()==='seventeen'?'Juvenil':'Padrão'}</b></div></div>`);break;
     case 'toggleCharacters':state.characters=state.characters===false;save();render();break;
     case 'connectors':connectorPanel();break;
@@ -231,7 +231,6 @@ function extrasAction(a,v){
     case 'ageStart':confirmAgeStart();break;
     case 'ageCheck':ageOperation('finish');break;
     case 'ageCancel':confirmBox('Encerrar verificação?', 'O resultado desta tentativa não será usado. Você poderá iniciar outra depois.',()=>ageOperation('cancel'));break;
-    case 'openAgeLab':lastStaffSection='age';enterShop('admin');break;
     case 'makeCode':mutateProfile('family',{action:'invite'});break;
     case 'pair':case 'useInvite':{
       const family=a==='pair',ref=new URLSearchParams(location.search).get('ref')||localStorage.getItem('alvynera-invite')||'';

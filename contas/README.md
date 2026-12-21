@@ -99,7 +99,7 @@ Mantenha o identificador como texto, sem o prefixo `g_`. Guarde os pares somente
 | Desenvolvedor | `ALV_DEVELOPER_EMAIL` e `ALV_DEVELOPER_SUB` | Indicadores técnicos e laboratório de planos. |
 | Administrador | `ALV_ADMIN_EMAIL` e `ALV_ADMIN_SUB` | Modera fórum e analisa produtos e denúncias com a idade exigida. |
 
-A sessão deve corresponder aos dois valores. A ordem de resolução para um par duplicado é FND, DEV e ADM. Acesse **Minha conta → Portal da equipe → Desenvolvimento → Abrir simulador** para comparar planos. O simulador não altera saldos, cotas ou assinaturas. Para retirar uma função fixa, remova todos os pares referentes à conta na API, reaplique a configuração e encerre as sessões.
+A sessão deve corresponder aos dois valores. A ordem de resolução para um par duplicado é FND, DEV e ADM. Em **Minha conta**, abra o painel da sua função. Se você tem acesso ao laboratório, selecione **Modelos e testes** ou **Testes de planos** e toque em **Abrir simulador** para comparar planos. O simulador não altera saldos, cotas ou assinaturas. Para retirar uma função fixa, remova todos os pares referentes à conta na API, reaplique a configuração e encerre as sessões.
 
 Para os demais integrantes, utilize os convites, os prazos e a suspensão do portal. Consulte o [plano de trabalho e a matriz de acesso](PLANO.md). O portal não dá acesso à caixa de e-mail, às senhas ou ao histórico de conversas privadas.
 
@@ -138,7 +138,7 @@ A API usa uma página de pagamento hospedada pela Stripe. Pix e cartão dependem
 
 Execute `node contas/test.mjs` com Node 24 no repositório. O teste usa um Google simulado, dados temporários e SQLite em memória. Nenhum segredo real é necessário.
 
-Para conferir a proteção local, abra **Minha conta → Proteger meus dados**, crie uma senha exclusiva, use **Bloquear agora** e recarregue a página. A senha local nunca deve ser a senha do Google. A cópia JSON exportada não é criptografada. O código de armazenamento está em [vault.js](../vault.js).
+Para conferir a proteção local, abra **Configurações da conta → Segurança → Proteger meus dados**, crie uma senha exclusiva, use **Bloquear agora** e recarregue a página. A senha local nunca deve ser a senha do Google. A cópia JSON exportada não é criptografada. O código de armazenamento está em [vault.js](../vault.js).
 
 
 
@@ -239,6 +239,6 @@ No primeiro login válido, o Worker gera um identificador aleatório em um cooki
 
 A lista de provedores está vazia. Toda mensagem do simulador permanece local. A rota de IA aceita apenas sessões válidas e contas elegíveis. Visitantes continuam na simulação local. O servidor verifica o modelo, o modo de raciocínio, os pontos do pedido, o plano, o vínculo e a disponibilidade de saldo. Anexos permanecem fora da rota até existir medição de custo por formato.
 
-No painel de desenvolvimento, configure o **Limite diário de IA** para os três modelos juntos e o **Orçamento mensal de API** de cada modelo. Qualquer limite aplicável em zero bloqueia chamadas. Foram adotadas até seis reservas por minuto por conta e, para contas gratuitas, por navegador. A reserva usa um identificador único, desconta cota e reserva o custo máximo antes da chamada externa. A resposta incerta permanece reservada para conciliação, sem repetição automática.
+Em **Painel do fundador → Economia**, configure o **Limite diário de IA** para os três modelos juntos e o **Orçamento mensal de API** de cada modelo. Qualquer limite aplicável em zero bloqueia chamadas. Foram adotadas até seis reservas por minuto por conta e, para contas gratuitas, por navegador. A reserva usa um identificador único, desconta cota e reserva o custo máximo antes da chamada externa. A resposta incerta permanece reservada para conciliação, sem repetição automática.
 
 Para cada integração futura, defina os planos habilitados, confira o preço máximo incluindo raciocínio e conversão para reais, imponha o teto de saída no provedor e configure limites também no serviço contratado. Faça a conciliação de reservas com as cobranças reais antes do lançamento. Os testes com provedor simulado não validam faturamento real, login de produção nem a integração Android.

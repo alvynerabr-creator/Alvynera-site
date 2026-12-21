@@ -25,11 +25,10 @@ function accountPanel(){
 function securityPanel(){
  const active=Vault.protected();
  return `<section class="surface">
-  <div class="flex">${icon('ShieldCheck','mint')}<h3>Segurança</h3></div>
+  <div class="flex">${icon('ShieldCheck','mint')}<h3>Proteção local</h3></div>
   <div class="row"><span>Conversas e anexos<small>Proteção neste navegador</small></span><b>${active?'Criptografados':'Sem senha local'}</b></div>
   <div class="row"><span>Bloqueio automático</span><b>${active?state.lock+' min':'Desativado'}</b></div>
   ${actionBtn('privacyPanel',active?'Gerenciar proteção':'Proteger meus dados','LockKeyhole','','btn provider')}
-  ${session.signed?`<div class="row"><span>Sessão atual<small>Expira em ${new Date(session.expires).toLocaleString('pt-BR')}</small></span></div>`:''}
   <p>A senha local protege o histórico deste navegador e é independente da senha da conta.</p></section>`
 }
 function adBanner(){

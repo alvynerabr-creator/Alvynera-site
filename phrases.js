@@ -2339,10 +2339,7 @@ Object.assign(translations,{
   "Adjust photo",
   "Ajustar foto"
  ],
- "Arraste a foto ou use as setas para posicionar o rosto no círculo.": [
-  "Drag the photo or use the arrow keys to position your face in the circle.",
-  "Arrastra la foto o usa las flechas para colocar la cara en el círculo."
- ],
+ "Arraste para posicionar. Aproxime ou afaste dois dedos para ajustar o zoom. No computador, use as setas e a barra de zoom.": ["Drag to frame your photo. Pinch or spread two fingers to zoom. On a computer, use the arrow keys and the zoom slider.", "Arrastra para encuadrar. Junta o separa dos dedos para ajustar el zoom. En un ordenador, usa las flechas y la barra de zoom."],
  "Posicionar foto": [
   "Position photo",
   "Posicionar foto"
@@ -2363,10 +2360,7 @@ Object.assign(translations,{
   "Tell us about yourself",
   "Cuéntanos sobre ti"
  ],
- "Seu nome e sua foto ficam neste navegador.": [
-  "Your name and photo stay in this browser.",
-  "Tu nombre y foto se guardan en este navegador."
- ],
+ "A foto fica salva neste navegador.": ["The photo is saved in this browser.", "La foto se guarda en este navegador."],
  "Salva na conta": [
   "Saved to your account",
   "Guardada en tu cuenta"
@@ -2419,16 +2413,118 @@ Object.assign(translations,{
   "Your nickname, profile, badges and public contributions will be visible again. Your bio is only shown with your permission. Anonymous posts stay anonymous.",
   "Tu apodo, perfil, insignias y aportes públicos volverán a aparecer. La descripción solo se muestra si lo autorizas. Las publicaciones anónimas seguirán siendo anónimas."
  ],
- "Há outra sessão ativa. Confira Perfil → Segurança → Histórico de acessos.": [
-  "Another session is active. Check Profile → Security → Sign-in history.",
-  "Hay otra sesión activa. Revisa Perfil → Seguridad → Historial de accesos."
- ],
+ "Há outra sessão ativa. Confira Configurações da conta → Segurança → Aparelhos conectados.": ["Another session is active. Check Account settings → Security → Connected devices.", "Hay otra sesión activa. Consulta Configuración de la cuenta → Seguridad → Dispositivos conectados."],
  "Foi registrado outro acesso que já terminou. Confira o histórico em Segurança.": [
   "A previous sign-in has ended. Review your history in Security.",
   "Se registró otro acceso que ya terminó. Consulta el historial en Seguridad."
  ],
- "Não foi possível consultar o histórico de acessos. Tente novamente em Perfil → Segurança.": [
-  "Could not check sign-in history. Try again in Profile → Security.",
-  "No se pudo consultar el historial de accesos. Intenta de nuevo en Perfil → Seguridad."
+ "Não foi possível consultar o histórico de acessos. Tente novamente em Configurações da conta → Segurança.": ["Could not check sign-in history. Try again in Account settings → Security.", "No se pudo consultar el historial de accesos. Intenta de nuevo en Configuración de la cuenta → Seguridad."]
+});
+
+Object.assign(translations,{
+ "Configurações da conta": [
+  "Account settings",
+  "Configuración de la cuenta"
+ ],
+ "Painel do fundador": [
+  "Founder dashboard",
+  "Panel del fundador"
+ ],
+ "Painel do administrador": [
+  "Administrator dashboard",
+  "Panel del administrador"
+ ],
+ "Painel do moderador": [
+  "Moderator dashboard",
+  "Panel del moderador"
+ ],
+ "Painel do supervisor": [
+  "Supervisor dashboard",
+  "Panel del supervisor"
+ ],
+ "Painel do gerente": [
+  "Manager dashboard",
+  "Panel del gerente"
+ ],
+ "Painel do coordenador": [
+  "Coordinator dashboard",
+  "Panel del coordinador"
+ ],
+ "Acesso até": [
+  "Access until",
+  "Acceso hasta"
+ ],
+ "Seção": [
+  "Section",
+  "Sección"
+ ],
+ "Visão geral": [
+  "Overview",
+  "Resumen"
+ ],
+ "Economia": [
+  "Economy",
+  "Economía"
+ ],
+ "Fila de análise": [
+  "Review queue",
+  "Cola de revisión"
+ ],
+ "Modelos e testes": [
+  "Models and tests",
+  "Modelos y pruebas"
+ ],
+ "Testes de planos": [
+  "Plan testing",
+  "Pruebas de planes"
+ ],
+ "Simulador de idade": [
+  "Age simulator",
+  "Simulador de edad"
+ ],
+ "Auditoria": [
+  "Audit log",
+  "Auditoría"
+ ],
+ "Nenhuma ferramenta disponível para esta conta no momento.": [
+  "No tools currently available for this account.",
+  "Esta cuenta no tiene herramientas disponibles en este momento."
+ ],
+ "Proteção da conta": [
+  "Account protection",
+  "Protección de la cuenta"
+ ],
+ "Atividade e sessões": [
+  "Activity and sessions",
+  "Actividad y sesiones"
+ ],
+ "Eventos de segurança": [
+  "Security events",
+  "Eventos de seguridad"
+ ],
+ "Senha e navegador principal": [
+  "Password and primary browser",
+  "Contraseña y navegador principal"
+ ],
+ "Aplicativo autenticador": [
+  "Authenticator app",
+  "Aplicación de autenticación"
+ ],
+ "Código por e-mail": [
+  "Email code",
+  "Código por correo"
+ ],
+ "Códigos em arquivo": [
+  "Codes in a file",
+  "Códigos en archivo"
+ ],
+ "O que falta na plataforma": [
+  "Work in progress",
+  "Trabajo pendiente"
+ ],
+ "Abrir plano de trabalho": [
+  "View roadmap",
+  "Abrir plan de trabajo"
  ]
 });
+translations['Sessão válida até']=['Session expires on','Sesión válida hasta'];

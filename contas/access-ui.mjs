@@ -107,7 +107,7 @@ export function accessScript(){
    if(!s.setup&&!s.totp&&!s.mail&&!s.file){visit((await request('finish')).next);return}
    show(`<span class="badge">${s.setup?'PRIMEIRO ACESSO':'CONFIRMAÇÃO DE ACESSO'}</span>
     <h1>${s.setup?'Crie seu perfil':'Confirme sua entrada'}</h1><p>${escaped(s.email)}</p><form>
-    ${s.setup?field('Nome de perfil','display','type="text" minlength="2" maxlength="36" autocomplete="nickname"')+newPw+'<p class="note">Depois de salvar, você já pode usar o chat. Ative a proteção extra quando quiser em Minha conta → Segurança.</p><p class="note">Este navegador será o principal para mudar sua assinatura. Use seu aparelho pessoal, fora de uma aba anônima. Apagar os cookies faz o navegador perder essa autorização.</p>':''}
+    ${s.setup?field('Nome de perfil','display','type="text" minlength="2" maxlength="36" autocomplete="nickname"')+newPw+'<p class="note">Depois de salvar, você já pode usar o chat. Para ativar a proteção extra depois, abra a engrenagem ao lado do seu nome e escolha Segurança.</p><p class="note">Este navegador será o principal para mudar sua assinatura. Use seu aparelho pessoal, fora de uma aba anônima. Apagar os cookies faz o navegador perder essa autorização.</p>':''}
     ${s.mail?'<button type="button" id="send">Enviar código por e-mail</button>'+mail:''}
     ${s.totp?totp:''}
     ${s.file?'<p class="note">Navegador novo. Use um dos códigos de entrada ainda não utilizados do seu arquivo .txt. Nunca envie o arquivo.</p>'+fileEntry('Código do arquivo'):''}
@@ -158,7 +158,7 @@ export function accessScript(){
     <h1>Proteção da conta</h1><p>${escaped(s.display)} · ${escaped(s.email)}<br>E-mail confirmado no cadastro</p>
     ${s.primary?`
       ${staff?section('Ações da equipe','5 min',s.method!=='google'?'<p>Entre pelo Google para confirmar o acesso.</p>':s.totp?
-       '<p>Autorize alterações por cinco minutos. Só as ferramentas do seu cargo serão liberadas.</p>'+form('staffConfirm','Confirmar e abrir o portal',totp):'<p>Configure o aplicativo autenticador abaixo. Depois, volte aqui para confirmar o acesso.</p>',true):''}
+       '<p>Autorize alterações por cinco minutos. Só as ferramentas do seu cargo serão liberadas.</p>'+form('staffConfirm','Confirmar e abrir meu painel',totp):'<p>Configure o aplicativo autenticador abaixo. Depois, volte aqui para confirmar o acesso.</p>',true):''}
       ${section('Códigos em arquivo .txt',s.file?s.remaining+' restantes':'Opcional',
        '<p>Ao entrar em outro navegador, você precisará de um código do arquivo, além das outras etapas ativas. Cada código vale uma vez. O navegador fica conhecido por até 30 dias.</p><p>Guarde os códigos fora de pastas compartilhadas. O arquivo pode ser copiado ou sincronizado. Se perder o acesso ao navegador principal e aos códigos, poderá perder a conta.</p>'+
        form('issueFile',s.file?'Gerar novo arquivo':'Preparar meu arquivo')+

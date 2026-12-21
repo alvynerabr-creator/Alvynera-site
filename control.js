@@ -5,7 +5,7 @@ const adminActionName={servicePause:'Pausa de serviço',serviceResume:'Retomada 
 const noConnection='Aguarda configuração do login.';
 function extraSecurity(){
  const auth=session.access,connected=auth?.method&&auth.method!=='legacy',f=auth?.factors||{};
- const row=(label,n,active,available=true)=>`<a class="accessRow" href="/auth/protecao?open=${n}"><span>${label}</span><b>${active?'Ativado':available?'Configurar':'Indisponível'} ›</b></a>`;
+ const row=(label,n,active,available=true)=>`<a class="accessRow" href="/auth/protecao?open=${n}"><span>${label}</span><b>${active?'Ativado':available?'Configurar':'Indisponível'}</b></a>`;
  return `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<h3>Proteção da conta</h3></div>
  ${connected?`<p>${auth.primary?'Navegador principal · E-mail confirmado':'Use o navegador principal para configurar a proteção.'}</p>
  ${row('Aplicativo autenticador','totp',f.totp,auth.primary)}
@@ -15,6 +15,7 @@ function extraSecurity(){
  ${auth.method==='password'?'<small>O portal da equipe exige login pelo Google.</small>':''}`:'<p>Confirme o nome de perfil e a senha pelo provedor original.</p><a class="btn provider" href="/auth/entrar">Concluir cadastro</a>'}
  </div>
  <div class="surface"><div class="flex">${icon('Monitor','mint')}<h3>Atividade e sessões</h3></div>
+ ${Number.isFinite(session.expires)?`<p><span>Sessão válida até</span> ${new Date(session.expires).toLocaleString(state.lang)}</p>`:''}
  ${connected?'<a class="btn provider" href="/auth/protecao?open=events">Eventos de segurança</a>':''}
  ${session.signed?toolsBtn('devices','Aparelhos conectados','Monitor','','btn provider')+toolsBtn('erase','Excluir conta','Trash2','','btn provider danger'):`<small>${noConnection}</small>`}</div>`
 }
@@ -34,10 +35,10 @@ async function checkDevice(){
   const others=entries.filter(x=>!x.current&&x.created>last);
   if(!others.length)return;
   const active=others.some(x=>x.active);
-  const note=active?'Há outra sessão ativa. Confira Perfil → Segurança → Histórico de acessos.':'Foi registrado outro acesso que já terminou. Confira o histórico em Segurança.';
+  const note=active?'Há outra sessão ativa. Confira Configurações da conta → Segurança → Aparelhos conectados.':'Foi registrado outro acesso que já terminou. Confira o histórico em Segurança.';
   logAlert(note);toast(note,active);
   state.deviceCheck=Math.max(...others.map(x=>x.created));await save();
- }catch{toast('Não foi possível consultar o histórico de acessos. Tente novamente em Perfil → Segurança.',true)}
+ }catch{toast('Não foi possível consultar o histórico de acessos. Tente novamente em Configurações da conta → Segurança.',true)}
 }
 function eraseAccount(){
  form('Excluir conta',`<p>Entre novamente nos últimos 5 minutos. Você perderá acesso à conta, ao saldo, aos históricos desta conta neste aparelho e à cópia online. Registros financeiros desvinculados, controles antifraude e arquivos vendidos podem ser mantidos. Cópias em outros aparelhos ficam nesses aparelhos.</p>

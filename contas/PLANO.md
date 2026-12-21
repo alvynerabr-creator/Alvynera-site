@@ -6,7 +6,7 @@ A integração de idade está preparada. Falta validar o fluxo com a Yoti e habi
 
 ## Como testar e organizar a equipe
 
-1. Abra **Minha conta → Portal da equipe** com a conta oficial. A seção **Desenvolvimento → Abrir simulador** compara os seis planos. Em **Anti-Raid**, os números da última leitura ficam separados dos valores de simulação.
+1. Em **Minha conta**, abra o único painel exibido para sua função. A conta oficial entra no **Painel do fundador** e uma conta técnica entra no **Painel do desenvolvedor**. Use o seletor **Seção** para acessar as ferramentas liberadas. Em **Modelos e testes → Abrir simulador**, compare os seis planos. Em **Anti-Raid**, os números da última leitura ficam separados dos valores de simulação.
 2. Quem for integrar a equipe gera um código em **Minha conta → Convite para a equipe**. O código identifica a conta uma vez por até 15 minutos. Compartilhe-o em particular com o fundador. Não envie senha ou código de autenticação.
 3. Em **Equipe → Novo acesso**, informe cargo, senioridade, classe, departamento, divisão, ambiente, ferramentas, prazo e justificativa. O fundador precisa confirmar senha e autenticador no navegador principal após entrar pelo Google. A autorização vale por cinco minutos. A validade é de 1 a 90 dias. Registre o identificador curto junto à nomeação para distinguir pessoas com o mesmo cargo.
 4. Para transferir alguém, edite o registro e confira novamente as ferramentas. Para interromper o acesso, clique em **Suspender**. A próxima requisição já consulta a nova autorização. Confira o resultado em **Auditoria**. A tela mostra até 200 vínculos e 50 alterações recentes.

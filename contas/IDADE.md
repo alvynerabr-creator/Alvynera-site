@@ -4,7 +4,7 @@
 
 ## Testar agora
 
-1. Entre com uma conta autorizada no [site de contas](https://alvynera-contas.alvynera-br.workers.dev/). Abra **Minha conta → Portal da equipe → Idade** ou use o [atalho do simulador](https://alvynera-contas.alvynera-br.workers.dev/#idade).
+1. Entre com uma conta autorizada no [site de contas](https://alvynera-contas.alvynera-br.workers.dev/). Em **Minha conta**, abra o painel do seu cargo e selecione **Verificação de idade** ou **Simulador de idade** ou use o [atalho do simulador](https://alvynera-contas.alvynera-br.workers.dev/#idade).
 2. Escolha **Confirmada**. Compare 12 e 13 anos, 15 e 16, depois 17 e 18. Para adolescentes, teste a caixa do responsável.
 3. Troque para **Recusada**, **Inconclusiva**, **Em andamento**, **Expirada**, **Cancelada**, **Sessão incompatível** ou **Provedor indisponível**. A conta simulada deve ficar sem confirmação em todos esses casos.
 
@@ -36,7 +36,7 @@ Use a área privada de configuração do **servidor da API da Alvynera**. O Work
 | `ALV_AGE_DAILY_LIMIT` | Número inteiro de 1 a 9999 para toda a plataforma em 24 horas. Comece com um limite pequeno dentro do orçamento aprovado. |
 | `ALV_AGE_ENABLED` | Deixe ausente até concluir a validação e autorizar custos. Somente `yes` habilita o serviço. |
 
-A origem de contas é a já configurada em `ALV_ACCOUNT_ORIGIN`. Em **Portal da equipe → Idade → Configuração do servidor**, o fundador vê o que está preenchido, sem acesso ao valor da chave. A presença das variáveis não confirma que a Yoti aceitou as credenciais.
+A origem de contas é a já configurada em `ALV_ACCOUNT_ORIGIN`. Em **Painel do fundador → Verificação de idade → Configuração do servidor**, o fundador vê o que está preenchido, sem acesso ao valor da chave. A presença das variáveis não confirma que a Yoti aceitou as credenciais.
 
 ### URLs desta instalação
 

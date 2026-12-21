@@ -10,41 +10,59 @@ async function teamCode(){
   modal.querySelector('input').select();
  }catch(e){toast(e.message,true)}
 }
+const panelNames={
+ FND:'Painel do fundador',DEV:'Painel do desenvolvedor',ADM:'Painel do administrador',
+ MOD:'Painel do moderador',SUP:'Painel do supervisor',CRD:'Painel do coordenador',MGR:'Painel do gerente'
+};
+function staffPanelName(){
+ const st=session.staff;
+ return st?.job&&Object.hasOwn(panelNames,st.role)?panelNames[st.role]:'Equipe';
+}
+// One entrance for the active role. The server still scopes each tool separately.
 function staffTabs(){
- return Object.entries({summary:'Visão geral',owner:session.founder&&'Fundador',financeOps:session.founder&&'Economia',team:session.founder&&'Equipe',ops:(session.founder||staffCan('reports')||staffCan('market')||staffCan('forum'))&&'Administração',
-  dev:(staffCan('lab')||staffCan('health'))&&'Desenvolvimento',age:(staffCan('ages')||staffCan('lab'))&&'Idade',safety:staffCan('incidents')&&'Anti-Raid',log:session.founder&&'Auditoria'}).filter(([,v])=>v);
+ const st=session.staff;
+ if(!st?.job)return [];
+ const owner=st.role==='FND'&&session.founder;
+ const sections=[];
+ if(owner)sections.push(['owner','Visão geral'],['team','Equipe'],['financeOps','Economia']);
+ if((owner||['ADM','MOD','SUP','CRD','MGR'].includes(st.role))&&(owner||['reports','market','forum'].some(staffCan)))sections.push(['ops','Fila de análise']);
+ if((owner||st.role==='DEV')&&(staffCan('lab')||staffCan('health')))sections.push(['dev',staffCan('health')?'Modelos e testes':'Testes de planos']);
+ if(staffCan('ages')||staffCan('lab'))sections.push(['age',staffCan('ages')?'Verificação de idade':'Simulador de idade']);
+ if(staffCan('incidents'))sections.push(['safety','Anti-Raid']);
+ if(owner)sections.push(['log','Auditoria']);
+ return sections;
+}
+function initialStaffSection(sections){
+ return sections.some(([id])=>id===lastStaffSection)?lastStaffSection:sections[0]?.[0];
 }
 function staffPortal(){
  const st=session.staff;
  if(!st?.job)return '<div class="notice">Acesso restrito à equipe.</div>';
+ const sections=staffTabs(),selected=initialStaffSection(sections);
+ const details=[st.job!==alvClasses[st.role]?.[0]?st.job:'',st.division,st.seniority].filter(Boolean);
+ if(st.expires)details.push(t('Acesso até')+' '+staffDate(st.expires));
  return `<div class="staffPortal">
- <div class="marketTitle"><div><span class="staffKicker">ALVYNERA · ${esc(st.role)} / ${st.level}</span><h1>Portal da equipe</h1>
- <p data-raw>${esc([st.job,st.division,st.seniority].filter(Boolean).join(' · '))}${st.expires?' · Até '+staffDate(st.expires):''}</p></div>
- <button data-do="sync" class="btn">Atualizar</button></div>
+ <div class="marketTitle"><div><span class="staffKicker">ALVYNERA · ${st.environment==='test'?'TESTE':esc(st.role)}</span><h1>${esc(t(staffPanelName()))}</h1>
+ ${details.length?`<p data-raw>${esc(details.join(' · '))}</p>`:''}</div>
+ <div class="staffTools">
+ <label class="staffPicker" ${sections.length<2?'hidden':''}><span>Seção</span>
+ <select id="staffTabs">${sections.map(([id,label])=>`<option value="${id}" ${id===selected?'selected':''}>${esc(t(label))}</option>`).join('')}</select></label>
+ ${actionBtn('sync','Atualizar','RotateCcw')}</div></div>
  ${st.modules.some(x=>['market','forum','reports'].includes(x))||session.founder?`<aside class="staffGuard">
  <div><b>${session.access?.staffUntil>Date.now()?'Alterações liberadas até '+new Date(session.access.staffUntil).toLocaleTimeString('pt-BR'):'Painel em modo de consulta'}</b>
  <small>${!session.access?.primary?'Use o navegador principal para realizar alterações.':session.access.factors?.totp?'Confirmação da equipe válida por cinco minutos.':'Ative o autenticador para confirmar alterações de equipe.'}</small></div>
  <a href="/auth/protecao?staff=1" class="btn">${session.access?.factors?.totp?'Confirmar acesso':'Configurar autenticador'}</a></aside>`:''}
- <nav id="staffTabs"  aria-label="Seções da equipe">${staffTabs().map(([id,label])=>`<button type="button" data-pane="${id}" aria-pressed="${id==='summary'}">${label}</button>`).join('')}</nav>
  <div id="staffBody" aria-live="polite" class="staffSections"></div></div>`;
 }
 const staffStat=(value,label)=>`<div class="staffStat"><strong>${esc(String(value))}</strong><span>${esc(label)}</span></div>`;
-function staffSummary(data){
- const st=session.staff;
- return `<section class="surface staffWelcome"><div><span class="staffKicker">${st.environment==='test'?'SOMENTE TESTE':'ACESSO INTERNO'}</span>
- <h2>${alvClasses[st.role][0]}</h2><p>${session.founder?'Gerencie a equipe, teste os planos e acompanhe a atividade da plataforma.':'As ferramentas disponíveis dependem da sua divisão e das autorizações da sua conta.'}</p></div>
- <div class="staffStamp">${st.role}</div></section>
- <div class="staffStats">${session.founder?staffStat(data.people.filter(p=>p.enabled&&p.expires>Date.now()).length,'Acessos ativos por convite'):''}
- ${data.activity?staffStat(data.activity.risk+' / 5','Risco no fórum'):''}
- ${data.calls?staffStat(data.calls.reduce((v,r)=>v+r.n,0),'Reservas de IA na última hora'):''}
- ${data.ages?staffStat(data.pending,'Verificações pendentes'):''}</div>
- <section class="surface"><h3>Ferramentas liberadas</h3><div class="staffChips">${st.modules.map(k=>`<span>${alvModules[k]}</span>`).join('')||'Nenhuma ferramenta liberada nesta sessão.'}</div>
- ${!communityAccess()?'<p>O fórum e a loja exigem idade verificada de 13 anos ou mais, inclusive para a equipe.</p>':''}</section>
- ${session.founder?`<section class="surface"><h3>Plano de trabalho</h3>${[['01','Segurança e permissões','Em andamento · Acesso por ferramenta e prazo. Consulte a integração da Yoti em Idade. Operações internas exigem nova confirmação com senha e autenticador.'],['02','Administração','Aprimorar suporte, assinaturas, cotas e recursos do fórum.'],['03','Desenvolvimento','Ampliar o laboratório e integrar os provedores de IA com limites de gastos.'],['04','Loja e pagamentos','Validar compras, anúncios e estornos antes de ativar cobranças.'],['05','Proteção adaptativa','Calibrar os alertas por setor e revisar falsos positivos.']].map(([n,t,d])=>`<div class="staffLine"><b class="mint">${n}</b><div><b>${t}</b><small>${d}</small></div></div>`).join('')}
- <a class="link" href="https://github.com/alvynerabr-creator/Alvynera-site/blob/main/contas/PLANO.md" target="_blank" rel="noopener noreferrer">Abrir plano completo ↗</a></section>`:''}`;
+function founderHome(data){
+ if(!session.founder)return '';
+ return ownerPanel(data)+`<details class="surface staffGuide"><summary>O que falta na plataforma</summary>
+ <p>Consulte o plano de trabalho para acompanhar as integrações de modelos, os pagamentos, a verificação de idade e os personagens.</p>
+ <a class="link" href="https://github.com/alvynerabr-creator/Alvynera-site/blob/main/contas/PLANO.md" target="_blank" rel="noopener noreferrer">Abrir plano de trabalho</a></details>`;
 }
 function staffTeam(data){
- return `<section class="surface"><div class="staffLine"><div><h3>Integrantes</h3><p>Peça o código em Minha conta → Convite para a equipe. Para alterar acessos, confirme sua identidade no topo do portal.</p></div>
+ return `<section class="surface"><div class="staffLine"><div><h3>Integrantes</h3><p>Peça o código em Minha conta → Convite para a equipe. Para alterar acessos, confirme sua identidade no topo do painel.</p></div>
  <button class="primary" data-hire>Novo acesso</button></div>
  ${data.people.map((r,i)=>`<div class="staffLine"><div data-raw><b>${esc(r.job)} · ${r.class}</b>
  <small>${esc([r.department,r.division,r.seniority].join(' · '))} · ${r.environment==='test'?'Teste':'Produção'} · #${r.ref.slice(-8)}</small>
@@ -66,7 +84,7 @@ function staffOperations(data){
  ${adminTools()}`;
 }
 function staffTech(data){
- return `${data.system?`<section class="surface"><span class="staffKicker">DESENVOLVIMENTO</span><h2>Serviços e modelos</h2>
+ return `${data.system?`<section class="surface"><span class="staffKicker">IA</span><h2>Serviços e modelos</h2>
  <div class="staffStats">${staffStat(data.states.database?'Respondeu':'Sem resposta','Consulta ao banco')+staffStat(data.states.storage?'Vinculado':'Sem vínculo','Armazenamento')+staffStat(data.states.access?'Configurado':'Pendente','Servidor de contas')}</div>
  ${data.system.map(x=>`<div class="staffLine"><div><b>ALV ${esc(x.model)}</b><small>Disponível a partir de ${esc(plans[x.tier].title)} quando o modelo estiver ativo.</small></div>
  <b>${x.until?'Pausa até '+staffDate(x.until):x.connected?'Provedor configurado':'Sem provedor'}</b></div>`).join('')}
@@ -81,14 +99,23 @@ function staffSafety({activity:a}){
  <div class="riskInputs">${[['active','Usuários ativos',100,1,10000000],['posts','Posts por minuto',1000,0,10000000],['similar','Similaridade (%)',0,0,100],['peak','Máximo por conta',10,0,10000000]].map(([k,l,v,min,max])=>`<label>${l}<input name="${k}" type="number" min="${min}" max="${max}" value="${v}"></label>`).join('')}</div>
  <output id="riskResult"></output><p>Simulação isolada. Nenhuma alteração nas defesas do site.</p></section>`;
 }
-let lastStaffSection='summary';
+let lastStaffSection='';
 function bindStaffPortal(){
  const body=$('#staffBody'),nav=$('#staffTabs');if(!body||!nav)return;
- const views={summary:staffSummary,owner:ownerPanel,financeOps:founderEconomy,team:staffTeam,ops:staffOperations,dev:staffTech,age:staffAges,safety:staffSafety,log:staffLog};
- let selected=staffTabs().some(([k])=>k===lastStaffSection)?lastStaffSection:'summary';
+ const views={owner:founderHome,financeOps:founderEconomy,team:staffTeam,ops:staffOperations,dev:staffTech,age:staffAges,safety:staffSafety,log:staffLog};
+ const sections=staffTabs();
+ let selected=initialStaffSection(sections);
+ if(!selected){
+   body.textContent=t('Nenhuma ferramenta disponível para esta conta no momento.');
+   return;
+ }
  function renderPane(data){
   if(body!==$('#staffBody'))return;
-  nav.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(selected===b.dataset.pane));b.onclick=()=>{selected=lastStaffSection=b.dataset.pane;renderPane(data)}});
+  nav.value=selected;
+  nav.onchange=()=>{
+   if(!sections.some(([id])=>id===nav.value))return;
+   selected=lastStaffSection=nav.value;renderPane(data);
+  };
   html(body,views[selected](data));
   if(selected==='owner'){
    body.querySelectorAll('[data-hold]').forEach(b=>b.onclick=()=>holdDialog(data,b.dataset.hold));
@@ -174,8 +201,8 @@ function ownerPanel(data){
  const h=data.loginHealth,p=session.panel;
  const lock=p.limits.maintenance;
  const f=session.access?.factors||{};
- return `<section class="surface"><span class="staffKicker">FUNDADOR · CONTAS</span><h2>Acesso e autenticação</h2>
- ${h?`<div class="staffStats">${staffStat(h.accounts,'Cadastros concluídos')+staffStat(h.sessions,'Sessões válidas')+staffStat(h.authenticators,'Com autenticador')+staffStat(h.files,'Com arquivo ativo')+staffStat(h.emails,'Com código por e-mail')+staffStat(h.rejected,'Recusas registradas em 24 h')+staffStat(h.deliveryErrors,'Falhas de e-mail em 24 h')+staffStat(data.alarm,'Ações internas tentadas em 1 h')}</div>`:'<p>Entre pelo navegador principal para consultar as estatísticas de login.</p>'}
+ return `<section class="surface"><span class="staffKicker">VISÃO GERAL</span><h2>Acesso e autenticação</h2>
+ ${h?`<div class="staffStats">${staffStat(h.accounts,'Cadastros concluídos')+staffStat(h.sessions,'Sessões válidas')+staffStat(h.authenticators,'Com autenticador')+staffStat(h.files,'Com arquivo ativo')+staffStat(h.emails,'Com código por e-mail')+staffStat(h.rejected,'Recusas registradas em 24 h')+staffStat(h.deliveryErrors,'Falhas de e-mail em 24 h')+staffStat(data.alarm,'Ações internas tentadas em 1 h')+staffStat((data.people||[]).filter(x=>x.enabled&&x.expires>Date.now()).length,'Convites ativos')}</div>`:'<p>Entre pelo navegador principal para consultar as estatísticas de login.</p>'}
  <div class="staffLine"><div><b>Envio de códigos por e-mail</b><small>${f.mailer?'Configuração presente. Acompanhe as falhas acima.':'Faltam o remetente verificado e a chave de envio no servidor de contas.'}</small></div>
  <a class="link" target="_blank" rel="noopener noreferrer" href="https://github.com/alvynerabr-creator/Alvynera-site/blob/main/contas/ACESSO.md">Guia de configuração ↗</a></div>
  <div class="staffLine"><b>Login Microsoft</b><span>${f.microsoft?'Configurado':'Aguardando configuração'}</span></div></section>
@@ -192,7 +219,7 @@ function ownerPanel(data){
 function holdDialog(data,key){
  if(!session.founder||!Object.hasOwn(serviceLabels,key))return;
  const row=data.toggles.find(x=>x.service===key),paused=row?.until_ms>Date.now();
- if(!(session.access?.staffUntil>Date.now()))return toast('Confirme o acesso no topo do portal antes de alterar serviços.',true);
+ if(!(session.access?.staffUntil>Date.now()))return toast('Confirme o acesso no topo do painel antes de alterar serviços.',true);
  form(paused?'Retomar serviço':'Pausar serviço',`<p>${serviceLabels[key]}</p>${paused?'':`<label>Duração<select name="minutes"><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option></select></label>`}
  <label>Motivo para a auditoria<textarea name="reason" required minlength="6" maxlength="160"></textarea></label>`,paused?'Confirmar retomada':'Confirmar pausa',
  d=>manage('service',{service:key,minutes:paused?0:Number(d.get('minutes')),reason:d.get('reason'),revision:row?.revision||0}));

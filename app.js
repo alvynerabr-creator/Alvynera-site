@@ -4,7 +4,6 @@ const app=$('#app'), modal=$('#modal'), pop=$('#pop'), msg=$('#msg');
 const models=[['Pulse','Zap','Respostas rápidas'],['Dawn','Sun','Uso geral e escrita'],['Zenith','Orbit','Problemas complexos e código']];
 const thought=[['Automático','Sparkles','Adapta o raciocínio à tarefa'],['Faísca','Zap','Raciocínio breve'],['Raio','Brain','Análise em algumas etapas'],['Aurora','Sun','Análise aprofundada'],['Eclipse','Eclipse','Raciocínio máximo']];
 const starts=[['Ter ideias','Lightbulb','Sugira cinco ideias criativas para '],['Escrever','Feather','Ajude-me a escrever um texto sobre '],['Programar','CodeXml','Ajude-me a programar '],['Estudar','GraduationCap','Explique passo a passo, com exemplos, ']];
-const settings=['Editar perfil','Proteção local'];
 const id=()=>crypto.randomUUID();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const raw=s=>`<span data-raw class="fit">${esc(s)}</span>`;
@@ -116,7 +115,9 @@ function render(){
   const left=remaining();
   const note=isGuest()?'':session.restriction?t('Conta suspensa. Consulte Minha conta para recorrer.'):(!profile()||band()==='child')?t('Chat protegido com ALV Pulse. O modelo está offline.'):activeQuota().blocked?t('Cota bloqueada neste navegador. Veja os detalhes em Cota de uso.'):left<=0?t('Cota esgotada. O envio está bloqueado até a renovação.'):left<=5?t('Pontos restantes')+' · '+left:temporary?t('Esta conversa não entra no histórico.'):!storageOK?t('Armazenamento indisponível. Os dados desta sessão serão perdidos.'):'';
   $('#banner').hidden=!note;
-  $('#banner').innerHTML=note?icon(left<=5?'TriangleAlert':'Info')+'<span class="spacer">'+esc(note)+'</span>'+btn(supervised()?'account':left<=5?'limits':'privacy','Settings','Configurações'):'';
+  const shortcut=session.restriction||supervised()?['account','UserRound','Minha conta']:
+    left<=5||activeQuota().blocked?['limits','Gauge','Cota de uso']:['privacy','Database','Dados e histórico'];
+  $('#banner').innerHTML=note?icon(left<=5?'TriangleAlert':'Info')+'<span class="spacer">'+esc(note)+'</span>'+btn(...shortcut):'';
   msg.disabled=left<=0||!!session.restriction;
   renderTurns();controls();renderFiles();renderWorkspace();resize();if(shopTab)shopView();
 }
@@ -336,6 +337,48 @@ function cropSquare(width,height,zoom,x,y){
  const clamp=(v,n)=>Math.min(n-size,Math.max(0,v-size/2));
  return {left:clamp(x,width),top:clamp(y,height),size};
 }
+// One pointer pans. Two pointers scale around the image pixel between them.
+// Rebase whenever a finger enters or leaves so the remaining drag doesn't jump.
+function bindCropGestures(canvas,on,read,move){
+  const points=new Map();
+  let pinch;
+  const distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+  const position=e=>({x:e.clientX,y:e.clientY});
+  function startPinch(){
+    const [a,b]=points.values(),rect=canvas.getBoundingClientRect();
+    const {left,top,size,zoom}=read();
+    if(!rect.width||!rect.height)return;
+    pinch={distance:Math.max(1,distance(a,b)),zoom,size,
+      x:left+size*((a.x+b.x)/2-rect.left)/rect.width,
+      y:top+size*((a.y+b.y)/2-rect.top)/rect.height};
+  }
+  on(canvas,'pointerdown',e=>{
+    if(e.button!==0||points.size>=2||points.has(e.pointerId))return;
+    canvas.setPointerCapture(e.pointerId);
+    points.set(e.pointerId,position(e));
+    if(points.size===2)startPinch();
+  });
+  on(canvas,'pointermove',e=>{
+    const prev=points.get(e.pointerId);
+    if(!prev)return;
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    points.set(e.pointerId,position(e));
+    if(points.size===1){
+      const {left,top,size,zoom}=read();
+      move(left+size*(.5-(e.clientX-prev.x)/rect.width),top+size*(.5-(e.clientY-prev.y)/rect.height),zoom);
+      return;
+    }
+    if(!pinch)return startPinch();
+    const [a,b]=points.values();
+    const zoom=Math.min(4,Math.max(1,Math.round(100*pinch.zoom*distance(a,b)/pinch.distance)/100));
+    const size=pinch.size*pinch.zoom/zoom;
+    move(pinch.x+size*(.5-((a.x+b.x)/2-rect.left)/rect.width),
+         pinch.y+size*(.5-((a.y+b.y)/2-rect.top)/rect.height),zoom);
+  });
+  const release=e=>{if(points.delete(e.pointerId))pinch=null};
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])on(canvas,event,release);
+}
 async function photo(f){
   if(!f)return;
   if(f.size>maxFile||!imageTypes.includes(f.type))return toast('Escolha uma imagem de até 5 MB.',true);
@@ -348,7 +391,7 @@ async function photo(f){
     if(img.width*img.height>48000000)throw Error();
     const crop=$('#avatarCrop'),canvas=$('#cropCanvas'),zoom=$('#cropZoom'),ctx=canvas.getContext('2d');
     const {width,height}=img;
-    let x=width/2,y=height/2,down=null,square;
+    let x=width/2,y=height/2,square;
     const draw=()=>{
       square=cropSquare(width,height,Number(zoom.value),x,y);
       const {left,top,size}=square;
@@ -370,17 +413,9 @@ async function photo(f){
     const events=new AbortController(),on=(el,ev,action)=>el.addEventListener(ev,action,{signal:events.signal});
     const dispose=()=>{events.abort();img.close();ctx.clearRect(0,0,canvas.width,canvas.height)};
     on(modal,'close',dispose);
-    on(canvas,'pointerdown',e=>{
-      if(down||e.button!==0)return;
-      canvas.setPointerCapture(e.pointerId);down={id:e.pointerId,x:e.clientX,y:e.clientY};
+    bindCropGestures(canvas,on,()=>({...square,zoom:Number(zoom.value)}),(cx,cy,z)=>{
+      x=cx;y=cy;zoom.value=z;draw();
     });
-    on(canvas,'pointermove',e=>{
-      if(!down||down.id!==e.pointerId)return;
-      const scale=square.size/canvas.getBoundingClientRect().width;
-      x-=(e.clientX-down.x)*scale;y-=(e.clientY-down.y)*scale;
-      down.x=e.clientX;down.y=e.clientY;draw();
-    });
-    on(canvas,'lostpointercapture',()=>{down=null});
     on(canvas,'keydown',e=>{
       const delta={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
       if(!delta)return;
@@ -396,32 +431,24 @@ async function photo(f){
 }
 $('#photo').onchange=e=>{photo(e.target.files[0]);e.target.value=''};
 const toggle=(key,title,note='')=>`<label><span class="row"><span>${t(title)}<small>${t(note)}</small></span><input type="checkbox" data-option="${key}" ${state[key]?'checked':''}></span></label>`;
-function settingsPage(tab=0){
-  const locked=Vault.protected();
+function editProfile(){
   avatarDraft=state.photo;
-  let body=[
+  const body=
     `<form id="profileForm"><div class="photoRow">${avatar()}<button class="btn" type="button" data-do="photo">Alterar foto</button>${btn('removePhoto','Trash2','Remover foto')}</div>
       <label>Nome de exibição<input data-raw name="display" maxlength="36" value="${esc(session.access?.display||state.name)}" placeholder="${t('Visitante')}"></label>
-      <small>Seu nome e sua foto ficam neste navegador.</small>
+      <small>A foto fica salva neste navegador.</small>
       <label>Descrição<textarea name="bio" data-raw rows="3" maxlength="240" placeholder="${t('Conte um pouco sobre você')}">${esc(session.details?.bio||'')}</textarea></label>
       <div class="bioInfo"><small>Salva na conta</small><small id="bioCount">${(session.details?.bio||'').length}/240</small></div>
       ${band()==='adult'?`<label class="bioShare"><input type="checkbox" name="publish" ${session.details?.publish?'checked':''}> Mostrar a descrição quando meu perfil estiver público</label>`:'<small>Só você pode ver a descrição.</small>'}
       <div class="foot"><button class="primary" type="submit">Salvar alterações</button></div></form>
       <section id="avatarCrop" hidden>
-       <h3>Ajustar foto</h3><p id="cropHint">Arraste a foto ou use as setas para posicionar o rosto no círculo.</p>
+       <h3>Ajustar foto</h3><p id="cropHint">Arraste para posicionar. Aproxime ou afaste dois dedos para ajustar o zoom. No computador, use as setas e a barra de zoom.</p>
        <div class="cropStage"><canvas width="448" height="448" id="cropCanvas" tabindex="0" aria-label="Posicionar foto" aria-describedby="cropHint"></canvas></div>
        <label for="cropZoom">Zoom <span id="cropPercent"></span></label>
        <input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1">
        <div class="cropActions"><button type="button" class="link" id="cropReset">Centralizar</button><button type="button" class="btn" id="cropCancel">Cancelar</button><button type="button" class="primary" id="cropAccept">Usar foto</button></div>
-      </section>`,
-    `<p>Proteja o perfil, os anexos e o histórico neste navegador com uma senha local.</p>
-      <div class="row"><span>Criptografia local<small>${locked?'Ativada':'Desativada'}</small></span><button class="btn" data-do="password" ${storageOK&&crypto.subtle?'':'disabled'}>${locked?'Alterar senha':'Criar senha'}</button></div>
-      ${locked?`<label>Bloquear por inatividade<select data-option="lock">${[1,5,15,30].map(m=>`<option value="${m}" ${state.lock===m?'selected':''}>${m} min</option>`).join('')}</select></label>
-      <div class="foot"><button class="btn danger" data-do="removePassword">Remover senha</button><button class="primary" data-do="lock">Bloquear agora</button></div>`:''}
-      <div class="row"><small>A senha local protege apenas os dados salvos neste navegador. Gerencie o acesso à conta em Segurança.</small></div>`,
-  ][tab];
-  show(settings[tab],`<div class="content">${body}</div>`);
-  if(tab!==0)return;
+      </section>`;
+  show('Editar perfil',`<div class="content">${body}</div>`);
   const editor=$('#profileForm'),bio=editor.elements.bio;
   bio.oninput=()=>{$('#bioCount').textContent=bio.value.length+'/240'};
   submit=async data=>{
@@ -459,6 +486,15 @@ document.addEventListener('change',async e=>{
   if(k==='lang')try{localStorage.setItem('alv-ui-lang',state.lang)}catch{}
   render();await save();
 });
+function localProtection(){
+  const locked=Vault.protected();
+  const body=`<p>Proteja o perfil, os anexos e o histórico neste navegador com uma senha local.</p>
+      <div class="row"><span>Criptografia local<small>${locked?'Ativada':'Desativada'}</small></span><button class="btn" data-do="password" ${storageOK&&crypto.subtle?'':'disabled'}>${locked?'Alterar senha':'Criar senha'}</button></div>
+      ${locked?`<label>Bloquear por inatividade<select data-option="lock">${[1,5,15,30].map(m=>`<option value="${m}" ${state.lock===m?'selected':''}>${m} min</option>`).join('')}</select></label>
+      <div class="foot"><button class="btn danger" data-do="removePassword">Remover senha</button><button class="primary" data-do="lock">Bloquear agora</button></div>`:''}
+      <div class="row"><small>A senha local protege apenas os dados salvos neste navegador. Gerencie o acesso à conta em Segurança.</small></div>`;
+  show('Proteção local',`<div class="content">${body}</div>`);
+}
 function password(remove=false){
   const old=Vault.protected();
   form(remove?'Remover senha':old?'Alterar senha':'Criar senha',`
@@ -511,7 +547,7 @@ document.addEventListener('click',async e=>{
   if(a==='login'){enterShop('login');return}
   if(a==='teamCode'){await teamCode();return}
   if(a==='guestInfo'){guestInfo();return}
-  if(a==='security'){enterShop(a);return}
+  if(a==='security'){openHub('security');return}
   if(storeAction(a,v,b))return;
   if(['new','search','library','prompts','space','chat','exitSpace'].includes(a))exitShop();
   if(workspaceAction(a,v,b))return;
@@ -523,7 +559,7 @@ document.addEventListener('click',async e=>{
     case 'search':findChats();break;
     case 'library':openHub('files');break;
     case 'temp':replaceDraft(()=>go(null,scope,!temporary));break;
-    case 'settings':settingsPage(0);break;
+    case 'settings':editProfile();break;
     case 'privacy':openHub('data');break;
     case 'lock':lock();break;
     case 'photo':$('#photo').click();break;

@@ -27,7 +27,7 @@ function agePanel(){
  `<p>Confirme sua faixa para acessar os recursos permitidos, como o fórum e a loja.</p>
  ${session.age&&!session.restriction?`<button class="primary provider" data-do="ageStart">${icon('ScanText')}Verificar com a Yoti</button>`:
  `<div class="avsWait">${session.restriction?'Conta suspensa. Consulte a central de atendimento.':check.paused?'Novas verificações estão pausadas.':'A verificação pela Yoti ainda não está ativa.'}</div>`}
- ${staffCan('lab')||staffCan('ages')?`<div class="avsActions">${actionBtn('openAgeLab','Abrir simulador da equipe','Gauge','','link')}</div>`:''}`}
+ `}
  <details><summary>Como funciona</summary>
  <p>Você usa a câmera na página da Yoti para conferir o documento e a selfie. A Alvynera usa a idade recebida para definir a faixa e não guarda imagens, data de nascimento nem a idade exata.</p>
  <p>As tentativas têm limites de segurança. Nunca envie fotos de documentos pelo chat ou fórum.</p></details>

@@ -1,6 +1,6 @@
 'use strict';
 const libraryTabs={prompts:['Prompts','BookMarked'],files:['Arquivos','Files'],favorites:['Favoritos','Star'],memories:['Memórias','Brain'],lab:['Comparar modelos','Sparkles']};
-const settingsTabs={prefs:['Preferências','SlidersHorizontal'],visibility:['Privacidade','EyeOff'],look:['Aparência','Palette'],data:['Dados e histórico','Database'],news:['Notificações','Bell'],status:['Ajuda','CircleHelp']};
+const settingsTabs={prefs:['Preferências','SlidersHorizontal'],security:['Segurança','ShieldCheck'],visibility:['Privacidade','EyeOff'],look:['Aparência','Palette'],data:['Dados e histórico','Database'],news:['Notificações','Bell'],status:['Ajuda','CircleHelp']};
 const hubPages={...libraryTabs,...settingsTabs};
 const isSettingsHub=()=>Object.hasOwn(settingsTabs,hubTab);
 const toolsBtn=(doIt,label,ic='',v='',style='btn')=>actionBtn(doIt,label,ic,v,style);
@@ -22,14 +22,14 @@ function applyLook(){
  root.dataset.theme=state.look.theme;root.dataset.font=state.look.font;root.dataset.wallpaper=state.look.wallpaper;
 }
 function hubPage(){
- const body={prompts:promptsPanel,files:filesPanel,memories:memoryPage,favorites:favoritePage,lab:labPage,prefs:preferencesPage,visibility:privacyPage,look:appearancePage,data:storagePage,news:newsPage,status:helpPage}[hubTab];
+ const body={prompts:promptsPanel,files:filesPanel,memories:memoryPage,favorites:favoritePage,lab:labPage,prefs:preferencesPage,security:securityPage,visibility:privacyPage,look:appearancePage,data:storagePage,news:newsPage,status:helpPage}[hubTab];
  const group=isSettingsHub()?settingsTabs:libraryTabs;
- return `<div class="hubHead"><h1>${isSettingsHub()?'Configurações':'Biblioteca'}</h1></div>
-   <div class="hubNav">${Object.entries(group).map(([key,[name,ic]])=>toolsBtn('hubTab',name,ic,key,hubTab===key?'btn selected':'btn')).join('')}</div>
+ return `<div class="hubHead"><h1>${isSettingsHub()?'Configurações da conta':'Biblioteca'}</h1></div>
+   <nav class="hubNav" aria-label="${isSettingsHub()?t('Configurações da conta'):t('Biblioteca')}">${Object.entries(group).map(([key,[name,ic]])=>`<button type="button" class="btn ${hubTab===key?'selected':''}" ${hubTab===key?'aria-current="page"':''} data-do="hubTab" data-v="${key}">${icon(ic)}${esc(t(name))}</button>`).join('')}</nav>
    <div class="hubContent">${body()}</div>`;
 }
 function preferencesPage(){
- return card('Preferências',`${session.signed?actionBtn('security','Segurança da conta','ShieldCheck','','btn provider'):''}<label>Idioma<select data-option="lang">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${v===state.lang?'selected':''}>${l}</option>`).join('')}</select></label>
+ return card('Preferências',`<label>Idioma<select data-option="lang">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${v===state.lang?'selected':''}>${l}</option>`).join('')}</select></label>
  ${toggle('enter','Enviar com Enter','Use Shift + Enter para pular uma linha no computador.')}`,'SlidersHorizontal')
 }
 function helpPage(){

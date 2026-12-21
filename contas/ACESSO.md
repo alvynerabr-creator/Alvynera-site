@@ -7,9 +7,13 @@
 3. Ao tocar em **Salvar e abrir o chat**, o site abre o chat. O navegador em que concluir o cadastro passa a ser o principal. A proteção extra pode ser configurada depois. Depois, você pode entrar com e-mail e senha ou com o provedor original. Para usar as ferramentas internas da equipe, entre pelo Google. O servidor ainda precisa autorizar cada ferramenta.
 4. A senha local do histórico, se houver, continua separada. Alterar a senha da conta não recupera o histórico local bloqueado.
 
+## Foto de perfil
+
+Em **Minha conta → Editar perfil → Alterar foto**, escolha uma imagem de até 5 MB. Arraste para posicionar e use dois dedos para ampliar ou reduzir. No computador, use as setas e a barra de zoom. Toque em **Usar foto** e depois em **Salvar alterações**. A foto fica neste navegador. O nome e a descrição são salvos na conta.
+
 ## Proteção opcional
 
-Acesse **Minha conta → Segurança** no navegador principal. As etapas ativadas são cumulativas. Trocar a senha, mudar fatores de segurança ou transferir o controle encerra as outras sessões.
+Selecione a engrenagem ao lado do seu nome e abra [Configurações da conta → Segurança](https://alvynera-contas.alvynera-br.workers.dev/#seguranca) no navegador principal. As etapas ativadas são cumulativas. Trocar a senha, mudar fatores de segurança ou transferir o controle encerra as outras sessões.
 
 - **Arquivo .txt**. Prepare o arquivo, baixe-o e informe o código de ativação. Só depois dessa confirmação o arquivo passa a valer. As outras dez linhas são códigos de entrada de uso único. Um navegador novo precisa de um deles além das demais etapas. Após o uso, o navegador pode ser lembrado por até 30 dias. Gere outro arquivo antes de esgotar os códigos. Ativar o novo invalida o antigo.
 - **Aplicativo autenticador**. Abra o [autenticador](https://alvynera-contas.alvynera-br.workers.dev/auth/protecao?open=totp). Escaneie o QR Code gerado no navegador ou toque em **Estou no mesmo celular** e cadastre a chave manualmente no aplicativo em modo baseado no tempo. Confirme com os seis dígitos atuais. Se acabou de usar o código, aguarde a troca. Guarde uma cópia protegida da chave do autenticador. O arquivo de entrada não substitui o TOTP.
@@ -33,7 +37,7 @@ Em **Eventos de segurança**, confira as últimas 30 ocorrências dos últimos 3
 
 Para consultar o [Portal da equipe](https://alvynera-contas.alvynera-br.workers.dev/#admin), entre pelo Google com uma conta autorizada. Para alterar configurações ou moderar, use o navegador principal, ative o autenticador e toque em **Confirmar acesso** no portal. A confirmação por senha e código libera as operações do cargo por cinco minutos nessa sessão. Cada integrante pode tentar até 15 alterações por minuto e 90 por hora.
 
-O fundador acompanha os totais de acesso no navegador principal. Em **Fundador → Pausas por serviço**, pode suspender novas operações de um setor por 15, 30 ou 60 minutos. Registre o motivo para pausar ou retomar. A pausa termina no prazo mesmo sem intervenção. Em **Administração**, a equipe autorizada acompanha a fila de análise. Em **Desenvolvimento**, as ferramentas dependem da permissão individual. As simulações de planos não alteram cobranças.
+O fundador acompanha os totais de acesso no navegador principal. Em **Painel do fundador → Visão geral → Pausas por serviço**, pode suspender novas operações de um setor por 15, 30 ou 60 minutos. Registre o motivo para pausar ou retomar. A pausa termina no prazo mesmo sem intervenção. Em **Fila de análise**, a equipe autorizada acompanha os pedidos e as denúncias. As ferramentas de **Modelos e testes** dependem da permissão individual. As simulações de planos não alteram cobranças.
 
 ## Configuração para a equipe técnica
 

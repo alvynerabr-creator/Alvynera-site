@@ -109,7 +109,7 @@ function applyPlan(){
 }
 function openSection(){
   if(location.hash==='#idade'){
-    if(staffCan('ages')||staffCan('lab')){lastStaffSection='age';enterShop('admin')}
+    if(staffCan('ages')||staffCan('lab')){enterShop('admin','age')}
     else enterShop('account');
     return;
   }
@@ -126,15 +126,17 @@ function exitShop(){
   document.title='Alvynera — Chat';setSection('');shopTab='';$('#market').hidden=true;$('#market').replaceChildren();$('#top').hidden=false;$('#stage').hidden=false;
   $('main').classList.toggle('reading',!!current);side();header();resize();
 }
-function enterShop(tab){
+function enterShop(tab,section=''){
   tab=destination(tab);
+  if(tab==='security')return openHub('security');
   if(rec)return toast('Finalize o áudio primeiro.',true);
-  leaveDraft();modal.close();app.classList.remove('open');shopTab=tab;setSection(tab==='hub'&&isSettingsHub()?(hubTab==='visibility'?shopLinks.visibility:shopLinks.preferences):shopLinks[tab]);
+  if(tab==='admin')lastStaffSection=section;
+  leaveDraft();modal.close();app.classList.remove('open');shopTab=tab;setSection(tab==='hub'&&isSettingsHub()?(['visibility','security'].includes(hubTab)?shopLinks[hubTab]:shopLinks.preferences):shopLinks[tab]);
   $('#market').hidden=false;$('#top').hidden=session.signed;$('#stage').hidden=true;$('main').classList.add('reading');
   side();if(isGuest())header();shopView();$('#market').scrollTop=0;
 }
 function shopView(){
-  const names={forum:'Fórum',login:'Entrar',security:'Segurança',hub:isSettingsHub()?'Configurações':'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:'Equipe'};
+  const names={forum:'Fórum',login:'Entrar',hub:isSettingsHub()?hubPages[hubTab][0]:'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:staffPanelName()};
   document.title='Alvynera — '+t(names[shopTab]);
   $('#market').classList.toggle('loginPage',shopTab==='login');
   const top=session.signed?`<div class="marketBar">
@@ -151,7 +153,7 @@ function shopView(){
      ${session.signed?sectionTabs(names):''}
      ${accountError&&(shopTab!=='login'||config.host)?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
      ${serverState?.maintenance&&shopTab!=='login'?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
-     ${({forum:forumPage,login:accountPanel,security:securityPage,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
+     ${({forum:forumPage,login:accountPanel,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);
   if(shopTab==='hub'){hubEvents();if(hubTab==='visibility')bindVisibility()}
   if(shopTab==='forum')bindForum();
@@ -505,7 +507,7 @@ window.addEventListener('message',async e=>{
 
 function adminPage(){
   if(!onSite)return `<div class="notice">${external('#admin','Abrir painel')}</div>`;
-  if(!session.signed)return `<div class="notice guestNotice"><span>Entre com a conta administradora.</span>${loginLink('#admin')}</div>`;
+  if(!session.signed)return `<div class="notice guestNotice"><span>Entre com uma conta da equipe.</span>${loginLink('#admin')}</div>`;
   return staffPortal();
 }
 async function getFile(p,inspect=false){
