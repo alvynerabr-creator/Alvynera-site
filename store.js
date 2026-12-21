@@ -245,6 +245,7 @@ function planPage(){
   const active=session.signed?planId():-1;
   return `<div class="marketTitle"><div><h1>Assinaturas</h1><p>${isGuest()?'Compare os benefícios das contas grátis e dos planos de 30 dias.':'30 dias de acesso. Escolha uma forma de pagamento, sem misturar saldos.'}</p></div></div>
     <div class="notice">${icon('Info')}<span>Os modelos estão offline. As cotas são simuladas. Recomendamos continuar no plano gratuito por enquanto.</span></div>
+    ${session.signed?`<div class="notice"><span>${!session.access?.primary?'A assinatura só pode ser alterada no navegador principal.':session.access.until>Date.now()?'Este navegador está autorizado até '+new Date(session.access.until).toLocaleTimeString(state.lang)+'.':'Confirme sua senha para autorizar alterações por 10 minutos.'}</span> <a class="link" href="/auth/protecao?plan=1">${session.access?.primary?'Confirmar acesso':'Ver segurança'}</a></div>`:''}
     <div class="plansGrid">${plans.map((p,i)=>`<div class="planBox level${i} ${active===i?'currentPlan':''}">
      <div class="flex">${icon(p.icon)}<h3>${t(p.title)}</h3></div>
      <div class="planAmount">${priceBlock(p)}</div>

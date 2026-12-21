@@ -1,4 +1,7 @@
 // Independent account origin. Never forward browser cookies, identity headers or OAuth codes to the storefront.
+import {access,msReady} from './access.mjs';
+const microsoft='https://login.microsoftonline.com/consumers/oauth2/v2.0/';
+const personal='9188040d-6c67-4c5b-b112-36a304b66dad';
 const upstream='https://alvynera-aurora.duskybard1024.chatgpt.site';
 const encoder=new TextEncoder();
 const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -46,29 +49,33 @@ async function directFetch(url,init={}){
  if(response.type==='opaqueredirect'||(response.status>=300&&response.status<400))throw Error();
  return response;
 }
-async function identity(jwt,client,nonce){
+async function identity(jwt,client,nonce,ms=false){
  if(typeof jwt!=='string'||jwt.length>8192)throw Error();
  const parts=jwt.split('.');
  if(parts.length!==3)throw Error();
  const h=decode(parts[0]);
  if(h.alg!=='RS256'||typeof h.kid!=='string'||h.crit)throw Error();
- const response=await directFetch(googleKeys);
+ const response=await directFetch(ms?'https://login.microsoftonline.com/consumers/discovery/v2.0/keys':googleKeys);
  if(!response.ok)throw Error();
  const jwk=(await response.json()).keys.find(k=>k.kid===h.kid&&k.kty==='RSA'&&k.use==='sig'&&k.alg==='RS256');
  if(!jwk)throw Error();
  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,un64(parts[2]),encoder.encode(parts[0]+'.'+parts[1])))throw Error();
  const c=decode(parts[1]),now=Math.floor(Date.now()/1000);
- if(!['accounts.google.com','https://accounts.google.com'].includes(c.iss)||c.aud!==client||(c.azp&&c.azp!==client)||c.nonce!==nonce||
+ const issuer=ms?c.tid===personal&&c.iss==='https://login.microsoftonline.com/'+personal+'/v2.0'&&(!jwk.issuer||jwk.issuer.replace('{tenantid}',personal)===c.iss):
+   ['accounts.google.com','https://accounts.google.com'].includes(c.iss);
+ if(!issuer||c.aud!==client||(c.azp&&c.azp!==client)||c.nonce!==nonce||
     !Number.isInteger(c.exp)||c.exp<=now||!Number.isInteger(c.iat)||c.iat>now+60||c.iat<now-600||
-    typeof c.sub!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(c.sub)||c.email_verified!==true||typeof c.email!=='string'||!/^[^\s@]+@[^\s@]+$/.test(c.email))throw Error();
+    typeof c.sub!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(c.sub)||(!ms&&c.email_verified!==true)||typeof c.email!=='string'||!/^[^\s@]+@[^\s@]+$/.test(c.email))throw Error();
+ if(ms)c.sub='ms_'+await digest(c.iss+'|'+c.sub);
+ else if(c.sub.startsWith('ms_'))throw Error();
  return c;
 }
 async function handle(req,env){
  const url=new URL(req.url),path=url.pathname,params=url.searchParams,origin=url.origin;
  if(url.protocol!=='https:'||origin!==env.ALV_ACCOUNT_ORIGIN||origin===upstream||!env.AUTH||!(env.ALV_GATEWAY_SECRET?.length>=43))return error(503);
- const ready=!!(env.GOOGLE_CLIENT_SECRET&&env.GOOGLE_CLIENT_ID);
- if(req.method==='GET'&&path==='/auth/ready')return Response.json({ready},{headers:base});
+ const ready=!!(env.GOOGLE_CLIENT_SECRET&&env.GOOGLE_CLIENT_ID&&env.ALV_AUTH_KEY?.length>=43);
+ if(req.method==='GET'&&path==='/auth/ready')return Response.json({ready,access:ready,microsoft:msReady(env)},{headers:base});
  if(!ready){
    if(req.method==='GET'&&(path==='/'||path==='/auth/google')){
      return new Response('Alvynera · O servidor de contas está online. O login com Google ainda está em configuração.',{headers:{...base,'content-type':'text/plain; charset=utf-8'}});
@@ -80,60 +87,63 @@ async function handle(req,env){
  if(!get&&(!post||req.headers.get('origin')!==origin||req.headers.get('x-alvynera')!=='1'))return error(403);
  // Browser account requests stay on this origin. Google must be able to return via top-level GET.
  const site=req.headers.get('sec-fetch-site');
- if(path.startsWith('/api/')&&site&&site!=='same-origin'&&!(get&&site==='none'))return error(403);
- const callback=origin+'/auth/google/return';
- if(get&&path==='/auth/google'){
+ if((path.startsWith('/api/')||path==='/auth/action')&&site&&site!=='same-origin'&&!(get&&site==='none'))return error(403);
+ const ms=path==='/auth/microsoft'||path==='/auth/microsoft/return';
+ if(ms&&!msReady(env))return redirect('/auth/entrar?erro=ms');
+ const provider=ms?'microsoft':'google',client=ms?env.MICROSOFT_CLIENT_ID:env.GOOGLE_CLIENT_ID;
+ const callback=origin+'/auth/'+provider+'/return';
+ if(get&&path==='/auth/'+provider){
    const state=random(),verifier=random(),nonce=random();
    await env.AUTH.batch([sql('DELETE FROM attempts WHERE expires<=?',now),sql('DELETE FROM logins WHERE expires<=?',now),
-     sql('INSERT INTO attempts VALUES(?,?,?,?,?)',await digest(state),nonce,verifier,Number(params.get('remember')==='1'),now+300000)]);
-   const q=new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:callback,response_type:'code',scope:'openid email',nonce,state,code_challenge:await digest(verifier),code_challenge_method:'S256',prompt:'select_account'});
+     sql('INSERT INTO attempts VALUES(?,?,?,?,?)',await digest(provider+"."+state),nonce,verifier,Number(params.get('remember')==='1'),now+300000)]);
+   const q=new URLSearchParams({client_id:client,redirect_uri:callback,response_type:'code',scope:'openid email',nonce,state,code_challenge:await digest(verifier),code_challenge_method:'S256',prompt:'select_account'});
    const invite=params.get('ref')||'';
-   return redirect('https://accounts.google.com/o/oauth2/v2/auth?'+q,cookie('state',state,300),cookie('invite',/^[a-f0-9]{16}$/.test(invite)?invite:'',300));
+   return redirect((ms?microsoft+'authorize':'https://accounts.google.com/o/oauth2/v2/auth')+'?'+q,cookie('state',state,300),cookie('invite',/^[a-f0-9]{16}$/.test(invite)?invite:'',600));
  }
  // An opaque first-party browser cookie survives logout. It grants no session by itself.
  const browser=value(req,'browser');
  const sid=value(req,'session'),sidHash=sid&&browser?await digest(sid+'.'+browser):'';
- if(get&&path==='/auth/google/return'){
-   const reset=cookie('state','',0),failed=()=>redirect('/?login=failed#conta',reset);
+ const ctx={env,req,path,sql,sidHash,base,value,cookie,redirect};
+ if(get&&path==='/auth/'+provider+'/return'){
+   const reset=cookie('state','',0),failed=()=>redirect('/auth/entrar?login=failed',reset);
    const state=value(req,'state');
    if(params.has('error')||params.getAll('state').length!==1||params.getAll('code').length!==1||
       !state||state!==params.get('state')||!params.get('code')||params.get('code').length>4096)return failed();
-   const a=await sql('DELETE FROM attempts WHERE id=? AND expires>? RETURNING *',await digest(state),now).first();
+   const a=await sql('DELETE FROM attempts WHERE id=? AND expires>? RETURNING *',await digest(provider+'.'+state),now).first();
    if(!a)return failed();
    try{
-     const body=new URLSearchParams({code:params.get('code'),client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,
+     const body=new URLSearchParams({code:params.get('code'),client_id:client,client_secret:ms?env.MICROSOFT_CLIENT_SECRET:env.GOOGLE_CLIENT_SECRET,
        redirect_uri:callback,grant_type:'authorization_code',code_verifier:a.verifier});
-     const res=await directFetch('https://oauth2.googleapis.com/token',{method:'POST',body});
+     const res=await directFetch(ms?microsoft+'token':'https://oauth2.googleapis.com/token',{method:'POST',body});
      if(!res.ok)return failed();
-     const who=await identity((await res.json()).id_token,env.GOOGLE_CLIENT_ID,a.nonce);
-     const agent=req.headers.get('user-agent')||'';
-     const device=(/Android/.test(agent)?'Android':/iPhone|iPad/.test(agent)?'iOS':/Windows/.test(agent)?'Windows':/Macintosh/.test(agent)?'macOS':/Linux/.test(agent)?'Linux':'Dispositivo')+' · '+(/Edg/.test(agent)?'Edge':/Firefox/.test(agent)?'Firefox':/Chrome/.test(agent)?'Chrome':/Safari/.test(agent)?'Safari':'Navegador');
-     const secret=random(),seconds=a.remember?2592000:43200,browserId=browser||random();
-     const loginId=await digest(secret+'.'+browserId);
-     await env.AUTH.batch([sql('DELETE FROM logins WHERE id=?',sidHash),sql('INSERT INTO logins VALUES(?,?,?,?,?)',loginId,who.sub,who.email.toLowerCase(),now,now+1000*seconds),
-       sql('DELETE FROM login_activity WHERE created<?',now-90*86400000),
-       sql('INSERT INTO login_activity VALUES(?,?,?,?,?)',crypto.randomUUID(),who.sub,loginId,device,now)]);
-     const ref=value(req,'invite');
-     return redirect(/^[a-f0-9]{16}$/.test(ref)?'/?ref='+ref+'#conta':'/#conta',reset,cookie('invite','',0),cookie('browser',browserId,180*86400),cookie('session',secret,a.remember?seconds:undefined));
+     const who=await identity((await res.json()).id_token,client,a.nonce,ms);
+     return await access(ctx,{sub:who.sub,email:who.email,method:provider,remember:a.remember});
    }catch{return failed()}
  }
- if(path.startsWith('/auth/'))return error(404);
+ const auth=path.startsWith('/auth/');
  const api=path.startsWith('/api/');
- if(!api&&(!get||!(path==='/'||/^\/[\w-]+\.(html|css|js)$/.test(path)||/^\/assets\/[\w.-]+$/.test(path))))return error(404);
- const account=api&&sidHash?await sql('SELECT sub,email,created,expires FROM logins WHERE id=? AND expires>?',sidHash,now).first():null;
+ if(!auth&&!api&&(!get||!(path==='/'||/^\/[\w-]+\.(html|css|js)$/.test(path)||/^\/assets\/[\w.-]+$/.test(path))))return error(404);
+ const account=(api||path==='/auth/action')&&sidHash?await sql(`SELECT l.sub,l.email,l.created,l.expires,s.method,s.confirmed,c.display,c.owner,s.device
+    FROM logins l LEFT JOIN auth_sessions s ON s.id=l.id LEFT JOIN credentials c ON c.sub=l.sub
+    WHERE l.id=? AND l.expires>? AND (c.sub IS NULL OR s.id IS NOT NULL)`,sidHash,now).first():null;
+ if(auth)return access({...ctx,account});
  if(path==='/api/devices'){
    if(!account)return error(401);
    if(post){
      const id=await deviceRequest(req);
      if(typeof id!=='string')return id;
-     await sql('DELETE FROM logins WHERE sub=? AND id<>? AND id=(SELECT link FROM login_activity WHERE id=? AND sub=?)',account.sub,sidHash,id,account.sub).run();
+     await env.AUTH.batch([
+      sql('DELETE FROM known_browsers WHERE sub=? AND device IN (SELECT device FROM auth_sessions WHERE id=(SELECT link FROM login_activity WHERE id=? AND sub=? AND link<>?))',account.sub,id,account.sub,sidHash),
+      sql('DELETE FROM logins WHERE sub=? AND id<>? AND id=(SELECT link FROM login_activity WHERE id=? AND sub=?)',account.sub,sidHash,id,account.sub)
+     ]);
    }
    const rows=await sql('SELECT a.id,a.device,a.created,a.link=? AS current, COALESCE(l.expires,0)>? AS active FROM login_activity a LEFT JOIN logins l ON l.id=a.link WHERE a.sub=? ORDER BY a.created DESC LIMIT 50',sidHash,now,account.sub).all();
    return Response.json({entries:rows.results},{headers:base});
  }
  if(path==='/api/logout'||path==='/api/logout-all'){
    if(!post)return error(405);
-   if(account)await (path==='/api/logout-all'?sql('DELETE FROM logins WHERE sub=?',account.sub):sql('DELETE FROM logins WHERE id=?',sidHash)).run();
+   if(account&&path==='/api/logout-all')await env.AUTH.batch(['logins','known_browsers','challenges','auth_drafts'].map(table=>sql('DELETE FROM '+table+' WHERE sub=?',account.sub)));
+   else if(account)await sql('DELETE FROM logins WHERE id=?',sidHash).run();
    return Response.json({ok:true},{headers:{...base,'Set-Cookie':cookie('session','',0)}});
  }
  if(post&&!account)return error(401);
@@ -144,6 +154,12 @@ async function handle(req,env){
  if(api&&account){
    headers.set('x-alv-gateway',env.ALV_GATEWAY_SECRET);
    headers.set('x-alv-device',await digest('browser.'+browser));
+   headers.set('x-alv-auth',account.method||'legacy');
+   if(account.method&&account.display)headers.set('x-alv-display',encodeURIComponent(account.display));
+   if(account.method&&account.owner===account.device&&account.device===headers.get('x-alv-device')){
+     headers.set('x-alv-owner','1');
+     headers.set('x-alv-confirmed',String(account.confirmed));
+   }
    headers.set('x-alv-sub',account.sub);
    headers.set('x-alv-mail',encodeURIComponent(account.email));
    headers.set('x-alv-created',String(account.created));
@@ -156,7 +172,7 @@ async function handle(req,env){
  if(path==='/api/file')target.searchParams.set('id',params.get('id')||'');
  const result=await directFetch(target,{method:req.method,headers,body:post?req.body:undefined});
  if(path==='/api/erase'&&post&&account&&result.ok){
-   await env.AUTH.batch([sql('DELETE FROM login_activity WHERE sub=?',account.sub),sql('DELETE FROM logins WHERE sub=?',account.sub)]);
+   await env.AUTH.batch(['login_activity','logins','known_browsers','challenges','auth_drafts','credentials'].map(table=>sql('DELETE FROM '+table+' WHERE sub=?',account.sub)));
    return Response.json({ok:true},{headers:{...base,'Set-Cookie':cookie('session','',0)}});
  }
  const safe=new Headers();

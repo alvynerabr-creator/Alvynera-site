@@ -22,6 +22,7 @@ function identityPage(){
   const me=profile();
   return `<div class="marketTitle"><div><h1>Minha conta</h1></div>
     ${actionBtn('logout','Sair','Unlink')}</div>
+    ${session.access?.method==='legacy'?'<div class="notice">Finalize seu cadastro para ativar a senha e proteger sua assinatura. <a class="link" href="/auth/entrar">Entrar novamente</a></div>':''}
     <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${session.staff?.job?`<small class="mint" data-raw>${esc(session.staff.job)} · ${session.staff.role}</small>`:''}${honorLabel(selectedHonor())}${badgeStrip()}</div><div class="spacer"></div>${actionBtn('settings','Editar perfil','Pencil')}</div>
     ${session.details?.bio?`<p class="userBio" data-raw>${esc(session.details.bio)}</p>`:''}
     <div class="accountGrid">
@@ -130,6 +131,9 @@ function pulsePage(){
    ${pulseTable()}`;
 }
 function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=false}){
+ if(session.signed&&sku.startsWith('plan:')&&(!session.access?.primary||!(session.access.until>Date.now()))){
+   show('Proteção da assinatura',`<div class="content"><p>${session.access?.primary?'Confirme sua senha e volte aos planos.':'Use o navegador principal ou transfira a autorização em Segurança.'}</p><a href="/auth/protecao?plan=1" class="btn provider">Ver segurança</a></div>`);return
+ }
   if(!gate())return;
   const help=profile().requests.find(r=>r.sku===sku&&r.cost===cost),support=sku.startsWith('support:');
   const need=band()!=='adult'&&cost>0;

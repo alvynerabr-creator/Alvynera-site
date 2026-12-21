@@ -17,7 +17,7 @@ const remaining=()=>state.usage.left;
 let state=defaults(),current=null,scope='',files=[],temporary=false,collapsed=false,storageOK=true;
 let rec=null,recordTimer,mediaStream,menuAnchor=null,attachVersion=0,loading=0,avatarDraft='',unlocking=false;
 const t=s=>translations[s]?.[{'en':0,'es':1}[state.lang]]??s;
-const user=()=>state.name||t(session.signed?'Minha conta':'Visitante');
+const user=()=>session.access?.display||state.name||t(session.signed?'Minha conta':'Visitante');
 const spaceTitle=s=>s.initial?t(s.title):s.title;
 const spaceBy=key=>state.spaces.find(s=>s.id===key);
 const avatar=(img=state.photo)=>frameAvatar(img);
@@ -401,7 +401,7 @@ function settingsPage(tab=0){
   avatarDraft=state.photo;
   let body=[
     `<form id="profileForm"><div class="photoRow">${avatar()}<button class="btn" type="button" data-do="photo">Alterar foto</button>${btn('removePhoto','Trash2','Remover foto')}</div>
-      <label>Nome de exibição<input data-raw name="display" maxlength="36" value="${esc(state.name)}" placeholder="${t('Visitante')}"></label>
+      <label>Nome de exibição<input data-raw name="display" maxlength="36" value="${esc(session.access?.display||state.name)}" placeholder="${t('Visitante')}"></label>
       <small>Seu nome e sua foto ficam neste navegador.</small>
       <label>Descrição<textarea name="bio" data-raw rows="3" maxlength="240" placeholder="${t('Conte um pouco sobre você')}">${esc(session.details?.bio||'')}</textarea></label>
       <div class="bioInfo"><small>Salva na conta</small><small id="bioCount">${(session.details?.bio||'').length}/240</small></div>
@@ -418,7 +418,7 @@ function settingsPage(tab=0){
       <div class="row"><span>Criptografia local<small>${locked?'Ativada':'Desativada'}</small></span><button class="btn" data-do="password" ${storageOK&&crypto.subtle?'':'disabled'}>${locked?'Alterar senha':'Criar senha'}</button></div>
       ${locked?`<label>Bloquear por inatividade<select data-option="lock">${[1,5,15,30].map(m=>`<option value="${m}" ${state.lock===m?'selected':''}>${m} min</option>`).join('')}</select></label>
       <div class="foot"><button class="btn danger" data-do="removePassword">Remover senha</button><button class="primary" data-do="lock">Bloquear agora</button></div>`:''}
-      <div class="row"><small>Ative a verificação em duas etapas no provedor da conta. A senha local protege apenas os dados salvos neste navegador.</small></div>`,
+      <div class="row"><small>A senha local protege apenas os dados salvos neste navegador. Gerencie o acesso à conta em Segurança.</small></div>`,
   ][tab];
   show(settings[tab],`<div class="content">${body}</div>`);
   if(tab!==0)return;
@@ -434,6 +434,14 @@ function settingsPage(tab=0){
         const updated=await api('profile',details);
         if(!session.signed||session.vaultId!==identity)return;
         profileRevision++;session.details=updated.details;
+      }catch(e){toast(e.message,true);return}
+    }
+    if(session.access?.display&&session.access.display!==name){
+      try{
+        const r=await fetch('/auth/action',{method:'POST',redirect:'error',headers:{'content-type':'application/json','x-alvynera':'1'},body:JSON.stringify({action:'name',display:name})});
+        if(!r.ok)throw Error((await r.json()).error);
+        if(!session.signed||session.vaultId!==identity)return;
+        session.access.display=name;
       }catch(e){toast(e.message,true);return}
     }
     state.name=name;state.photo=picture;

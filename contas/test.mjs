@@ -3,19 +3,28 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import gateway from './gateway.mjs';
+import {totp} from './access.mjs';
 import {generateKeyPairSync,sign,createHash} from 'node:crypto';
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
-const origin='https://auth.invalid',env={ALV_ACCOUNT_ORIGIN:origin,GOOGLE_CLIENT_ID:'fixture.invalid',GOOGLE_CLIENT_SECRET:crypto.randomUUID(),ALV_GATEWAY_SECRET:crypto.randomUUID()+crypto.randomUUID(),
- AUTH:{prepare(q){return {bind(...v){const s=db.prepare(q);return {run:()=>s.run(...v),first:()=>s.get(...v),all:()=>({results:s.all(...v)})}}}},batch:stmts=>stmts.map(s=>s.run())}};
+const origin='https://auth.invalid',env={ALV_AUTH_KEY:crypto.randomUUID()+crypto.randomUUID(),ALV_ACCOUNT_ORIGIN:origin,GOOGLE_CLIENT_ID:'fixture.invalid',GOOGLE_CLIENT_SECRET:crypto.randomUUID(),ALV_GATEWAY_SECRET:crypto.randomUUID()+crypto.randomUUID(),
+ AUTH:{prepare(q){return {bind(...v){const s=db.prepare(q);return {run:()=>s.run(...v),first:()=>s.get(...v),all:()=>({results:s.all(...v)})}}}},batch:stmts=>{db.exec('BEGIN');try{let result=stmts.map(s=>s.run());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}}};
 const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
 const jwk={...publicKey.export({format:'jwk'}),use:'sig',kid:'test',alg:'RS256'};
 const target=(p,cookie='',other={})=>gateway.fetch(new Request(origin+p,{headers:{cookie,origin,'x-alvynera':'1','content-type':'application/json',...other},method:p.includes('logout')||other.body?'POST':'GET',body:other.body}),env);
 const body=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
 const originalFetch=globalThis.fetch;
-let params,claims={},apiCalls=[];
+let params,claims={},apiCalls=[],mailCode;
+const proof=createHash('sha256').update('random-test-value').digest('base64url');
+const act=(key,action,data={})=>target('/auth/action',key,{body:JSON.stringify({action,...data})});
+const get=async(key,action,data={},status=200)=>{const r=await act(key,action,data);const v=await r.json();assert.equal(r.status,status,action+' '+r.status+' '+v.error);return v};
+const sessionCookies=r=>cookies(r).split('; ').filter(x=>x.startsWith('__Host-alv-session=')||x.startsWith('__Host-alv-browser=')).join('; ');
+const signin=async(key='',p=proof)=>{const res=await act(key,'signin',{email:'TEST@example.invalid',proof:p});assert.equal(res.status,200);return cookies(res)};
 globalThis.fetch=async(url,opts)=>{
  assert.equal(opts.redirect,'manual');
+ if(String(url)==='https://api.resend.com/emails'){
+  mailCode=JSON.parse(opts.body).text.match(/\d{6}/)[0];return Response.json({ok:true})
+ }
  if(String(url)==='https://www.googleapis.com/oauth2/v3/certs')return Response.json({keys:[jwk]});
  if(String(url)==='https://oauth2.googleapis.com/token'){
    assert.equal(createHash('sha256').update(opts.body.get('code_verifier')).digest('base64url'),params.get('code_challenge'));
@@ -42,19 +51,26 @@ async function login(remember=true,patch={},previous=''){
  const back=await target(path,cookies(begin)+(previous?'; '+previous:''),{'sec-fetch-site':'cross-site'});
  assert.match((await target(path,cookies(begin))).headers.get('location'),/failed/);
  if(Object.keys(patch).length){assert.match(back.headers.get('location'),/failed/);return}
- assert.equal(back.headers.get('location'),'/#conta');
- const cookie=back.headers.getSetCookie().find(s=>s.startsWith('__Host-alv-session='));
+ assert.equal(back.headers.get('location'),'/auth/continuar');
+ const step=cookies(back);
+ const state=await get(step,'state');
+ assert.equal(state.email,'test@example.invalid');
+ assert.equal((await target('/api/devices',step)).status,401);
+ const finish=await act(step,'finish',state.setup?{display:'Teste',proof}:{});
+ assert.equal(finish.status,200);
+ assert.equal((await act(step,'finish')).status,409);
+ const cookie=finish.headers.getSetCookie().find(s=>s.startsWith('__Host-alv-session='));
  assert.match(cookie,/; Secure; HttpOnly; SameSite=Lax/);
  assert.equal(cookie.includes('Max-Age=2592000'),remember);
- const browser=back.headers.getSetCookie().find(s=>s.startsWith('__Host-alv-browser='));
+ const browser=finish.headers.getSetCookie().find(s=>s.startsWith('__Host-alv-browser='));
  assert.match(browser,/; Secure; HttpOnly; SameSite=Lax; Max-Age=15552000/);
  return cookie.split(';')[0]+'; '+browser.split(';')[0];
 }
 try{
  const setup=async (path,settings)=>gateway.fetch(new Request(origin+path),settings);
  const pending={...env,GOOGLE_CLIENT_SECRET:undefined};
- assert.deepEqual(await (await setup('/auth/ready',pending)).json(),{ready:false});
- assert.deepEqual(await (await setup('/auth/ready',env)).json(),{ready:true});
+ assert.deepEqual(await (await setup('/auth/ready',pending)).json(),{ready:false,microsoft:false,access:false});
+ assert.deepEqual(await (await setup('/auth/ready',env)).json(),{ready:true,microsoft:false,access:true});
  assert.equal(await (await target('/')).text(),'Alvynera');
  const refused=await target('/api/config');
  assert.equal(refused.status,503);
@@ -100,6 +116,82 @@ try{
  assert.equal(await read(paired),null);
  const d=await login();db.exec('UPDATE logins SET expires=0');assert.equal(await read(d),null);
  console.log('OK: Google simulation, PKCE, nonce, expiry, claims, session persistence, rejection of untrusted headers, local/global logout.');
+ // Fixed RFC 6238 vector. Additional times use a local test clock.
+ assert.equal(await totp(new TextEncoder().encode('12345678901234567890'),1),'287082');
+ assert.equal((await target('/auth/entrar')).status,200);
+ const js=await (await target('/auth/ui.js')).text();assert(js.includes('600000'));new Function(js);
+ assert.equal((await target('/auth/microsoft')).status,303);
+ const m=await login(true,{},a);
+ assert((await get(m,'security')).primary);
+ assert.equal((await target('/auth/action',m,{body:'{}',origin:'https://other.invalid'})).status,403);
+ assert.equal((await act('','signin',{email:'test@example.invalid',proof:'x'.repeat(43)})).status,403);
+ await get(m,'issueMail',{proof},503);
+ const pack=await get(m,'issueFile',{proof});
+ assert.equal(pack.codes.length,11);
+ assert(!(await get(m,'security')).file);
+ await get(m,'file',{proof,file:'typo'},400);
+ await get(m,'file',{proof,file:pack.codes[0]});
+ assert.equal((await get(m,'security')).remaining,10);
+ let ticket=await signin();
+ assert((await get(ticket,'state')).file);
+ await get(ticket,'finish',{file:pack.codes[0]},400);
+ const first=await act(ticket,'finish',{file:pack.codes[1]});
+ assert.equal(first.status,200);
+ const second=sessionCookies(first);
+ assert.equal(await read(second),'fixture');
+ assert.equal(apiCalls.at(-1).get('x-alv-auth'),'password');
+ assert(!apiCalls.at(-1).has('x-alv-owner'));
+ assert(!(await get(second,'security')).primary);
+ await get(second,'confirm',{proof},403);
+ await get(second,'disableFile',{proof},403);
+ await get(second,'move',{proof},403);
+ const againNew=await signin();
+ await get(againNew,'finish',{file:pack.codes[1]},400);
+ const known=await signin(second);
+ assert(!(await get(known,'state')).file);
+ const another=sessionCookies(await act(known,'finish'));
+ const res=await get(m,'move',{proof});
+ await get(another,'receive',{proof,transfer:'wrong'},400);
+ await get(another,'receive',{proof,transfer:res.transfer});
+ assert.equal((await get(another,'security')).primary,true);
+ assert.equal(await read(m),null);
+ await get(another,'confirm',{proof});
+ await read(another);assert.equal(apiCalls.at(-1).get('x-alv-owner'),'1');
+ const {secret}=await get(another,'issueTotp',{proof});
+ const bits=Array.from(secret,c=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5,'0')).join('');
+ const bytes=Uint8Array.from(bits.match(/.{8}/g),x=>parseInt(x,2));
+ const tick=Math.floor(Date.now()/30000);
+ const one=await totp(bytes,tick);
+ await get(another,'totp',{proof,newCode:one});
+ assert(!db.prepare('SELECT totp FROM credentials').get().totp.includes(secret));
+ ticket=await signin();
+ await get(ticket,'finish',{totp:one,file:pack.codes[2]},400);
+ const two=await totp(bytes,tick+1);
+ await get(ticket,'finish',{totp:two,file:'bogus'},400);
+ await get(ticket,'finish',{totp:two,file:pack.codes[2]});
+ assert.equal((await get(another,'security')).remaining,8);
+ env.RESEND_API_KEY=crypto.randomUUID();env.ALV_EMAIL_FROM='example@example.invalid';
+ const orig=Date.now;
+ try{
+  Date.now=()=>orig()+990000;
+  await get(another,'issueMail',{proof});assert(mailCode);
+  await get(another,'mail',{proof,otp:mailCode,totp:await totp(bytes,tick+33)});
+  ticket=await signin();
+  const s=await get(ticket,'state');
+  assert(s.mail&&s.file&&s.totp);
+  await get(ticket,'send',{},429);Date.now=()=>orig()+1080000;await get(ticket,'send');
+  await get(ticket,'finish',{file:pack.codes[3],otp:mailCode},400);
+  await get(ticket,'finish',{file:pack.codes[3],totp:await totp(bytes,tick+36)},400);
+  await get(ticket,'finish',{file:pack.codes[3],otp:mailCode,totp:await totp(bytes,tick+36)});
+  Date.now=()=>orig()+1200000;
+  const changed=await get(another,'password',{proof,newProof:'z'.repeat(43),totp:await totp(bytes,Math.floor(Date.now()/30000))});
+  assert(changed.ok);
+  await get('','signin',{email:'test@example.invalid',proof},403);
+  ticket=await signin('','z'.repeat(43));
+  Date.now=()=>orig()+2100000;
+  await get(ticket,'finish',{},409);
+ }finally{Date.now=orig}
+ console.log('OK: setup, e-mail login, RFC 6238, encrypted factor, one-use file, browser transfer, combined challenges, expiry and password change.');
 }finally{globalThis.fetch=originalFetch}
 
 

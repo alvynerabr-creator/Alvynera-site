@@ -12,3 +12,34 @@ CREATE TABLE IF NOT EXISTS login_activity(
  id TEXT PRIMARY KEY, sub TEXT NOT NULL, link TEXT UNIQUE NOT NULL, device TEXT NOT NULL, created INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS devices ON login_activity(sub,created);
+
+-- Login v2. Existing sessions keep their original expiry. No plaintext passwords or OTPs.
+CREATE TABLE IF NOT EXISTS credentials(
+ sub TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+ display TEXT NOT NULL, salt TEXT NOT NULL, verifier TEXT NOT NULL,
+ owner TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
+ totp TEXT, last_step INTEGER NOT NULL DEFAULT -1, mail INTEGER NOT NULL DEFAULT 0,
+ codes TEXT, created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS challenges(
+ id TEXT PRIMARY KEY, sub TEXT NOT NULL, email TEXT NOT NULL, device TEXT NOT NULL,
+ method TEXT NOT NULL, revision INTEGER NOT NULL, remember INTEGER NOT NULL,
+ expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS challenges_expires ON challenges(expires);
+CREATE TABLE IF NOT EXISTS known_browsers(
+ sub TEXT NOT NULL, device TEXT NOT NULL, until_ms INTEGER NOT NULL, PRIMARY KEY(sub,device)
+);
+CREATE TABLE IF NOT EXISTS auth_drafts(
+ id TEXT PRIMARY KEY, sub TEXT NOT NULL, payload TEXT NOT NULL, expires INTEGER NOT NULL,
+ tries INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS drafts_exp ON auth_drafts(expires);
+CREATE TABLE IF NOT EXISTS auth_rate(
+ id TEXT PRIMARY KEY, count INTEGER NOT NULL, until_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rate_exp ON auth_rate(until_ms);
+CREATE TABLE IF NOT EXISTS auth_sessions(
+ id TEXT PRIMARY KEY REFERENCES logins(id) ON DELETE CASCADE,
+ device TEXT NOT NULL, method TEXT NOT NULL, confirmed INTEGER NOT NULL
+);

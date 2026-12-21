@@ -1,0 +1,283 @@
+// This module runs only on the private account origin. Never log bodies or credentials.
+import {accessScript,accessCss} from './access-ui.mjs';
+const enc=new TextEncoder(),str=x=>enc.encode(x),now=()=>Date.now();
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+const un64=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),x=>x.charCodeAt(0));
+const rand=(n=32)=>crypto.getRandomValues(new Uint8Array(n));
+const token=()=>b64(rand()),valid=t=>typeof t==='string'&&/^[\w-]{43}$/.test(t);
+const hash=async t=>b64(await crypto.subtle.digest('SHA-256',str(t)));
+const alpha='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function base32(input){
+ let v=0,n=0,s='';
+ for(const byte of input){v=(v<<8)|byte;n+=8;while(n>=5){n-=5;s+=alpha[v>>>n&31]}}
+ return s;
+}
+const code=()=>base32(rand(10));
+const cleanCode=t=>typeof t==='string'?t.toUpperCase().replace(/[\s-]/g,''):'';
+const emailOK=t=>typeof t==='string'&&t.length<=254&&/^[^\s@,;<>]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(t);
+const nameOK=t=>typeof t==='string'&&t.trim().length>=2&&t.length<=36&&!/[\p{Cc}\p{Cf}<>]/u.test(t);
+const mailReady=e=>!!e.RESEND_API_KEY&&emailOK(e.ALV_EMAIL_FROM);
+export const msReady=e=>!!(e.MICROSOFT_CLIENT_ID&&e.MICROSOFT_CLIENT_SECRET&&mailReady(e));
+async function mac(env,t){
+ const k=await crypto.subtle.importKey('raw',str(env.ALV_AUTH_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return b64(await crypto.subtle.sign('HMAC',k,str(t)));
+}
+async function same(a,b){
+ if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;
+ const x=str(a),y=str(b);
+ if(x.byteLength!==y.byteLength)return false;
+ if(crypto.subtle.timingSafeEqual)return crypto.subtle.timingSafeEqual(x,y);
+ // WebCrypto fallback for local tests.
+ const k=await crypto.subtle.importKey('raw',rand(),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+ return crypto.subtle.verify('HMAC',k,await crypto.subtle.sign('HMAC',k,x),y);
+}
+async function secret(env,sub,plain,box){
+ const k=await crypto.subtle.importKey('raw',un64(await mac(env,'totp-encryption-v1')),'AES-GCM',false,['decrypt','encrypt']);
+ const iv=plain?rand(12):un64(box.split('.')[0]),p={name:'AES-GCM',iv,additionalData:str(sub)};
+ if(plain)return b64(iv)+'.'+b64(await crypto.subtle.encrypt(p,k,plain));
+ return new Uint8Array(await crypto.subtle.decrypt(p,k,un64(box.split('.')[1])));
+}
+export async function totp(raw,step){
+ const buf=new Uint8Array(8);new DataView(buf.buffer).setBigUint64(0,BigInt(step));
+ const k=await crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-1'},false,['sign']);
+ const sig=await crypto.subtle.sign('HMAC',k,buf);
+ return String((new DataView(sig).getUint32(new Uint8Array(sig)[19]&15)&0x7fffffff)%1000000).padStart(6,'0');
+}
+async function checkStep(env,sub,box,input,last){
+ if(typeof input!=='string'||!/^\d{6}$/.test(input))return -1;
+ const raw=await secret(env,sub,null,box),s=Math.floor(now()/30000);
+ for(const i of [s,s-1,s+1])if(i>last&&await same(await totp(raw,i),input))return i;
+ return -1;
+}
+async function read(req){
+ if(req.headers.get('content-type')?.split(';')[0]!=='application/json'||!req.body)return null;
+ const reader=req.body.getReader(),bytes=new Uint8Array(2048);
+ let n=0;
+ try{
+  while(true){const {done,value}=await reader.read();if(done)break;
+   if(n+value.length>bytes.length){await reader.cancel();return null}bytes.set(value,n);n+=value.length}
+  const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.slice(0,n)));
+  return body&&typeof body==='object'&&!Array.isArray(body)?body:null;
+ }catch{return null}finally{reader.releaseLock()}
+}
+const writes=r=>r.meta?.changes??r.changes;
+const msg='Não foi possível confirmar os dados. Confira e tente de novo.';
+const pause='Muitas tentativas. Aguarde e tente novamente.';
+const expired='Esta etapa expirou. Volte e entre novamente.';
+const deviceName=req=>{
+ const ua=req.headers.get('user-agent')||'';
+ return (/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Windows/.test(ua)?'Windows':/Macintosh/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'Dispositivo')+' · '+(/Edg/.test(ua)?'Edge':/Firefox/.test(ua)?'Firefox':/Chrome/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Navegador');
+};
+function page(path,base){
+ const headers={...base,'content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'",'permissions-policy':'camera=(), microphone=(), geolocation=()'};
+ if(path==='/auth/ui.js')return new Response('('+accessScript.toString()+')()',{headers:{...headers,'content-type':'application/javascript; charset=utf-8'}});
+ if(path==='/auth/ui.css')return new Response(accessCss,{headers:{...headers,'content-type':'text/css; charset=utf-8'}});
+ return new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alvynera · Conta</title><link rel="stylesheet" href="/auth/ui.css"><script defer src="/auth/ui.js"></script><body><main><a class="brand" href="/"><img src="/assets/logo.png" alt="">Alvynera</a><section id="card">Preparando acesso…</section><p id="notice" role="alert"></p><a class="back" href="/">Voltar para a Alvynera</a></main></body></html>',{headers:{...headers,'content-type':'text/html; charset=utf-8'}});
+}
+export async function access(c,identity){
+ const {env,req,path,sql,sidHash,account,base,value,cookie,redirect}=c;
+ const t=now(),browser=value(req,'browser')||token(),device=await hash('browser.'+browser);
+ const json=(obj,status=200,extras=[])=>{let h=new Headers(base);for(let s of extras)h.append('set-cookie',s);return Response.json(obj,{status,headers:h})};
+ const fail=(text=msg,status=400)=>json({error:text},status);
+ const batch=list=>env.AUTH.batch(list);
+ const alive=cookie('browser',browser,180*86400);
+ const flow=value(req,'step'),flowId=flow?await hash(flow+'.'+browser):'';
+ const info={microsoft:msReady(env),canMail:mailReady(env)};
+ if(!identity&&req.method==='GET'&&['/auth/entrar','/auth/continuar','/auth/protecao','/auth/ui.css','/auth/ui.js'].includes(path))return page(path,base);
+ if(!env.ALV_AUTH_KEY||env.ALV_AUTH_KEY.length<43)return fail('Acesso em configuração.',503);
+ const ip=req.headers.get('cf-connecting-ip')||'local';
+ const rate=async(label,max,ms=900000)=>{
+   const id=await mac(env,'limit:'+label);
+   const r=await sql('INSERT INTO auth_rate VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET count=CASE WHEN until_ms<=? THEN 1 ELSE count+1 END,until_ms=CASE WHEN until_ms<=? THEN excluded.until_ms ELSE until_ms END RETURNING count',id,t+ms,t,t).first();
+   return r.count<=max;
+ };
+ const verifier=(u,p)=>mac(env,'pwd-v1:'+u.sub+':'+u.salt+':'+p);
+ const correct=async(u,p)=>valid(p)&&await same(await verifier(u,p),u.verifier);
+ const draft=async(id,sub,data,ms=600000)=>{
+  await sql('INSERT OR REPLACE INTO auth_drafts VALUES(?,?,?,?,0)',id,sub,data,t+ms).run();
+ };
+ const take=(id,sub)=>sql('UPDATE auth_drafts SET tries=tries+1 WHERE id=? AND sub=? AND expires>? AND tries<5 RETURNING payload',id,sub,t).first();
+ const sendMail=async(id,sub,email)=>{
+   if(!mailReady(env))return fail('O envio de e-mails ainda não foi configurado.',503);
+   if(!await rate('mail:'+sub,1,60000)||!await rate('mailday:'+sub,8,86400000)||!await rate('mail-all',100,86400000))return fail('Aguarde um minuto ou tente mais tarde.',429);
+   const otp=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
+   await draft(id,sub,await mac(env,'email:'+id+':'+otp),300000);
+   const r=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(7000),
+      headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({from:env.ALV_EMAIL_FROM,to:[email],subject:'Confirmação de acesso à Alvynera',text:'Seu código é '+otp+'. Ele vale por 5 minutos. Não compartilhe. Se não foi você, ignore este e-mail e revise a segurança da sua conta.'})});
+   if(!r.ok)return fail('Falha no envio. Tente mais tarde.',503);
+   return json({sent:true});
+ };
+ const mailOK=async(id,sub,otp)=>typeof otp==='string'&&/^\d{6}$/.test(otp)&&await same((await take(id,sub))?.payload,await mac(env,'email:'+id+':'+otp));
+ async function begin(sub,email,method,remember,revision){
+   const ticket=token(),id=await hash(ticket+'.'+browser);
+   await batch([
+    sql('DELETE FROM challenges WHERE expires<=? OR id=?',t,flowId),
+    sql('DELETE FROM auth_drafts WHERE expires<=?',t),
+    sql('DELETE FROM auth_rate WHERE until_ms<=?',t),
+    sql('DELETE FROM logins WHERE expires<=? OR id=?',t,sidHash),
+    sql('DELETE FROM known_browsers WHERE until_ms<=?',t),
+    sql('INSERT INTO challenges(id,sub,email,device,method,revision,remember,expires) VALUES(?,?,?,?,?,?,?,?)',id,sub,email,device,method,revision,Number(remember),t+600000)
+   ]);
+   const cookies=[alive,cookie('session','',0),cookie('step',ticket,600),cookie('state','',0)];
+   return method==='password'?json({next:'/auth/continuar'},200,cookies):redirect('/auth/continuar',...cookies);
+ }
+ if(identity){
+   const {sub,method,remember}=identity,email=identity.email.toLowerCase();
+   if(!emailOK(email)||!await rate('social:'+sub,16))return redirect('/auth/entrar?erro=1');
+   const u=await sql('SELECT revision,email FROM credentials WHERE sub=?',sub).first();
+   if(u&&method==='google'&&email!==u.email)return redirect('/auth/entrar?erro=changed');
+   return begin(sub,u?.email||email,method,remember,u?.revision||0);
+ }
+ if(path!=='/auth/action'||req.method!=='POST')return fail('Requisição inválida.',405);
+ const d=await read(req);
+ if(!d||typeof d.action!=='string')return fail();
+ const a=d.action;
+ if(a==='options')return json(info);
+ if(a==='signin'){
+   const email=typeof d.email==='string'?d.email.trim().toLowerCase():'';
+   if(!valid(d.proof)||!emailOK(email))return fail();
+   if(!await rate('ip:'+ip,60)||!await rate('mail-login:'+email,10))return fail(pause,429);
+   const u=await sql('SELECT * FROM credentials WHERE email=?',email).first();
+   const dummy={sub:'none',salt:token(),verifier:token()};
+   if(!await correct(u||dummy,d.proof)||!u)return fail(msg,403);
+   return begin(u.sub,u.email,'password',d.remember===true,u.revision);
+ }
+ if(['state','send','finish'].includes(a)){
+   const f=await sql('SELECT * FROM challenges WHERE id=? AND device=? AND expires>? AND tries<5',flowId,device,t).first();
+   if(!f)return fail(expired,409);
+   const u=await sql('SELECT * FROM credentials WHERE sub=?',f.sub).first();
+   if((u?.revision||0)!==f.revision||(!u&&f.method==='password'))return fail(expired,409);
+   const primary=device===u?.owner;
+   const needsCode=!!u?.codes&&!primary&&!await sql('SELECT 1 FROM known_browsers WHERE sub=? AND device=? AND until_ms>?',f.sub,device,t).first();
+   const needsMail=u?!!u.mail:f.method==='microsoft',mid='mail:'+flowId;
+   if(a==='state')return json({setup:!u,email:f.email,totp:!!u?.totp,mail:needsMail,file:needsCode});
+   if(a==='send')return needsMail?sendMail(mid,f.sub,f.email):fail();
+   if(!await rate('step:'+f.sub,16))return fail(pause,429);
+   if(!writes(await sql('UPDATE challenges SET tries=tries+1 WHERE id=? AND expires>? AND tries<5',flowId,t).run()))return fail(expired,409);
+   if(needsMail&&!await mailOK(mid,f.sub,d.otp))return fail();
+   let step=u?.last_step??-1,left=u?.codes||null;
+   if(u?.totp){
+     step=await checkStep(env,u.sub,u.totp,d.totp,u.last_step);
+     if(step<0)return fail('Confira os códigos. Se já usou o do autenticador, espere o próximo.');
+   }
+   if(needsCode){
+     const proof=await mac(env,'file:'+u.sub+':'+cleanCode(d.file)),codes=JSON.parse(u.codes);
+     if(!codes.includes(proof))return fail();
+     left=JSON.stringify(codes.filter(x=>x!==proof));
+   }
+   const key=token(),sessionId=await hash(key+'.'+browser),ttl=f.remember?2592000:43200;
+   const ops=[];
+   if(!u){
+     if(!nameOK(d.display)||!valid(d.proof))return fail('Confira o nome e a senha.');
+     const root={sub:f.sub,salt:token()};
+     ops.push(sql(`INSERT OR IGNORE INTO credentials(sub,email,display,salt,verifier,owner,created)
+      SELECT sub,email,?,?,?,?,? FROM challenges WHERE id=? AND revision=0 AND expires>?`,
+      d.display.trim(),root.salt,await verifier(root,d.proof),device,t,flowId,now()));
+   }else{
+     ops.push(sql(`UPDATE credentials SET last_step=?,codes=? WHERE sub=? AND revision=? AND last_step=? AND codes IS ?
+        AND EXISTS(SELECT 1 FROM challenges WHERE id=? AND expires>?)`,step,left,u.sub,u.revision,u.last_step,u.codes,flowId,now()));
+   }
+   // Each write depends on the previous one. Competing submissions cannot mint a second session.
+   ops.push(sql('DELETE FROM challenges WHERE id=? AND changes()=1',flowId),
+    sql('INSERT INTO logins SELECT ?,?,?,?,? WHERE changes()=1',sessionId,f.sub,f.email,t,t+ttl*1000),
+    sql('INSERT INTO auth_sessions SELECT ?,?,?,? WHERE changes()=1',sessionId,device,f.method,t),
+    sql('INSERT INTO login_activity SELECT ?,?,?,?,? WHERE changes()=1',crypto.randomUUID(),f.sub,sessionId,deviceName(req),t),
+    sql('INSERT OR REPLACE INTO known_browsers SELECT ?,?,? WHERE changes()=1',f.sub,device,t+30*86400000),
+    sql('DELETE FROM login_activity WHERE created<?',t-90*86400000));
+   const result=await batch(ops);
+   if(!writes(result[2]))return fail(u?expired:'Cadastro não concluído. Se já possui uma conta, use o provedor original.',409);
+   const invite=value(req,'invite');
+   return json({next:u?(invite?'/?ref='+invite+'#conta':'/#conta'):'/auth/protecao?primeiro=1'+(invite?'&ref='+invite:'')},200,
+    [cookie('step','',0),cookie('invite','',0),alive,cookie('session',key,f.remember?ttl:undefined)]);
+ }
+
+ if(!account||!account.method)return fail('Entre pelo Google para configurar a conta.',401);
+ const u=await sql('SELECT * FROM credentials WHERE sub=?',account.sub).first();
+ if(!u)return fail(expired,409);
+ const primary=device===u.owner,sub=u.sub,method=account.method;
+ const mid='enable:'+sidHash,fileId='file:'+sidHash,totpId='totp:'+sidHash,moveId='move:'+sub;
+ const freshProvider=method!=='password'&&t-account.created<600000;
+ if(a==='security')return json({...info,primary,method,display:u.display,email:u.email,totp:!!u.totp,
+     mail:!!u.mail,file:!!u.codes,remaining:u.codes?JSON.parse(u.codes).length:0,reset:freshProvider&&primary,confirmed:account.confirmed+600000>t});
+ if(a==='name'){
+    if(!nameOK(d.display)||!await rate('name:'+sub,30))return fail('Escolha um nome entre 2 e 36 caracteres.');
+    await sql('UPDATE credentials SET display=? WHERE sub=?',d.display.trim(),sub).run();
+    return json({ok:true});
+ }
+ if(!primary&&a!=='receive')return fail('Use o navegador principal para mudar a segurança ou a assinatura.',403);
+ if(!await rate('manage:'+sub,18))return fail(pause,429);
+ if(!(a==='reset'&&freshProvider&&primary)&&!await correct(u,d.proof))return fail('Senha incorreta ou sessão vencida.',403);
+ if(a==='confirm'){
+   await sql('UPDATE auth_sessions SET confirmed=? WHERE id=? AND device=?',t,sidHash,device).run();
+   return json({ok:true});
+ }
+ if(a==='issueFile'){
+   const codes=Array.from({length:11},code);
+   await draft(fileId,sub,JSON.stringify(await Promise.all(codes.map(x=>mac(env,'file:'+sub+':'+x)))));
+   return json({codes});
+ }
+ if(a==='issueTotp'){
+   const bytes=rand(20);await draft(totpId,sub,await secret(env,sub,bytes));
+   return json({secret:base32(bytes)});
+ }
+ if(a==='issueMail'&&!u.mail)return sendMail(mid,sub,u.email);
+ if(!['file','totp','mail','disableFile','disableMail','disableTotp','move','receive','password','reset'].includes(a))return fail();
+ // Reconfirm a configured authenticator before replacing a factor or moving the billing browser.
+ let step=u.last_step;
+ if(u.totp){
+    step=await checkStep(env,sub,u.totp,d.totp,u.last_step);
+    if(step<0)return fail('Digite um código novo do autenticador.');
+ }
+ const save=async(set,values,extra=[],draftId='',payload='')=>{
+    const tests=draftId?' AND EXISTS(SELECT 1 FROM auth_drafts WHERE id=? AND payload=? AND expires>?)':'';
+    const r=await batch([
+      sql(`UPDATE credentials SET revision=revision+1,last_step=?,`+set+` WHERE sub=? AND revision=? AND last_step=? AND owner=? AND EXISTS(SELECT 1 FROM logins WHERE id=? AND expires>?)`+tests,
+       step,...values,sub,u.revision,u.last_step,u.owner,sidHash,now(),...(draftId?[draftId,payload,now()]:[])),
+      ...extra,
+      sql('DELETE FROM challenges WHERE sub=? AND EXISTS(SELECT 1 FROM credentials WHERE sub=? AND revision=?)',sub,sub,u.revision+1),
+      sql('DELETE FROM auth_drafts WHERE sub=? AND EXISTS(SELECT 1 FROM credentials WHERE sub=? AND revision=?)',sub,sub,u.revision+1),
+      sql('DELETE FROM known_browsers WHERE sub=? AND EXISTS(SELECT 1 FROM credentials WHERE sub=? AND revision=?)',sub,sub,u.revision+1),
+      sql('DELETE FROM logins WHERE sub=? AND id<>? AND EXISTS(SELECT 1 FROM credentials WHERE sub=? AND revision=?)',sub,sidHash,sub,u.revision+1)
+    ]);
+    return writes(r[0])?json({ok:true}):fail(expired,409);
+ };
+ if(a==='password'||a==='reset'){
+   if(!valid(d.newProof))return fail();
+   const salt=token();
+   return save('salt=?,verifier=?',[salt,await verifier({sub,salt},d.newProof)]);
+ }
+ if(a==='file'){
+   const row=await take(fileId,sub);if(!row)return fail(expired,409);
+   const codes=JSON.parse(row.payload);
+   if(!await same(codes.shift(),await mac(env,'file:'+sub+':'+cleanCode(d.file))))return fail('Use o código de ativação do novo arquivo.');
+   return save('codes=?',[JSON.stringify(codes)],[],fileId,row.payload);
+ }
+ if(a==='totp'){
+   const row=await take(totpId,sub);if(!row)return fail(expired,409);
+   step=await checkStep(env,sub,row.payload,d.newCode,-1);
+   if(step<0)return fail('Confira o código do novo autenticador.');
+   return save('totp=?',[row.payload],[],totpId,row.payload);
+ }
+ if(a==='mail'){
+   if(!await mailOK(mid,sub,d.otp))return fail();
+   return save('mail=1',[],[],mid,await mac(env,'email:'+mid+':'+d.otp));
+ }
+ if(a==='disableMail')return save('mail=0',[]);
+ if(a==='disableTotp'){step=-1;return save('totp=NULL',[])}
+ if(a==='disableFile')return save('codes=NULL',[]);
+ if(a==='move'){
+   const transfer=code(),proof=await mac(env,'move:'+sub+':'+transfer);
+   const [r]=await batch([
+    sql('UPDATE credentials SET last_step=? WHERE sub=? AND revision=? AND last_step=? AND owner=?',step,sub,u.revision,u.last_step,device),
+    sql('INSERT OR REPLACE INTO auth_drafts SELECT ?,?,?,?,0 WHERE changes()=1',moveId,sub,proof,t+300000)
+   ]);
+   return writes(r)?json({transfer}):fail(expired,409);
+ }
+ if(a==='receive'){
+   const row=await take(moveId,sub);
+   if(primary||!row||!await same(row.payload,await mac(env,'move:'+sub+':'+cleanCode(d.transfer))))return fail();
+   return save('owner=?',[device],[],moveId,row.payload);
+ }
+ return fail();
+}

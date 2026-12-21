@@ -1,6 +1,15 @@
 'use strict';
 let config={host:'',age:false,payments:false};
 function accountPanel(){
+ if(config.host&&config.access&&shopTab==='login'){
+   const next=new URL('/auth/entrar',config.host);
+   let ref='';try{ref=localStorage.getItem('alvynera-invite')||''}catch{}
+   if(/^[a-f0-9]{16}$/.test(ref))next.searchParams.set('ref',ref);
+   if(next.protocol==='https:'){
+     location.replace(next.href);
+     return `<section class="signInCard">${logo}<h1>Entrar na Alvynera</h1><p>Redirecionando para o serviço de contas…</p><a class="btn provider" href="${esc(next.href)}">Abrir login</a></section>`;
+   }
+ }
  const enabled=!!config.host;
  return `<section class="signInCard">
    ${logo}
@@ -21,7 +30,7 @@ function securityPanel(){
   <div class="row"><span>Bloqueio automático</span><b>${active?state.lock+' min':'Desativado'}</b></div>
   ${actionBtn('privacyPanel',active?'Gerenciar proteção':'Proteger meus dados','LockKeyhole','','btn provider')}
   ${session.signed?`<div class="row"><span>Sessão atual<small>Expira em ${new Date(session.expires).toLocaleString('pt-BR')}</small></span></div>`:''}
-  <p>A verificação em duas etapas é configurada no provedor de login.</p></section>`
+  <p>A senha local protege o histórico deste navegador e é independente da senha da conta.</p></section>`
 }
 function adBanner(){
  if(profile()&&band()!=='adult')return '';

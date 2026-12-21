@@ -5,9 +5,9 @@ const adminActionName={agePause:'Pausa da verificação de idade',reassign:'Vín
 const noConnection='Aguarda configuração do login.';
 function extraSecurity(){
  return `<div class="surface"><div class="flex">${icon('Monitor','mint')}<h3>Dispositivos e acesso</h3></div>
- <p>Use a conta Google para recuperar o acesso e configurar a segunda etapa.</p>
- <div class="toolActions"><a class="btn" target="_blank" rel="noopener noreferrer" href="https://accounts.google.com/signin/recovery">Recuperar acesso</a>
- <a class="btn" target="_blank" rel="noopener noreferrer" href="https://myaccount.google.com/signinoptions/two-step-verification">Verificação em duas etapas</a></div>
+ ${session.access?.method&&session.access.method!=='legacy'?`<p>${session.access.primary?'Este é o navegador principal da sua conta.':'A assinatura e as configurações de proteção ficam no navegador principal.'}</p>
+ <a class="btn provider" href="/auth/protecao">Senha, autenticador e códigos de acesso</a>
+ ${session.access.method==='password'?'<small>Para abrir o portal da equipe, entre com o Google.</small>':''}`:'<p>Confirme o nome de perfil e a senha pelo provedor original.</p><a class="btn provider" href="/auth/entrar">Concluir cadastro</a>'}
  ${session.signed?toolsBtn('devices','Histórico de acessos','Monitor','','btn provider')+toolsBtn('erase','Excluir conta','Trash2','','btn provider danger'):`<small>${noConnection}</small>`}</div>`
 }
 async function devices(drop=''){

@@ -16,6 +16,10 @@ O Worker `alvynera-contas` já tem o banco de sessões e a chave de comunicaçã
 * Mantenha os segredos no painel do servidor correspondente. Não os grave no GitHub, na interface ou em capturas de tela. Desabilite a gravação de cookies, cabeçalhos privados, query strings e corpos de requisição nos logs. Mantenha uma política de expiração e limpeza das sessões.
 * O perfil local e as conversas pertencem ao navegador e à origem onde foram criados. A migração de históricos e de contas antigas não é automática. Não associe uma identidade anterior apenas por correspondência de e-mail.
 
+## Login e proteção da conta
+
+Consulte o [guia de acesso](ACESSO.md) antes de publicar o serviço de contas. Aplique o arquivo `schema.sql` no D1 das sessões. Publique juntos `gateway.mjs`, `access.mjs` e `access-ui.mjs`.
+
 ## Login com Google
 
 O cadastro tem três partes. O Google confirma a identidade, o Worker de contas mantém a sessão e a API da Alvynera confere as permissões. O botão **Entrar com Google** permanece inativo enquanto a API não recebe a configuração do servidor de contas.
@@ -62,6 +66,7 @@ No Worker de contas, abra **Configurações → Variáveis e segredos**. Na API,
 | Nome | Worker de contas | API da Alvynera |
 | --- | --- | --- |
 | `GOOGLE_CLIENT_ID` | ID do cliente web | Deixar vazio |
+| `ALV_AUTH_KEY` | Segredo independente e permanente de 32 bytes em base64url | Deixar vazio |
 | `GOOGLE_CLIENT_SECRET` | Segredo criado pelo Google | Deixar vazio |
 | `ALV_ACCOUNT_ORIGIN` | Origem HTTPS real | A mesma origem |
 | `ALV_GATEWAY_SECRET` | Segredo aleatório próprio | O mesmo segredo próprio |
@@ -74,7 +79,7 @@ No computador, também é possível gerar os 32 bytes aleatórios em base64url c
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
-Publique o Worker de contas primeiro. Com as variáveis corretas, a página inicial deve abrir nessa origem. Depois aplique a configuração na API e publique a atualização. Abra a Alvynera, toque em **Entrar → Entrar com Google**, escolha a conta e confirme se o retorno termina em `/#conta` no domínio de contas. Continue a navegação nesse domínio. O GitHub Pages não compartilha esse cookie. Teste atualizar a página e sair. A sessão dura no máximo 12 horas por padrão, ou até 30 dias se o usuário marcar a opção em um aparelho pessoal.
+Publique o Worker de contas primeiro. Com as variáveis corretas, a página inicial deve abrir nessa origem. Depois aplique a configuração na API e publique a atualização. Abra a Alvynera, toque em **Entrar → Entrar com Google**, escolha a conta e confira a etapa `/auth/continuar`. No primeiro acesso, crie seu perfil e sua senha no domínio de contas. Continue a navegação nesse domínio. O GitHub Pages não compartilha esse cookie. Teste atualizar a página e sair. A sessão dura no máximo 12 horas por padrão, ou até 30 dias se o usuário marcar a opção em um aparelho pessoal.
 
 ### 5. Vincule a equipe depois de testar o login
 
