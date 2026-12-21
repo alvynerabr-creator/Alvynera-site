@@ -1,5 +1,5 @@
 // Independent account origin. Never forward browser cookies, identity headers or OAuth codes to the storefront.
-import {access,msReady} from './access.mjs';
+import {access,msReady,mailReady} from './access.mjs';
 const microsoft='https://login.microsoftonline.com/consumers/oauth2/v2.0/';
 const personal='9188040d-6c67-4c5b-b112-36a304b66dad';
 const upstream='https://alvynera-aurora.duskybard1024.chatgpt.site';
@@ -123,7 +123,8 @@ async function handle(req,env){
  const auth=path.startsWith('/auth/');
  const api=path.startsWith('/api/');
  if(!auth&&!api&&(!get||!(path==='/'||/^\/[\w-]+\.(html|css|js)$/.test(path)||/^\/assets\/[\w.-]+$/.test(path))))return error(404);
- const account=(api||path==='/auth/action')&&sidHash?await sql(`SELECT l.sub,l.email,l.created,l.expires,s.method,s.confirmed,c.display,c.owner,s.device
+ const account=(api||path==='/auth/action')&&sidHash?await sql(`SELECT l.sub,l.email,l.created,l.expires,s.method,s.confirmed,c.display,c.owner,s.device,c.mail,c.totp IS NOT NULL AS mfa,c.codes IS NOT NULL AS file,
+     (SELECT expires FROM auth_drafts d WHERE d.id='staff:'||l.id AND d.sub=l.sub AND d.payload='approved') AS staff_until
     FROM logins l LEFT JOIN auth_sessions s ON s.id=l.id LEFT JOIN credentials c ON c.sub=l.sub
     WHERE l.id=? AND l.expires>? AND (c.sub IS NULL OR s.id IS NOT NULL)`,sidHash,now).first():null;
  if(auth)return access({...ctx,account});
@@ -155,10 +156,22 @@ async function handle(req,env){
    headers.set('x-alv-gateway',env.ALV_GATEWAY_SECRET);
    headers.set('x-alv-device',await digest('browser.'+browser));
    headers.set('x-alv-auth',account.method||'legacy');
+   if(account.method){
+     headers.set('x-alv-factors',JSON.stringify({totp:!!account.mfa,file:!!account.file,mail:!!account.mail,mailer:mailReady(env),microsoft:msReady(env)}));
+   }
    if(account.method&&account.display)headers.set('x-alv-display',encodeURIComponent(account.display));
    if(account.method&&account.owner===account.device&&account.device===headers.get('x-alv-device')){
      headers.set('x-alv-owner','1');
      headers.set('x-alv-confirmed',String(account.confirmed));
+     if(account.method==='google'&&account.mfa&&account.staff_until>now)headers.set('x-alv-staff-until',String(account.staff_until));
+     if(path==='/api/staff'&&get&&account.method==='google'){
+       const health=await sql(`SELECT COUNT(*) accounts,COALESCE(SUM(totp IS NOT NULL),0) authenticators,
+        COALESCE(SUM(mail),0) emails, COALESCE(SUM(codes IS NOT NULL),0) files,
+        (SELECT COUNT(*) FROM logins WHERE expires>?) sessions,
+        (SELECT COUNT(*) FROM security_events WHERE action='rejected' AND at>?) rejected,
+        (SELECT COUNT(*) FROM security_events WHERE action='mailFailed' AND at>?) deliveryErrors FROM credentials`,now,now-86400000,now-86400000).first();
+       headers.set('x-alv-access-stats',JSON.stringify(health));
+     }
    }
    headers.set('x-alv-sub',account.sub);
    headers.set('x-alv-mail',encodeURIComponent(account.email));
@@ -172,7 +185,7 @@ async function handle(req,env){
  if(path==='/api/file')target.searchParams.set('id',params.get('id')||'');
  const result=await directFetch(target,{method:req.method,headers,body:post?req.body:undefined});
  if(path==='/api/erase'&&post&&account&&result.ok){
-   await env.AUTH.batch(['login_activity','logins','known_browsers','challenges','auth_drafts','credentials'].map(table=>sql('DELETE FROM '+table+' WHERE sub=?',account.sub)));
+   await env.AUTH.batch(['login_activity','logins','known_browsers','challenges','auth_drafts','credentials','security_events'].map(table=>sql('DELETE FROM '+table+' WHERE sub=?',account.sub)));
    return Response.json({ok:true},{headers:{...base,'Set-Cookie':cookie('session','',0)}});
  }
  const safe=new Headers();

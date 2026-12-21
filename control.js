@@ -1,14 +1,22 @@
 'use strict';
 const ticketKinds={device:'Vínculo de cota',appeal:'Recurso',report:'Denúncia',refund:'Reembolso'};
 const ticketStates={open:'Em análise',processing:'Processando',resolved:'Resolvido',denied:'Recusado',refunded:'Reembolsado'};
-const adminActionName={agePause:'Pausa da verificação de idade',reassign:'Vínculo corrigido','forum-approve':'Tópico aprovado','forum-hide':'Publicação ocultada',expense:'Despesa',budget:'Orçamento',coupon:'Cupom',stopCoupon:'Cupom encerrado',maintenance:'Manutenção',publish:'Aprovado',reject:'Recusado',hide:'Ocultado',restore:'Restaurado',suspend:'Suspensão',ban:'Banimento',deny:'Recusa',refund:'Estorno'};
+const adminActionName={servicePause:'Pausa de serviço',serviceResume:'Retomada de serviço',agePause:'Pausa da verificação de idade',reassign:'Vínculo corrigido','forum-approve':'Tópico aprovado','forum-hide':'Publicação ocultada',expense:'Despesa',budget:'Orçamento',coupon:'Cupom',stopCoupon:'Cupom encerrado',maintenance:'Manutenção',publish:'Aprovado',reject:'Recusado',hide:'Ocultado',restore:'Restaurado',suspend:'Suspensão',ban:'Banimento',deny:'Recusa',refund:'Estorno'};
 const noConnection='Aguarda configuração do login.';
 function extraSecurity(){
- return `<div class="surface"><div class="flex">${icon('Monitor','mint')}<h3>Dispositivos e acesso</h3></div>
- ${session.access?.method&&session.access.method!=='legacy'?`<p>${session.access.primary?'Este é o navegador principal da sua conta.':'A assinatura e as configurações de proteção ficam no navegador principal.'}</p>
- <a class="btn provider" href="/auth/protecao">Senha, autenticador e códigos de acesso</a>
- ${session.access.method==='password'?'<small>Para abrir o portal da equipe, entre com o Google.</small>':''}`:'<p>Confirme o nome de perfil e a senha pelo provedor original.</p><a class="btn provider" href="/auth/entrar">Concluir cadastro</a>'}
- ${session.signed?toolsBtn('devices','Histórico de acessos','Monitor','','btn provider')+toolsBtn('erase','Excluir conta','Trash2','','btn provider danger'):`<small>${noConnection}</small>`}</div>`
+ const auth=session.access,connected=auth?.method&&auth.method!=='legacy',f=auth?.factors||{};
+ const row=(label,n,active,available=true)=>`<a class="accessRow" href="/auth/protecao?open=${n}"><span>${label}</span><b>${active?'Ativado':available?'Configurar':'Indisponível'} ›</b></a>`;
+ return `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<h3>Proteção da conta</h3></div>
+ ${connected?`<p>${auth.primary?'Navegador principal · E-mail confirmado':'Use o navegador principal para configurar a proteção.'}</p>
+ ${row('Aplicativo autenticador','totp',f.totp,auth.primary)}
+ ${row('Código por e-mail','mail',f.mail,f.mailer&&auth.primary)}
+ ${row('Códigos em arquivo','file',f.file,auth.primary)}
+ <a class="btn provider" href="/auth/protecao">Senha e navegador principal</a>
+ ${auth.method==='password'?'<small>O portal da equipe exige login pelo Google.</small>':''}`:'<p>Confirme o nome de perfil e a senha pelo provedor original.</p><a class="btn provider" href="/auth/entrar">Concluir cadastro</a>'}
+ </div>
+ <div class="surface"><div class="flex">${icon('Monitor','mint')}<h3>Atividade e sessões</h3></div>
+ ${connected?'<a class="btn provider" href="/auth/protecao?open=events">Eventos de segurança</a>':''}
+ ${session.signed?toolsBtn('devices','Aparelhos conectados','Monitor','','btn provider')+toolsBtn('erase','Excluir conta','Trash2','','btn provider danger'):`<small>${noConnection}</small>`}</div>`
 }
 async function devices(drop=''){
  try{
@@ -65,18 +73,22 @@ function bonusPanel(){
 }
 function adminTools(){
  const p=session.panel;if(!session.admin||!p)return '';
- if(!session.founder)return card('Denúncias',p.requests.map(x=>line(x.product||x.target,x.detail,toolsBtn('decision','Analisar','',x.id))).join('')||emptyNote('Nada pendente.'),'ShieldCheck');
+ const cases=p.requests||[];
+ return `<section class="surface"><div class="staffLine"><div><h3>${session.founder?'Solicitações e recursos':'Denúncias da loja'}</h3><p>${cases.length} na fila disponível para sua função.</p></div>
+ <label>Filtrar<select id="caseFilter"><option value="">Todos os tipos</option>${[...new Set(cases.map(x=>x.kind))].map(k=>`<option value="${esc(k)}">${esc(ticketKinds[k])}</option>`).join('')}</select></label></div>
+ ${cases.map(x=>`<article data-kind="${esc(x.kind)}" class="staffLine"><div><b data-raw>${esc(ticketKinds[x.kind])} · ${esc(x.product||x.target.slice(-8))}</b><small>${staffDate(x.at)}</small><p data-raw>${esc(x.detail)}</p></div>${toolsBtn('decision','Analisar','',x.id)}</article>`).join('')||emptyNote('Nada pendente.')}</section>`;
+}
+function founderEconomy(){
+ const p=session.panel;if(!session.founder||!p)return '';
  const sum=(session.overview?.sales||[]).reduce((a,x)=>a+x.cents,0);
  return `<div class="hubGrid"><div>
  ${session.overview?adminTotals(session.overview):''}
  ${card('Resultado financeiro',line('Recebimentos confirmados',reais(sum))+line('Despesas registradas',reais(p.total))+line('Resultado após despesas',reais(sum-p.total))+'<small>Acumulado da plataforma, incluindo apoios. Lance tarifas e tributos como despesas.</small><div class="toolActions">'+toolsBtn('expense','Registrar despesa','Plus')+'</div>','WalletCards')}
- ${card('Limite diário de IA',line('Todos os modelos',reais(p.todaySpend||0)+' / '+reais(p.limits['all-daily']||0),toolsBtn('budget','Definir limite','Gauge','all-daily'))+'<small>O limite diário soma os três modelos. Zero pausa novos gastos. Renova à meia-noite de Brasília.</small>','ShieldCheck')}
+ </div><div>${card('Limite diário de IA',line('Todos os modelos',reais(p.todaySpend||0)+' / '+reais(p.limits['all-daily']||0),toolsBtn('budget','Definir limite','Gauge','all-daily'))+'<small>O limite diário soma os três modelos. Zero pausa novos gastos. Renova à meia-noite de Brasília.</small>','ShieldCheck')}
  ${card('Orçamento mensal de API',['Pulse','Dawn','Zenith'].map(n=>line('ALV '+n,reais(p.spending.find(s=>s.category===n)?.cents||0)+' / '+reais(p.limits[n]||0),toolsBtn('budget','Definir limite','Gauge',n))).join('')+'<small>APIs offline. Limite zero bloqueia novas reservas de custo.</small>')}
  ${card('Últimas despesas',p.expenses.map(e=>line(e.category+' · '+e.note,dateString(e.at),reais(e.cents))).join('')||emptyNote('Nenhuma despesa.'))}
  ${card('Cupons',toolsBtn('coupon','Novo cupom','Plus')+p.coupons.map(x=>line(x.code,x.reward+' moedas · '+x.used+'/'+x.cap,toolsBtn('stopCoupon','Encerrar','X',x.code))).join(''))}
- </div><div>${card('Operação',line('Modo manutenção','Pausa compras, anúncios e publicações.',toolsBtn('maintenance',p.limits.maintenance?'Desativar':'Ativar','Settings')))}
- ${card('Denúncias, recursos e reembolsos',p.requests.map(x=>line(ticketKinds[x.kind]+' · '+(x.kind==='device'?t('Revisão de navegador'):x.product||x.target),x.detail,toolsBtn('decision','Analisar','',x.id))).join('')||emptyNote('Nada pendente.'),'ShieldCheck')}
- ${card('Histórico administrativo',p.audit.map(x=>line(adminActionName[x.action]||x.action,new Date(x.at).toLocaleString(state.lang)+' · '+x.target)).join('')||emptyNote('Nenhuma ação.'))}</div></div>`
+ </div></div>`;
 }
 function reviewCase(key){
  const x=session.panel?.requests.find(s=>s.id===key);if(!x)return;

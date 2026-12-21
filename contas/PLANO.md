@@ -1,6 +1,6 @@
 # Alvynera · Plano de trabalho
 
-**Revisão de 20 de dezembro de 2026** · [Portal da equipe](https://alvynera-contas.alvynera-br.workers.dev/#admin) · [Configuração](README.md)
+**Revisão de 21 de dezembro de 2026** · [Portal da equipe](https://alvynera-contas.alvynera-br.workers.dev/#admin) · [Configuração](README.md)
 
 A integração de idade está preparada. Falta validar o fluxo com a Yoti e habilitar a operação real conforme o [guia de ativação](IDADE.md). Enquanto o serviço estiver desligado, uma conta nova pode entrar pelo Google e testar o chat offline. Ela permanece sem acesso ao fórum e à loja. A equipe pode testar assinaturas no laboratório sem comprar um plano ou simular uma idade na conta real.
 
@@ -8,7 +8,7 @@ A integração de idade está preparada. Falta validar o fluxo com a Yoti e habi
 
 1. Abra **Minha conta → Portal da equipe** com a conta oficial. A seção **Desenvolvimento → Abrir simulador** compara os seis planos. Em **Anti-Raid**, os números da última leitura ficam separados dos valores de simulação.
 2. Quem for integrar a equipe gera um código em **Minha conta → Convite para a equipe**. O código identifica a conta uma vez por até 15 minutos. Compartilhe-o em particular com o fundador. Não envie senha ou código de autenticação.
-3. Em **Equipe → Novo acesso**, informe cargo, senioridade, classe, departamento, divisão, ambiente, ferramentas, prazo e justificativa. A sessão do fundador precisa ter menos de dez minutos. A validade é de 1 a 90 dias. Registre o identificador curto junto à nomeação para distinguir pessoas com o mesmo cargo.
+3. Em **Equipe → Novo acesso**, informe cargo, senioridade, classe, departamento, divisão, ambiente, ferramentas, prazo e justificativa. O fundador precisa confirmar senha e autenticador no navegador principal após entrar pelo Google. A autorização vale por cinco minutos. A validade é de 1 a 90 dias. Registre o identificador curto junto à nomeação para distinguir pessoas com o mesmo cargo.
 4. Para transferir alguém, edite o registro e confira novamente as ferramentas. Para interromper o acesso, clique em **Suspender**. A próxima requisição já consulta a nova autorização. Confira o resultado em **Auditoria**. A tela mostra até 200 vínculos e 50 alterações recentes.
 5. Revise acessos em produção antes de renovar. Cargos são descrições internas do projeto. A estrutura societária e executiva fica reservada para planejamento.
 
@@ -67,7 +67,7 @@ Cada tarefa tem uma condição de conclusão. **Ativo** significa que existe có
 | S02 | Ativo | Convites, troca de função, prazo, suspensão e registro de motivos. Repetir um código ou salvar uma revisão antiga deve falhar. |
 | S03 | Ativo | Restringir leituras e escritas de comunidade na API. Testar busca, imagens, links, arquivos, equipe, visitante, NV e K12. |
 | S04 | Preparado · aguarda Yoti | Simulador e integração com respostas fictícias testados localmente. Confirmar cobertura e custos, testar o fluxo com o fornecedor e organizar revisão, exclusão e autorização familiar antes de abrir. Um erro deve manter o bloqueio. |
-| S05 | Parcial | Há exigência de sessão recente em operações sensíveis. Implementar desafio adicional, revogação emergencial, auditoria externa e dupla aprovação antes de liberar operações em massa. |
+| S05 | Parcial | A equipe já usa confirmação por senha e autenticador, limites por integrante, pausas por serviço e histórico interno. Implementar auditoria externa e dupla aprovação antes de liberar operações em massa. |
 | S06 | Pendente | Versionar a política comum para o aplicativo e o site. Repetir os testes de acesso por cliente. O aplicativo ainda não foi publicado. |
 
 ### 2 · Administração e comunidade
@@ -88,7 +88,7 @@ Cada tarefa tem uma condição de conclusão. **Ativo** significa que existe có
 | D01 | Parcial | Laboratório de planos, simulador de idade e métricas de reservas. Adicionar cenários isolados de falha de login, pagamento, compras e cota. |
 | D02 | Externo | Conectar modelos um a um com limite por chamada, orçamento global, teto por plano e dispositivo, conciliação e desligamento individual. O chat atual é offline. |
 | D03 | Pendente | Catálogo de modelos, provedores, versões de prompts, fallback e teste comparativo. Nunca enviar chaves ao navegador. |
-| D04 | Pendente · depende de S05 | Monitorar erros, latência, custos, cache e armazenamento. Ensaiar restauração de cópias isoladas e reversão de versão. Substituir a manutenção geral por controles por serviço. |
+| D04 | Parcial | Exibe vínculos de serviços, modelos e reservas. Falta monitorar erros, latência, custos, cache e armazenamento. Ensaiar restauração de cópias isoladas e reversão de versão. Substituir a manutenção geral por controles por serviço. |
 
 ### 4 · Comércio, anúncios e personagens
 

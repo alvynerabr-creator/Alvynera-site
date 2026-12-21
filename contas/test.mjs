@@ -14,7 +14,7 @@ const jwk={...publicKey.export({format:'jwk'}),use:'sig',kid:'test',alg:'RS256'}
 const target=(p,cookie='',other={})=>gateway.fetch(new Request(origin+p,{headers:{cookie,origin,'x-alvynera':'1','content-type':'application/json',...other},method:p.includes('logout')||other.body?'POST':'GET',body:other.body}),env);
 const body=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
 const originalFetch=globalThis.fetch;
-let params,claims={},apiCalls=[],mailCode;
+let params,claims={},apiCalls=[],mailCode,mailFails=false;
 const proof=createHash('sha256').update('random-test-value').digest('base64url');
 const act=(key,action,data={})=>target('/auth/action',key,{body:JSON.stringify({action,...data})});
 const get=async(key,action,data={},status=200)=>{const r=await act(key,action,data);const v=await r.json();assert.equal(r.status,status,action+' '+r.status+' '+v.error);return v};
@@ -23,7 +23,9 @@ const signin=async(key='',p=proof)=>{const res=await act(key,'signin',{email:'TE
 globalThis.fetch=async(url,opts)=>{
  assert.equal(opts.redirect,'manual');
  if(String(url)==='https://api.resend.com/emails'){
-  mailCode=JSON.parse(opts.body).text.match(/\d{6}/)[0];return Response.json({ok:true})
+  mailCode=JSON.parse(opts.body).text.match(/\d{6}/)[0];
+  if(mailFails)return Response.json({ok:false},{status:503});
+  return Response.json({ok:true})
  }
  if(String(url)==='https://www.googleapis.com/oauth2/v3/certs')return Response.json({keys:[jwk]});
  if(String(url)==='https://oauth2.googleapis.com/token'){
@@ -58,6 +60,7 @@ async function login(remember=true,patch={},previous=''){
  assert.equal((await target('/api/devices',step)).status,401);
  const finish=await act(step,'finish',state.setup?{display:'Teste',proof}:{});
  assert.equal(finish.status,200);
+ assert.equal((await finish.clone().json()).next,'/');
  assert.equal((await act(step,'finish')).status,409);
  const cookie=finish.headers.getSetCookie().find(s=>s.startsWith('__Host-alv-session='));
  assert.match(cookie,/; Secure; HttpOnly; SameSite=Lax/);
@@ -120,11 +123,14 @@ try{
  assert.equal(await totp(new TextEncoder().encode('12345678901234567890'),1),'287082');
  assert.equal((await target('/auth/entrar')).status,200);
  const js=await (await target('/auth/ui.js')).text();assert(js.includes('600000'));new Function(js);
+ const matrix=new Function(js.split(';(' + 'function accessScript')[0]+';return matrixForAuthenticator')()('otpauth://totp/Alvynera?secret=ABCDEFGHIJKLMNOP');
+ assert(matrix.length>=21&&matrix.every(row=>row.length===matrix.length&&row.every(bit=>typeof bit==='boolean')));
  assert.equal((await target('/auth/microsoft')).status,303);
  const m=await login(true,{},a);
  assert((await get(m,'security')).primary);
  assert.equal((await target('/auth/action',m,{body:'{}',origin:'https://other.invalid'})).status,403);
  assert.equal((await act('','signin',{email:'test@example.invalid',proof:'x'.repeat(43)})).status,403);
+ await get(m,'staffConfirm',{proof},403);
  await get(m,'issueMail',{proof},503);
  const pack=await get(m,'issueFile',{proof});
  assert.equal(pack.codes.length,11);
@@ -149,7 +155,7 @@ try{
  await get(againNew,'finish',{file:pack.codes[1]},400);
  const known=await signin(second);
  assert(!(await get(known,'state')).file);
- const another=sessionCookies(await act(known,'finish'));
+ let another=sessionCookies(await act(known,'finish'));
  const res=await get(m,'move',{proof});
  await get(another,'receive',{proof,transfer:'wrong'},400);
  await get(another,'receive',{proof,transfer:res.transfer});
@@ -157,6 +163,10 @@ try{
  assert.equal(await read(m),null);
  await get(another,'confirm',{proof});
  await read(another);assert.equal(apiCalls.at(-1).get('x-alv-owner'),'1');
+ await get(another,'staffConfirm',{proof},403);
+ another=await login(true,{},another);
+ await get(another,'disconnect',{proof});
+ assert((await get(another,'events')).events.some(x=>x.action==='disconnect'));
  const {secret}=await get(another,'issueTotp',{proof});
  const bits=Array.from(secret,c=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5,'0')).join('');
  const bytes=Uint8Array.from(bits.match(/.{8}/g),x=>parseInt(x,2));
@@ -174,8 +184,14 @@ try{
  const orig=Date.now;
  try{
   Date.now=()=>orig()+990000;
+  const staffProof={proof,totp:await totp(bytes,tick+33)};
+  await get(another,'staffConfirm',staffProof);
+  await read(another);
+  assert.equal(+apiCalls.at(-1).get('x-alv-staff-until')>Date.now(),true);
+  await get(another,'staffConfirm',staffProof,400);
   await get(another,'issueMail',{proof});assert(mailCode);
-  await get(another,'mail',{proof,otp:mailCode,totp:await totp(bytes,tick+33)});
+  await get(another,'mail',{proof,otp:mailCode,totp:await totp(bytes,tick+34)});
+  await read(another);assert(!Number(apiCalls.at(-1).get('x-alv-staff-until')));
   ticket=await signin();
   const s=await get(ticket,'state');
   assert(s.mail&&s.file&&s.totp);
@@ -183,15 +199,22 @@ try{
   await get(ticket,'finish',{file:pack.codes[3],otp:mailCode},400);
   await get(ticket,'finish',{file:pack.codes[3],totp:await totp(bytes,tick+36)},400);
   await get(ticket,'finish',{file:pack.codes[3],otp:mailCode,totp:await totp(bytes,tick+36)});
+  await get(ticket,'finish',{file:pack.codes[3],otp:mailCode,totp:await totp(bytes,tick+36)},409);
   Date.now=()=>orig()+1200000;
   const changed=await get(another,'password',{proof,newProof:'z'.repeat(43),totp:await totp(bytes,Math.floor(Date.now()/30000))});
   assert(changed.ok);
   await get('','signin',{email:'test@example.invalid',proof},403);
   ticket=await signin('','z'.repeat(43));
+  mailFails=true;await get(ticket,'send',{},503);
+  assert((await get(another,'events')).events.some(x=>x.action==='mailFailed'));
+  await get(ticket,'finish',{otp:mailCode,totp:await totp(bytes,tick+41),file:pack.codes[4]},400);
+  mailFails=false;Date.now=()=>orig()+1265000;await get(ticket,'send');
+  Date.now=()=>orig()+1566000;
+  await get(ticket,'finish',{otp:mailCode,totp:await totp(bytes,Math.floor(Date.now()/30000)),file:pack.codes[4]},400);
   Date.now=()=>orig()+2100000;
   await get(ticket,'finish',{},409);
  }finally{Date.now=orig}
- console.log('OK: setup, e-mail login, RFC 6238, encrypted factor, one-use file, browser transfer, combined challenges, expiry and password change.');
+ console.log('OK: setup, e-mail login, RFC 6238, encrypted factor, one-use file, browser transfer, combined challenges, QR, staff proof, revocation, mail failure, expiry and password change.');
 }finally{globalThis.fetch=originalFetch}
 
 

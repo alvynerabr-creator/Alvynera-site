@@ -29,7 +29,7 @@ function hubPage(){
    <div class="hubContent">${body()}</div>`;
 }
 function preferencesPage(){
- return card('Preferências',`<label>Idioma<select data-option="lang">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${v===state.lang?'selected':''}>${l}</option>`).join('')}</select></label>
+ return card('Preferências',`${session.signed?actionBtn('security','Segurança da conta','ShieldCheck','','btn provider'):''}<label>Idioma<select data-option="lang">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${v===state.lang?'selected':''}>${l}</option>`).join('')}</select></label>
  ${toggle('enter','Enviar com Enter','Use Shift + Enter para pular uma linha no computador.')}`,'SlidersHorizontal')
 }
 function helpPage(){

@@ -18,7 +18,7 @@ O Worker `alvynera-contas` já tem o banco de sessões e a chave de comunicaçã
 
 ## Login e proteção da conta
 
-Consulte o [guia de acesso](ACESSO.md) antes de publicar o serviço de contas. Aplique o arquivo `schema.sql` no D1 das sessões. Publique juntos `gateway.mjs`, `access.mjs` e `access-ui.mjs`.
+Consulte o [guia de acesso](ACESSO.md) antes de publicar o serviço de contas. Aplique o arquivo `schema.sql` no D1 das sessões. Publique juntos `gateway.mjs`, `access.mjs`, `access-ui.mjs` e `qr.mjs`.
 
 ## Login com Google
 
@@ -43,7 +43,7 @@ Em [Acesso a dados](https://console.cloud.google.com/auth/scopes), escolha somen
 ### 2. Prepare a origem de contas
 
 1. Na Cloudflare, crie um banco D1 chamado `alvynera-sessoes`. Abra o console desse banco e execute os comandos de [schema.sql](schema.sql). Use um banco separado do banco da loja.
-2. Em **Workers e Pages**, crie o Worker `alvynera-contas`. No editor de código, coloque o conteúdo de [gateway.mjs](gateway.mjs) como módulo JavaScript. Em **Bindings**, adicione o D1 criado com o nome exato `AUTH`.
+2. Em **Workers e Pages**, crie o Worker `alvynera-contas`. Use [gateway.mjs](gateway.mjs) como módulo principal e mantenha os três módulos auxiliares na mesma pasta. Em **Bindings**, adicione o D1 criado com o nome exato `AUTH`.
 3. Vincule um domínio HTTPS que você controla, por exemplo `contas.seudominio.com`. O Worker deve atender todos os caminhos nesse endereço. Em `ALV_ACCOUNT_ORIGIN` use a origem completa, por exemplo `https://contas.seudominio.com`, sem barra no final. Substitua o exemplo pelo seu domínio real em todos os passos. Se ainda não tem esse endereço, você pode concluir o branding e deixar o retorno para depois.
 4. O [modelo do Wrangler](wrangler.example.toml) é uma alternativa para quem publica por terminal. Não coloque os segredos no arquivo.
 

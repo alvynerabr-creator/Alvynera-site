@@ -43,3 +43,9 @@ CREATE TABLE IF NOT EXISTS auth_sessions(
  id TEXT PRIMARY KEY REFERENCES logins(id) ON DELETE CASCADE,
  device TEXT NOT NULL, method TEXT NOT NULL, confirmed INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS security_events (
+ id TEXT PRIMARY KEY, sub TEXT NOT NULL, action TEXT NOT NULL, at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS security_account ON security_events(sub,at);
+CREATE INDEX IF NOT EXISTS security_time ON security_events(at);

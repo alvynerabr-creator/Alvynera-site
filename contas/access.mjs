@@ -1,4 +1,5 @@
 // This module runs only on the private account origin. Never log bodies or credentials.
+import {matrixForAuthenticator} from './qr.mjs';
 import {accessScript,accessCss} from './access-ui.mjs';
 const enc=new TextEncoder(),str=x=>enc.encode(x),now=()=>Date.now();
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
@@ -16,7 +17,7 @@ const code=()=>base32(rand(10));
 const cleanCode=t=>typeof t==='string'?t.toUpperCase().replace(/[\s-]/g,''):'';
 const emailOK=t=>typeof t==='string'&&t.length<=254&&/^[^\s@,;<>]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(t);
 const nameOK=t=>typeof t==='string'&&t.trim().length>=2&&t.length<=36&&!/[\p{Cc}\p{Cf}<>]/u.test(t);
-const mailReady=e=>!!e.RESEND_API_KEY&&emailOK(e.ALV_EMAIL_FROM);
+export const mailReady=e=>!!e.RESEND_API_KEY&&emailOK(e.ALV_EMAIL_FROM);
 export const msReady=e=>!!(e.MICROSOFT_CLIENT_ID&&e.MICROSOFT_CLIENT_SECRET&&mailReady(e));
 async function mac(env,t){
  const k=await crypto.subtle.importKey('raw',str(env.ALV_AUTH_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -70,7 +71,7 @@ const deviceName=req=>{
 };
 function page(path,base){
  const headers={...base,'content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'",'permissions-policy':'camera=(), microphone=(), geolocation=()'};
- if(path==='/auth/ui.js')return new Response('('+accessScript.toString()+')()',{headers:{...headers,'content-type':'application/javascript; charset=utf-8'}});
+ if(path==='/auth/ui.js')return new Response(matrixForAuthenticator.toString()+';('+accessScript.toString()+')()',{headers:{...headers,'content-type':'application/javascript; charset=utf-8'}});
  if(path==='/auth/ui.css')return new Response(accessCss,{headers:{...headers,'content-type':'text/css; charset=utf-8'}});
  return new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alvynera · Conta</title><link rel="stylesheet" href="/auth/ui.css"><script defer src="/auth/ui.js"></script><body><main><a class="brand" href="/"><img src="/assets/logo.png" alt="">Alvynera</a><section id="card">Preparando acesso…</section><p id="notice" role="alert"></p><a class="back" href="/">Voltar para a Alvynera</a></main></body></html>',{headers:{...headers,'content-type':'text/html; charset=utf-8'}});
 }
@@ -85,6 +86,7 @@ export async function access(c,identity){
  const info={microsoft:msReady(env),canMail:mailReady(env)};
  if(!identity&&req.method==='GET'&&['/auth/entrar','/auth/continuar','/auth/protecao','/auth/ui.css','/auth/ui.js'].includes(path))return page(path,base);
  if(!env.ALV_AUTH_KEY||env.ALV_AUTH_KEY.length<43)return fail('Acesso em configuração.',503);
+ const record=(sub,action)=>sql('INSERT INTO security_events VALUES(?,?,?,?)',crypto.randomUUID(),sub,action,now());
  const ip=req.headers.get('cf-connecting-ip')||'local';
  const rate=async(label,max,ms=900000)=>{
    const id=await mac(env,'limit:'+label);
@@ -100,12 +102,20 @@ export async function access(c,identity){
  const sendMail=async(id,sub,email)=>{
    if(!mailReady(env))return fail('O envio de e-mails ainda não foi configurado.',503);
    if(!await rate('mail:'+sub,1,60000)||!await rate('mailday:'+sub,8,86400000)||!await rate('mail-all',100,86400000))return fail('Aguarde um minuto ou tente mais tarde.',429);
-   const otp=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
+   let sample;
+   do{sample=crypto.getRandomValues(new Uint32Array(1))[0]}while(sample>=4294000000);
+   const otp=String(sample%1000000).padStart(6,'0');
    await draft(id,sub,await mac(env,'email:'+id+':'+otp),300000);
-   const r=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(7000),
+   let r;
+   try{r=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(7000),
       headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
       body:JSON.stringify({from:env.ALV_EMAIL_FROM,to:[email],subject:'Confirmação de acesso à Alvynera',text:'Seu código é '+otp+'. Ele vale por 5 minutos. Não compartilhe. Se não foi você, ignore este e-mail e revise a segurança da sua conta.'})});
-   if(!r.ok)return fail('Falha no envio. Tente mais tarde.',503);
+   }catch{}
+   if(!r?.ok){
+     await batch([sql('DELETE FROM auth_drafts WHERE id=? AND sub=?',id,sub),record(sub,'mailFailed')]);
+     return fail('Falha no envio. Tente mais tarde.',503);
+   }
+   await record(sub,'mailSent').run();
    return json({sent:true});
  };
  const mailOK=async(id,sub,otp)=>typeof otp==='string'&&/^\d{6}$/.test(otp)&&await same((await take(id,sub))?.payload,await mac(env,'email:'+id+':'+otp));
@@ -115,6 +125,7 @@ export async function access(c,identity){
     sql('DELETE FROM challenges WHERE expires<=? OR id=?',t,flowId),
     sql('DELETE FROM auth_drafts WHERE expires<=?',t),
     sql('DELETE FROM auth_rate WHERE until_ms<=?',t),
+    sql('DELETE FROM security_events WHERE at<=?',t-30*86400000),
     sql('DELETE FROM logins WHERE expires<=? OR id=?',t,sidHash),
     sql('DELETE FROM known_browsers WHERE until_ms<=?',t),
     sql('INSERT INTO challenges(id,sub,email,device,method,revision,remember,expires) VALUES(?,?,?,?,?,?,?,?)',id,sub,email,device,method,revision,Number(remember),t+600000)
@@ -140,7 +151,10 @@ export async function access(c,identity){
    if(!await rate('ip:'+ip,60)||!await rate('mail-login:'+email,10))return fail(pause,429);
    const u=await sql('SELECT * FROM credentials WHERE email=?',email).first();
    const dummy={sub:'none',salt:token(),verifier:token()};
-   if(!await correct(u||dummy,d.proof)||!u)return fail(msg,403);
+   if(!await correct(u||dummy,d.proof)||!u){
+     await record(u?.sub||'','rejected').run();
+     return fail(msg,403);
+   }
    return begin(u.sub,u.email,'password',d.remember===true,u.revision);
  }
  if(['state','send','finish'].includes(a)){
@@ -155,28 +169,32 @@ export async function access(c,identity){
    if(a==='send')return needsMail?sendMail(mid,f.sub,f.email):fail();
    if(!await rate('step:'+f.sub,16))return fail(pause,429);
    if(!writes(await sql('UPDATE challenges SET tries=tries+1 WHERE id=? AND expires>? AND tries<5',flowId,t).run()))return fail(expired,409);
-   if(needsMail&&!await mailOK(mid,f.sub,d.otp))return fail();
+   const denied=async message=>{await record(f.sub,'rejected').run();return fail(message)};
+   if(needsMail&&!await mailOK(mid,f.sub,d.otp))return denied();
    let step=u?.last_step??-1,left=u?.codes||null;
    if(u?.totp){
      step=await checkStep(env,u.sub,u.totp,d.totp,u.last_step);
-     if(step<0)return fail('Confira os códigos. Se já usou o do autenticador, espere o próximo.');
+     if(step<0)return denied('Confira os códigos. Se já usou o do autenticador, espere o próximo.');
    }
    if(needsCode){
      const proof=await mac(env,'file:'+u.sub+':'+cleanCode(d.file)),codes=JSON.parse(u.codes);
-     if(!codes.includes(proof))return fail();
+     if(!codes.includes(proof))return denied();
      left=JSON.stringify(codes.filter(x=>x!==proof));
    }
    const key=token(),sessionId=await hash(key+'.'+browser),ttl=f.remember?2592000:43200;
+   // Pin the validated e-mail challenge through the same transaction that consumes it.
+   const mailTest=needsMail?' AND EXISTS(SELECT 1 FROM auth_drafts WHERE id=? AND sub=? AND payload=? AND expires>?)':'';
+   const mailArgs=needsMail?[mid,f.sub,await mac(env,'email:'+mid+':'+d.otp),now()]:[];
    const ops=[];
    if(!u){
      if(!nameOK(d.display)||!valid(d.proof))return fail('Confira o nome e a senha.');
      const root={sub:f.sub,salt:token()};
      ops.push(sql(`INSERT OR IGNORE INTO credentials(sub,email,display,salt,verifier,owner,created)
-      SELECT sub,email,?,?,?,?,? FROM challenges WHERE id=? AND revision=0 AND expires>?`,
-      d.display.trim(),root.salt,await verifier(root,d.proof),device,t,flowId,now()));
+      SELECT sub,email,?,?,?,?,? FROM challenges WHERE id=? AND revision=0 AND expires>?`+mailTest,
+      d.display.trim(),root.salt,await verifier(root,d.proof),device,t,flowId,now(),...mailArgs));
    }else{
      ops.push(sql(`UPDATE credentials SET last_step=?,codes=? WHERE sub=? AND revision=? AND last_step=? AND codes IS ?
-        AND EXISTS(SELECT 1 FROM challenges WHERE id=? AND expires>?)`,step,left,u.sub,u.revision,u.last_step,u.codes,flowId,now()));
+        AND EXISTS(SELECT 1 FROM challenges WHERE id=? AND expires>?)`+mailTest,step,left,u.sub,u.revision,u.last_step,u.codes,flowId,now(),...mailArgs));
    }
    // Each write depends on the previous one. Competing submissions cannot mint a second session.
    ops.push(sql('DELETE FROM challenges WHERE id=? AND changes()=1',flowId),
@@ -184,11 +202,13 @@ export async function access(c,identity){
     sql('INSERT INTO auth_sessions SELECT ?,?,?,? WHERE changes()=1',sessionId,device,f.method,t),
     sql('INSERT INTO login_activity SELECT ?,?,?,?,? WHERE changes()=1',crypto.randomUUID(),f.sub,sessionId,deviceName(req),t),
     sql('INSERT OR REPLACE INTO known_browsers SELECT ?,?,? WHERE changes()=1',f.sub,device,t+30*86400000),
+    sql('INSERT INTO security_events SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),f.sub,needsCode?'fileLogin':f.method==='password'?'passwordLogin':'socialLogin',t),
+    sql('DELETE FROM auth_drafts WHERE id=? AND changes()=1',mid),
     sql('DELETE FROM login_activity WHERE created<?',t-90*86400000));
    const result=await batch(ops);
    if(!writes(result[2]))return fail(u?expired:'Cadastro não concluído. Se já possui uma conta, use o provedor original.',409);
    const invite=value(req,'invite');
-   return json({next:u?(invite?'/?ref='+invite+'#conta':'/#conta'):'/auth/protecao?primeiro=1'+(invite?'&ref='+invite:'')},200,
+   return json({next:invite?'/?ref='+invite:'/'},200,
     [cookie('step','',0),cookie('invite','',0),alive,cookie('session',key,f.remember?ttl:undefined)]);
  }
 
@@ -198,6 +218,10 @@ export async function access(c,identity){
  const primary=device===u.owner,sub=u.sub,method=account.method;
  const mid='enable:'+sidHash,fileId='file:'+sidHash,totpId='totp:'+sidHash,moveId='move:'+sub;
  const freshProvider=method!=='password'&&t-account.created<600000;
+ if(a==='events'){
+   const data=await sql('SELECT action,at FROM security_events WHERE sub=? AND at>? ORDER BY at DESC LIMIT 30',sub,t-30*86400000).all();
+   return json({events:data.results});
+ }
  if(a==='security')return json({...info,primary,method,display:u.display,email:u.email,totp:!!u.totp,
      mail:!!u.mail,file:!!u.codes,remaining:u.codes?JSON.parse(u.codes).length:0,reset:freshProvider&&primary,confirmed:account.confirmed+600000>t});
  if(a==='name'){
@@ -208,9 +232,26 @@ export async function access(c,identity){
  if(!primary&&a!=='receive')return fail('Use o navegador principal para mudar a segurança ou a assinatura.',403);
  if(!await rate('manage:'+sub,18))return fail(pause,429);
  if(!(a==='reset'&&freshProvider&&primary)&&!await correct(u,d.proof))return fail('Senha incorreta ou sessão vencida.',403);
- if(a==='confirm'){
-   await sql('UPDATE auth_sessions SET confirmed=? WHERE id=? AND device=?',t,sidHash,device).run();
-   return json({ok:true});
+ if(a==='staffConfirm'||a==='confirm'||a==='disconnect'){
+   const staff=a==='staffConfirm';
+   if(staff&&(method!=='google'||!u.totp))return fail('Use o Google no navegador principal e ative o autenticador.',403);
+   const step=u.totp?await checkStep(env,sub,u.totp,d.totp,u.last_step):-1;
+   if(u.totp&&step<0)return fail('Digite um novo código do autenticador.');
+   const auth=sql(`UPDATE credentials SET last_step=? WHERE sub=? AND revision=? AND last_step=? AND owner=?
+     AND EXISTS(SELECT 1 FROM logins WHERE id=? AND sub=? AND expires>?)`,step,sub,u.revision,u.last_step,device,sidHash,sub,t);
+   const ops=[auth,sql('INSERT INTO security_events SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),sub,a,t)];
+   if(staff)ops.push(sql('INSERT OR REPLACE INTO auth_drafts SELECT ?,?,?,?,0 WHERE changes()=1','staff:'+sidHash,sub,'approved',t+300000));
+   if(a==='confirm')ops.push(sql('UPDATE auth_sessions SET confirmed=? WHERE id=? AND device=? AND changes()=1',t,sidHash,device));
+   if(a==='disconnect'){
+     const marker=token();
+     ops.push(sql('INSERT INTO auth_drafts SELECT ?,?,?,?,0 WHERE changes()=1',marker,sub,'disconnect',t+1000));
+     for(const table of ['logins','known_browsers','challenges','auth_drafts']){
+       const condition=table==='logins'?' AND id<>?':'';
+       ops.push(sql('DELETE FROM '+table+' WHERE sub=?'+condition+' AND EXISTS(SELECT 1 FROM auth_drafts WHERE id=?)',sub,...(condition?[sidHash]:[]),marker));
+     }
+   }
+   const results=await batch(ops);
+   return writes(results[0])?json({ok:true}):fail(expired,409);
  }
  if(a==='issueFile'){
    const codes=Array.from({length:11},code);
@@ -218,6 +259,7 @@ export async function access(c,identity){
    return json({codes});
  }
  if(a==='issueTotp'){
+   if(u.totp)return fail('Já existe um autenticador ativo.',409);
    const bytes=rand(20);await draft(totpId,sub,await secret(env,sub,bytes));
    return json({secret:base32(bytes)});
  }
@@ -234,6 +276,7 @@ export async function access(c,identity){
     const r=await batch([
       sql(`UPDATE credentials SET revision=revision+1,last_step=?,`+set+` WHERE sub=? AND revision=? AND last_step=? AND owner=? AND EXISTS(SELECT 1 FROM logins WHERE id=? AND expires>?)`+tests,
        step,...values,sub,u.revision,u.last_step,u.owner,sidHash,now(),...(draftId?[draftId,payload,now()]:[])),
+      sql('INSERT INTO security_events SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),sub,a,t),
       ...extra,
       sql('DELETE FROM challenges WHERE sub=? AND EXISTS(SELECT 1 FROM credentials WHERE sub=? AND revision=?)',sub,sub,u.revision+1),
       sql('DELETE FROM auth_drafts WHERE sub=? AND EXISTS(SELECT 1 FROM credentials WHERE sub=? AND revision=?)',sub,sub,u.revision+1),
@@ -257,10 +300,11 @@ export async function access(c,identity){
    const row=await take(totpId,sub);if(!row)return fail(expired,409);
    step=await checkStep(env,sub,row.payload,d.newCode,-1);
    if(step<0)return fail('Confira o código do novo autenticador.');
+   if(u.totp)return fail('Desative primeiro o autenticador anterior.',409);
    return save('totp=?',[row.payload],[],totpId,row.payload);
  }
  if(a==='mail'){
-   if(!await mailOK(mid,sub,d.otp))return fail();
+   if(!mailReady(env)||!await mailOK(mid,sub,d.otp))return fail();
    return save('mail=1',[],[],mid,await mac(env,'email:'+mid+':'+d.otp));
  }
  if(a==='disableMail')return save('mail=0',[]);

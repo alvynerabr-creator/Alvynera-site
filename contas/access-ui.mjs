@@ -31,7 +31,11 @@ input{font-size:16px;font-weight:400;margin-top:5px;background:#081620;min-width
 summary{cursor:pointer;font-weight:700}summary span{color:#a3e5d3;font-size:13px;float:right}
 .badge{background:#143634;color:#aaead5;display:inline-block;font-weight:700;letter-spacing:1px;font-size:11px;border-radius:20px;padding:5px 11px;margin-bottom:14px}
 code{display:block;font-size:16px;overflow-wrap:anywhere;background:#07141e;color:#f2da9c;padding:12px;border-radius:10px;user-select:all}
-#send{font-size:14px}form p{margin:6px 0 10px}svg{width:19px;height:19px;flex-shrink:0}
+#send{font-size:14px}
+#qr{display:block;width:min(100%,230px);height:auto;background:white;image-rendering:pixelated;margin:12px auto;border-radius:8px}
+.log{padding:10px 0;border-bottom:1px solid #b7deea26;font-size:14px}.log small{margin:1px 0}
+input[autocomplete=one-time-code]{letter-spacing:.27em;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}
+form p{margin:6px 0 10px}svg{width:19px;height:19px;flex-shrink:0}
 @media(max-width:480px){body{padding:16px 12px;align-items:start}.brand{margin-bottom:13px}.brand img{height:34px}h1{font-size:26px}}
 `;
 export function accessScript(){
@@ -72,7 +76,7 @@ export function accessScript(){
    if(busy)return;busy=true;note.textContent='';
    const buttons=[...card.querySelectorAll('button:not(:disabled)')];
    buttons.forEach(b=>b.disabled=true);
-   try{await fn()}catch(e){warn(e)}finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+   try{await fn()}catch(e){warn(e)}finally{busy=false;buttons.forEach(b=>{if(!b.dataset.cooldown)b.disabled=false})}
  }
  const visit=next=>location.replace(next);
  const show=html=>{card.innerHTML=html;window.scrollTo(0,0)};
@@ -103,14 +107,20 @@ export function accessScript(){
    if(!s.setup&&!s.totp&&!s.mail&&!s.file){visit((await request('finish')).next);return}
    show(`<span class="badge">${s.setup?'PRIMEIRO ACESSO':'CONFIRMAÇÃO DE ACESSO'}</span>
     <h1>${s.setup?'Crie seu perfil':'Confirme sua entrada'}</h1><p>${escaped(s.email)}</p><form>
-    ${s.setup?field('Nome de perfil','display','type="text" minlength="2" maxlength="36" autocomplete="nickname"')+newPw+'<p class="note">Este navegador será o principal para mudar sua assinatura. Use seu aparelho pessoal, fora de uma aba anônima. Apagar os cookies faz o navegador perder essa autorização.</p>':''}
+    ${s.setup?field('Nome de perfil','display','type="text" minlength="2" maxlength="36" autocomplete="nickname"')+newPw+'<p class="note">Depois de salvar, você já pode usar o chat. Ative a proteção extra quando quiser em Minha conta → Segurança.</p><p class="note">Este navegador será o principal para mudar sua assinatura. Use seu aparelho pessoal, fora de uma aba anônima. Apagar os cookies faz o navegador perder essa autorização.</p>':''}
     ${s.mail?'<button type="button" id="send">Enviar código por e-mail</button>'+mail:''}
     ${s.totp?totp:''}
     ${s.file?'<p class="note">Navegador novo. Use um dos códigos de entrada ainda não utilizados do seu arquivo .txt. Nunca envie o arquivo.</p>'+fileEntry('Código do arquivo'):''}
-    ${button(s.setup?'Salvar e continuar':'Confirmar e entrar')}</form>${escHref}`);
+    ${button(s.setup?'Salvar e abrir o chat':'Confirmar e entrar')}</form>${escHref}`);
    if(s.mail)document.getElementById('send').onclick=()=>run(async()=>{
       await request('send');note.textContent='Confira seu e-mail. O código vale por 5 minutos.';
-      document.getElementById('send').textContent='Enviar novamente';
+      const btn=document.getElementById('send'),until=Date.now()+60000;
+      btn.dataset.cooldown='1';btn.disabled=true;btn.textContent='Reenviar em 60 s';
+      const job=setInterval(()=>{
+       const left=Math.ceil((until-Date.now())/1000);
+       if(left<=0||!btn.isConnected){clearInterval(job);delete btn.dataset.cooldown;btn.disabled=false;btn.textContent='Reenviar código'}
+       else btn.textContent='Reenviar em '+left+' s';
+      },1000);
    });
    card.onsubmit=e=>{
     e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
@@ -123,37 +133,52 @@ export function accessScript(){
  const discard=()=>{if(fileURL)URL.revokeObjectURL(fileURL);fileURL=null};
  const section=(label,status,html,open=false)=>`<details ${open?'open':''}><summary>${label}<span>${status}</span></summary>${html}</details>`;
  const form=(op,label,extra='',password=true)=>`<form data-op="${op}">${password?current:''}${extra}${button(label)}</form>`;
- async function security(first=false){
+ function drawAuthenticator(secret,email){
+   const data='otpauth://totp/Alvynera:'+encodeURIComponent(email)+'?secret='+secret+'&issuer=Alvynera&algorithm=SHA1&digits=6&period=30';
+   const canvas=document.getElementById('qr');
+   try{
+    const cells=matrixForAuthenticator(data),size=(cells.length+8)*6;
+    canvas.width=canvas.height=size;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.fillStyle='#000';
+    cells.forEach((row,y)=>row.forEach((dark,x)=>{if(dark)ctx.fillRect((x+4)*6,(y+4)*6,6,6)}));
+   }catch{canvas.remove()}
+ }
+ async function security(){
    discard();
    const s=await request('security'),again=s.totp?totp:'';
-   const ref=url.searchParams.get('ref');
-   if(first&&/^[a-f0-9]{16}$/.test(ref))try{localStorage.setItem('alvynera-invite',ref)}catch{}
+   const staff=url.searchParams.has('staff'),tab=url.searchParams.get('open');
+   const events=(await request('events')).events;
+   const names={socialLogin:'Login com provedor',passwordLogin:'Login com senha',rejected:'Tentativa de acesso recusada',fileLogin:'Novo navegador autorizado pelo arquivo',file:'Arquivo de códigos ativado',disableFile:'Arquivo desativado',totp:'Autenticador ativado',disableTotp:'Autenticador desativado',password:'Senha alterada',reset:'Senha redefinida',mailSent:'Código enviado por e-mail',mailFailed:'Falha no envio por e-mail',mail:'Confirmação por e-mail ativada',disableMail:'Confirmação por e-mail desativada',confirm:'Acesso para assinaturas confirmado',receive:'Navegador principal transferido',staffConfirm:'Confirmação para a equipe',disconnect:'Outras sessões encerradas'};
+   const recent=events.map(e=>`<div class="log">${escaped(names[e.action]||'Ação de segurança')}<small>${new Date(e.at).toLocaleString('pt-BR')}</small></div>`).join('');
    const desc='<small>Ao alterar a senha, os fatores ou o navegador principal, as outras sessões serão encerradas.</small>';
    const link='<a class="link" href="/#seguranca">Segurança e sessões</a>';
    const reauth='Use um código ainda não usado do seu autenticador.';
    show(`<span class="badge">${s.primary?'NAVEGADOR PRINCIPAL':'OUTRO NAVEGADOR'}</span>
-    <h1>${first?'Seu perfil está pronto':'Proteção da conta'}</h1><p>${escaped(s.display)} · ${escaped(s.email)}</p>
-    ${first?'<p class="note">O arquivo de códigos é opcional. Você pode ativar agora ou voltar aqui em Segurança.</p>':''}
+    <h1>Proteção da conta</h1><p>${escaped(s.display)} · ${escaped(s.email)}<br>E-mail confirmado no cadastro</p>
     ${s.primary?`
+      ${staff?section('Ações da equipe','5 min',s.method!=='google'?'<p>Entre pelo Google para confirmar o acesso.</p>':s.totp?
+       '<p>Autorize alterações por cinco minutos. Só as ferramentas do seu cargo serão liberadas.</p>'+form('staffConfirm','Confirmar e abrir o portal',totp):'<p>Configure o aplicativo autenticador abaixo. Depois, volte aqui para confirmar o acesso.</p>',true):''}
       ${section('Códigos em arquivo .txt',s.file?s.remaining+' restantes':'Opcional',
        '<p>Ao entrar em outro navegador, você precisará de um código do arquivo, além das outras etapas ativas. Cada código vale uma vez. O navegador fica conhecido por até 30 dias.</p><p>Guarde os códigos fora de pastas compartilhadas. O arquivo pode ser copiado ou sincronizado. Se perder o acesso ao navegador principal e aos códigos, poderá perder a conta.</p>'+
        form('issueFile',s.file?'Gerar novo arquivo':'Preparar meu arquivo')+
-       (s.file?form('disableFile','Desativar arquivo',again):''),first)}
+       (s.file?form('disableFile','Desativar arquivo',again):''),tab==='file')}
       ${section('Aplicativo autenticador',s.totp?'Ativo':'Opcional',
        '<p>Use um aplicativo de códigos de 6 dígitos, como Google Authenticator. Guarde a chave em local seguro antes de ativar.</p>'+
-       (s.totp?form('disableTotp','Desativar autenticador',again):form('issueTotp','Configurar autenticador')))}
+       (s.totp?form('disableTotp','Desativar autenticador',again):form('issueTotp','Configurar autenticador')),tab==='totp'||(staff&&!s.totp))}
       ${section('Código por e-mail',s.mail?'Ativo':s.canMail?'Opcional':'Indisponível',
-       s.mail?form('disableMail','Desativar e-mail',again):s.canMail?'<p>Será solicitado em cada entrada, junto com os demais fatores ativos.</p>'+form('issueMail','Enviar código de teste'):'<p>Aguardando a configuração do serviço de envio da Alvynera.</p>')}
+       s.mail?form('disableMail','Desativar e-mail',again):s.canMail?'<p>Enviaremos seis dígitos para seu endereço. Após a confirmação, pediremos um código novo em cada entrada.</p>'+form('issueMail','Enviar código para meu e-mail'):'<p>O remetente da Alvynera ainda não está configurado. Seu e-mail de cadastro já está confirmado.</p>',tab==='mail')}
       ${section('Senha da conta','',form('password','Alterar senha',newPw+again)+(s.reset?'<p>Se esqueceu a senha anterior, seu login recente com o provedor permite criar uma nova.</p>'+form('reset','Redefinir senha',newPw+again,false):''))}
       ${section('Assinaturas e aparelho',s.confirmed?'Confirmado':'Confirmar',
        '<p>Você precisa usar este navegador e ter confirmado o acesso nos últimos 10 minutos para alterar assinaturas. Após confirmar, volte aos planos.</p>'+
-       form('confirm','Confirmar acesso por 10 minutos')+
+       form('confirm','Confirmar acesso por 10 minutos',again)+
        '<p>Para trocar, abra a conta no novo navegador e digite lá a autorização gerada aqui. Transfira antes de trocar de aparelho ou apagar os cookies. O código vale por 5 minutos. A recuperação por perda do navegador ainda não é automática.</p>'+
        form('move','Autorizar troca de navegador',again),url.searchParams.has('plan'))}
+      ${section('Desconectar outros aparelhos','', '<p>Encerra as outras sessões e esquece os navegadores autorizados pelo arquivo.</p>'+form('disconnect','Sair dos outros aparelhos',again))}
       ${s.totp?'<small>'+reauth+'</small>':''}${desc}`:
       '<p>Use o navegador principal para alterar sua assinatura ou segurança. Para assumir o controle aqui, peça a autorização em Assinaturas e aparelho no navegador principal.</p>'+
       form('receive','Tornar este o navegador principal',field('Código de transferência','transfer','autocomplete="off" maxlength="24"')+again)+desc}
-      ${first?'<a class="btn primary" href="/#conta">Continuar para minha conta</a>':link}`);
+      ${section('Atividade de segurança','30 dias',recent||'<p>Sem eventos recentes.</p>',tab==='events')}${link}`);
    card.onsubmit=e=>{
      e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f)),op=f.dataset.op;
      run(async()=>{
@@ -166,13 +191,17 @@ export function accessScript(){
          show(`<h1>Salve seus códigos</h1><p>O arquivo contém uma chave de ativação e dez códigos de entrada. Confirme a chave em até 10 minutos. Só então o arquivo anterior deixará de valer.</p>
            <a class="btn" href="${fileURL}" download="Alvynera-codigos.txt">Baixar Alvynera-codigos.txt</a>${form('file','Ativar arquivo',fileEntry('Código de ativação')+again)}${back}`);
        }else if(op==='issueTotp'){
-         show(`<h1>Configure o autenticador</h1><p>Adicione uma conta com chave manual, baseada no tempo. Use o nome Alvynera e guarde a chave abaixo em segurança.</p><code>${escaped(r.secret)}</code>
+         show(`<h1>Configure o autenticador</h1><p>Escaneie este QR Code com o aplicativo autenticador. Ele é gerado neste navegador. Guarde sua chave em um lugar privado.</p>
+          <canvas id="qr" aria-label="QR Code privado do autenticador"></canvas>
+          <details><summary>Estou no mesmo celular</summary><p>Adicione uma chave manual baseada no tempo e use o nome Alvynera.</p><code>${escaped(r.secret)}</code></details>
           ${form('totp','Ativar autenticador',field('Primeiro código do aplicativo','newCode',digits)+again)}${back}`);
+         drawAuthenticator(r.secret,s.email);
        }else if(op==='issueMail'){
          show('<h1>Confira o e-mail</h1><p>Digite o código recebido em até 5 minutos.</p>'+form('mail','Ativar confirmação por e-mail',mail+again)+back);
        }else if(op==='move'){
          show('<h1>Autorizar transferência</h1><p>Digite este código no seu novo aparelho em até 5 minutos. Não compartilhe com outras pessoas.</p><code>'+escaped(r.transfer)+'</code><a href="/auth/protecao" class="link">Voltar</a>');
-       }else if(op==='confirm')visit('/#planos');
+       }else if(op==='staffConfirm')visit('/#admin');
+       else if(op==='confirm')visit('/#planos');
        else{await security();note.textContent='Alteração confirmada. As outras sessões foram encerradas.';note.scrollIntoView({block:'nearest'})}
      });
    };
@@ -182,7 +211,7 @@ export function accessScript(){
  run(async()=>{
    try{
     if(url.pathname==='/auth/continuar')await finish();
-    else if(url.pathname==='/auth/protecao')await security(url.searchParams.has('primeiro'));
+    else if(url.pathname==='/auth/protecao')await security();
     else await login();
    }catch(e){show('<h1>Verifique seu acesso</h1>'+escHref);throw e}
  });
