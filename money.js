@@ -1,22 +1,19 @@
 'use strict';
 let config={host:'',age:false,payments:false};
 function accountPanel(){
- if(config.host&&config.access&&shopTab==='login'){
-   const next=new URL('/auth/entrar',config.host);
-   let ref='';try{ref=localStorage.getItem('alvynera-invite')||''}catch{}
-   if(/^[a-f0-9]{16}$/.test(ref))next.searchParams.set('ref',ref);
-   if(next.protocol==='https:'){
-     location.replace(next.href);
-     return `<section class="signInCard">${logo}<h1>Entrar na Alvynera</h1><p>Redirecionando para o serviço de contas…</p><a class="btn provider" href="${esc(next.href)}">Abrir login</a></section>`;
-   }
+ if(shopTab==='login'&&resumeAtAccount(true)){
+   return `<section class="signInCard">${logo}<p role="status">Verificando sua sessão…</p></section>`;
  }
- const enabled=!!config.host;
+ const enabled=!!config.host&&(!onSite||!accountError);
+ let ref='';try{ref=localStorage.getItem('alvynera-invite')||''}catch{}
+ const other='/auth/entrar'+(/^[a-f0-9]{16}$/.test(ref)?'?ref='+ref:'');
  return `<section class="signInCard">
    ${logo}
    <h1>Entrar na Alvynera</h1>
    <p>Guarde suas conversas, use arquivos e personalize seu perfil.</p>
+   ${enabled?`<label class="rememberMe"><input type="checkbox" id="rememberMe" ${$('#rememberMe')?.checked?'checked':''}> Manter a sessão por até 30 dias neste aparelho</label>`:''}
    <button class="primary googleLogin" data-do="google" ${enabled?'':'disabled'}>${icon('Globe')}Entrar com Google</button>
-   ${enabled?`<label class="rememberMe"><input type="checkbox" id="rememberMe" ${$('#rememberMe')?.checked?'checked':''}> Manter a sessão por até 30 dias neste aparelho</label>`:
+   ${enabled?(config.access?`<a class="btn provider" href="${other}">Microsoft ou e-mail</a>`:''):
    checkingGoogle?'<p role="status">Verificando o acesso com Google…</p>':
    '<p class="loginStatus" role="status">O login com Google está indisponível no momento. Você pode continuar como visitante.</p><button class="btn" data-do="sync">Tentar de novo</button>'}
    <small>O Google confirma sua identidade e seu e-mail. Sua senha fica no Google.</small>

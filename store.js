@@ -2,9 +2,43 @@
 let shopTab='',category='Tudo',term='',shopBusy=false,modeFilter='all';
 const onGithub=location.hostname==='alvynerabr-creator.github.io';
 const onSite=!onGithub&&location.protocol==='https:';
-const siteOrigin=onSite?location.origin:'https://alvynera-aurora.duskybard1024.chatgpt.site';
+const publicAPI='https://alvynera-aurora.duskybard1024.chatgpt.site';
+const siteOrigin=onSite?location.origin:publicAPI;
+const publicEntry=onGithub||location.origin===publicAPI;
+const initialSection=location.hash;
 const online=onSite||onGithub;
-let sessionTimer,refreshCount=0;
+let sessionTimer,refreshCount=0,sessionCheck;
+// The public page cannot read the account domain's HttpOnly cookie. On return,
+// reopen the app there before asking Google for another sign-in.
+function resumeAtAccount(signIn=false){
+  if(!publicEntry||!config.host||!config.access)return false;
+  const next=new URL('/',config.host);
+  if(next.protocol!=='https:'||next.origin===location.origin||next.origin===publicAPI)return false;
+  let ref='';
+  try{
+    if(!signIn&&localStorage.getItem('alv-use-account')!=='1')return false;
+    if(signIn)localStorage.setItem('alv-use-account','1');
+    ref=signIn?localStorage.getItem('alvynera-invite')||'':new URLSearchParams(location.search).get('ref')||'';
+  }catch{if(!signIn)return false}
+  if(/^[a-f0-9]{16}$/.test(ref))next.searchParams.set('ref',ref);
+  // Keep private deep links when the account service already has a valid session.
+  const initialPage=Object.keys(shopLinks).find(key=>shopLinks[key]===initialSection);
+  const target=signIn&&initialPage&&!publicPages.has(initialPage)?initialSection:location.hash;
+  if(Object.values(shopLinks).includes(target))next.hash=target;
+  location.replace(next.href);
+  return true;
+}
+function confirmSession(){
+  if(!session.signed||!onSite)return;
+  if(sessionCheck)return sessionCheck;
+  const owner=vaultUser;
+  sessionCheck=api('me').then(v=>{
+    if(!session.signed||vaultUser!==owner)return;
+    if(!v.signed||v.vaultId!==owner)forgetSession();
+  }).catch(()=>{accountError=true}).finally(()=>{sessionCheck=null});
+  return sessionCheck;
+}
+
 function armSessionTimer(){
   clearTimeout(sessionTimer);
   if(!session.signed)return;
@@ -21,7 +55,7 @@ const wallet=()=>session.signed?session.wallet:bank();
 const planId=()=>wallet().expires>Date.now()?wallet().plan:0;
 const planNow=()=>plans[planId()];
 const communityAccess=()=>session.signed&&['teen','seventeen','adult'].includes(band())&&!session.restriction;
-const canUseModel=i=>allowsModel(communityAccess()?planId():0,i);
+const canUseModel=i=>!!models[i]&&allowsModel(communityAccess()?planId():0,i);
 const tierLabel=i=>t('A partir de')+' '+t(plans[minimumTier[i]].title);
 const planModels=tier=>models.filter((m,i)=>allowsModel(tier,i)).map(([name])=>'ALV '+name).join(' · ');
 function ensureModel(){
@@ -35,7 +69,7 @@ const allItems=()=>[...catalog,...community];
 const product=k=>allItems().find(p=>p.key===k);
 const entitled=p=>p.mine||wallet().items.includes(p.key)||!!(p.minPlan&&planId()>=p.minPlan&&!p.coinsOnly);
 const categories=['Tudo',...offerKinds,'Curtidos','Meus itens'];
-const shopLinks={forum:'#forum',visibility:'#privacidade',login:'#entrar',security:'#seguranca',hub:'#biblioteca',preferences:'#configuracoes',achievements:'#conquistas',badges:'#insignias',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
+const shopLinks={explore:'#explorar',profile:'#perfil',forum:'#forum',visibility:'#privacidade',login:'#entrar',security:'#seguranca',hub:'#biblioteca',preferences:'#configuracoes',achievements:'#conquistas',badges:'#insignias',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
 const loginLink=()=>openAccount();
 const external=(section,label)=>`<a class="primary" target="_top" href="${esc(salesOrigin())}/${section}">${label} ${icon('ArrowRight')}</a>`;
 function initStore(){
@@ -44,17 +78,24 @@ function initStore(){
   Object.assign(w,{balance:0,items:[],plan:0,expires:0,ledger:[],daily:''});
   w.goals??={};
   initReferral();
-  if(online)refreshStore();
+  if(online)refreshStore(onSite&&!accountError);
 }
 async function api(path,data){
   const form=data instanceof FormData;
   const res=await fetch(siteOrigin+'/api/'+path,{method:data?'POST':'GET',credentials:onSite?'same-origin':'omit',cache:'no-store',
-    signal:path==='config'?globalThis.AbortSignal?.timeout?.(12000):undefined,
+    signal:['me','config'].includes(path)?globalThis.AbortSignal?.timeout?.(12000):undefined,
     headers:data?{'X-Alvynera':'1',...(form?{}:{'Content-Type':'application/json'})}:{},
     body:data?(form?data:JSON.stringify(data)):undefined});
+  if(res.status===401){
+    if(path==='me')return {signed:false};
+    await confirmSession();
+  }
   const value=await res.json();
-  if(res.status===401&&session.signed)forgetSession()
   if(!res.ok)throw Error(value.error||'Falha na conexão.');
+  if(path==='me'&&value?.signed!==false&&
+    (value?.signed!==true||!value.vaultId||!value.wallet||!Number.isFinite(value.expires))){
+    throw Error('Falha ao carregar a conta.');
+  }
   return value;
 }
 let checkingGoogle=false,privacyRevision=0,profileRevision=0;
@@ -64,7 +105,9 @@ async function refreshConfig(run){
   try{
     const v=await api('config');
     if(run!==refreshCount)return;
-    config=v;serverState={online:true,maintenance:v.maintenance};voteTotals=v.votes||{};
+    config=v;
+    if(!shopTab&&!current&&!msg.value&&!modal.open&&resumeAtAccount())return;
+    serverState={online:true,maintenance:v.maintenance};voteTotals=v.votes||{};
   }catch{
     if(run!==refreshCount)return;
     serverState={online:false};config={host:'',age:false,payments:false};
@@ -73,17 +116,22 @@ async function refreshConfig(run){
   // The catalog is fetched only after the account's access has been checked.
   if(!unlocking&&shopTab==='login')shopView();
 }
-async function refreshStore(){
+async function refreshStore(alreadyChecked=false){
   const run=++refreshCount,runPrivacy=privacyRevision,runProfile=profileRevision;
   await Promise.all([
     refreshConfig(run),
     api('pulse').then(r=>{pulse=r;pulseError=false}).catch(()=>{pulseError=true}),
-    onSite?api('me').then(v=>{if(run!==refreshCount)return;if((v.vaultId||'')!==vaultUser||!!v.signed!==!!vaultUser){forgetSession();return}announceOnlineLevels(session.honors,v.honors);if(session.visibility&&runPrivacy!==privacyRevision)v.visibility=session.visibility;
+    onSite&&!alreadyChecked?api('me').then(v=>{
+      if(run!==refreshCount)return;
+      if(v.signed&&!vaultUser){location.reload();return}
+      if((v.vaultId||'')!==vaultUser||!!v.signed!==!!vaultUser){forgetSession();return}
+      announceOnlineLevels(session.honors,v.honors);if(session.visibility&&runPrivacy!==privacyRevision)v.visibility=session.visibility;
       if(session.details&&runProfile!==profileRevision)v.details=session.details;
       session=v;accountError=false;
       armSessionTimer();frameTimer()}).catch(()=>{if(run===refreshCount){accountError=true;if(!vaultUser)session={signed:false}}}):null,
   ]);
   if(run!==refreshCount)return;
+  if(alreadyChecked&&session.signed)frameTimer();
   community=[];catalogError=false;
   if(onSite&&communityAccess()&&!accountError){
     try{
@@ -114,6 +162,7 @@ function openSection(){
     return;
   }
   const key=location.hash==='#central'?'hub':Object.keys(shopLinks).find(k=>shopLinks[k]===location.hash);
+  if(key==='login'&&session.signed){setSection('');exitShop();return}
   if(key==='visibility'){openHub('visibility');return}
   if(key==='preferences'||key==='hub'){openHub(key==='preferences'?'prefs':'prompts');return}
   if(key)enterShop(key);else exitShop()
@@ -136,12 +185,13 @@ function enterShop(tab,section=''){
   side();if(isGuest())header();shopView();$('#market').scrollTop=0;
 }
 function shopView(){
-  const names={forum:'Fórum',login:'Entrar',hub:isSettingsHub()?hubPages[hubTab][0]:'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:staffPanelName()};
+  const names={explore:'Explorar',profile:'Perfil',forum:'Fórum',login:'Entrar',hub:isSettingsHub()?hubPages[hubTab][0]:'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:staffPanelName()};
   document.title='Alvynera — '+t(names[shopTab]);
   $('#market').classList.toggle('loginPage',shopTab==='login');
   const top=session.signed?`<div class="marketBar">
-     ${btn('sidebar','Menu','Abrir menu','icon sectionMenu')}
-     <button data-do="backChat" class="backChat">${icon('ArrowLeft')}Chat</button>
+     ${inSettings()?'':btn('sidebar','Menu','Abrir menu','icon sectionMenu')}
+     <button data-do="backChat" class="backChat">${icon('MessageSquare')}${t('Voltar ao chat')}</button>
+     ${!inSettings()&&!['explore','profile','hub'].includes(shopTab)?actionBtn('explore','Explorar','LayoutGrid','','backChat'):''}
      </div>`:'';
   if(['forum','market','publish'].includes(shopTab)&&!communityAccess()){
     html($('#market'),`${top}<div class="storePage"><div class="marketTitle"><h1>${t(names[shopTab])}</h1></div>
@@ -152,8 +202,8 @@ function shopView(){
   html($('#market'),`${top}<div class="storePage">
      ${session.signed?sectionTabs(names):''}
      ${accountError&&(shopTab!=='login'||config.host)?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
-     ${serverState?.maintenance&&shopTab!=='login'?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
-     ${({forum:forumPage,login:accountPanel,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:identityPage,finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
+     ${serverState?.maintenance&&['market','plans','wallet','finance','publish','limits','frames','pulse'].includes(shopTab)?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
+     ${({explore:explorePage,profile:profilePage,forum:forumPage,login:accountPanel,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:()=>settingsLayout('account',identityPage()),finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);
   if(shopTab==='hub'){hubEvents();if(hubTab==='visibility')bindVisibility()}
   if(shopTab==='forum')bindForum();
@@ -512,7 +562,7 @@ function adminPage(){
 }
 async function getFile(p,inspect=false){
   const res=await fetch('/api/file?id='+encodeURIComponent(p.id||p.key),{cache:'no-store'});
-  if(res.status===401&&session.signed)forgetSession()
+  if(res.status===401)await confirmSession();
   if(!res.ok)throw Error('Não foi possível baixar o produto.');
   if(p.kind==='Prompts'){
     const text=await res.text();
@@ -548,7 +598,7 @@ function storeAction(a,v,b){
   switch(a){
     case 'syncBadges':syncCollection(b);break;
     case 'testPlans':testPlans();break;
-    case 'badges':case 'frames':case 'finance':case 'market':case 'plans':case 'wallet':case 'publish':case 'admin':enterShop(a);break;
+    case 'explore':case 'profile':case 'badges':case 'frames':case 'finance':case 'market':case 'plans':case 'wallet':case 'publish':case 'admin':enterShop(a);break;
     case 'sync':refreshStore();break;
     case 'saveListing':saveDraftOffer(sellerValues()).then(ok=>{if(ok)shopView()}).catch(error);break;
     case 'dropDraft':confirmBox('Excluir rascunho','O arquivo do rascunho será removido.',async()=>{delete bank().pendingForm;await save();shopView()});break;
@@ -561,7 +611,7 @@ function storeAction(a,v,b){
     case 'inspect':getFile(session.pending.find(x=>x.id===v),true).catch(error);break;
     case 'downloadOffer':getFile(p).catch(error);break;
     case 'earn':redeem(v);break;
-    case 'backChat':if(shopTab){exitShop();render()}else msg.focus();break;
+    case 'backChat':if(shopTab)exitShop();else msg.focus();break;
     case 'category':
       if(!categories[Number(v)]||isGuest()&&Number(v)>=categories.length-2)break;
       category=categories[Number(v)];

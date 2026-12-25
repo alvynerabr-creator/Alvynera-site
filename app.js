@@ -1,7 +1,10 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const app=$('#app'), modal=$('#modal'), pop=$('#pop'), msg=$('#msg');
-const models=[['Pulse','Zap','Respostas rápidas'],['Dawn','Sun','Uso geral e escrita'],['Zenith','Orbit','Problemas complexos e código']];
+const models=[['Pulse 0.0','Zap','Respostas rápidas']];
+const chatModel='ALV '+models[0][0];
+// Keep the original model IDs in local history without relabeling older messages.
+const messageModel=m=>m.model===0?chatModel:t('Modelo anterior');
 const thought=[['Automático','Sparkles','Adapta o raciocínio à tarefa'],['Faísca','Zap','Raciocínio breve'],['Raio','Brain','Análise em algumas etapas'],['Aurora','Sun','Análise aprofundada'],['Eclipse','Eclipse','Raciocínio máximo']];
 const starts=[['Ter ideias','Lightbulb','Sugira cinco ideias criativas para '],['Escrever','Feather','Ajude-me a escrever um texto sobre '],['Programar','CodeXml','Ajude-me a programar '],['Estudar','GraduationCap','Explique passo a passo, com exemplos, ']];
 const id=()=>crypto.randomUUID();
@@ -13,7 +16,7 @@ const defaults=()=>({name:'',photo:'',lang:'pt-BR',model:0,think:0,history:false
   chats:[],spaces:['Estudos','Desenvolvimento','Ideias'].map((title,i)=>({id:id(),title,c:[1,2,0][i],initial:true})),
   usage:{left:guestQuota,limit:guestQuota}});
 const remaining=()=>state.usage.left;
-let state=defaults(),current=null,scope='',files=[],temporary=false,collapsed=false,storageOK=true;
+let state=defaults(),current=null,scope='',files=[],temporary=false,collapsed=true,storageOK=true;
 let rec=null,recordTimer,mediaStream,menuAnchor=null,attachVersion=0,loading=0,avatarDraft='',unlocking=false;
 const t=s=>translations[s]?.[{'en':0,'es':1}[state.lang]]??s;
 const user=()=>session.access?.display||state.name||t(session.signed?'Minha conta':'Visitante');
@@ -55,27 +58,28 @@ async function save(pass){
 const byTime=(a,b)=>Number(b.pin)-Number(a.pin)||b.at-a.at;
 function side(){
   app.classList.toggle('visitor',isGuest());
-  $('#side').hidden=isGuest();
-  if(isGuest()){$('#side').replaceChildren();return}
+  const settings=inSettings();
+  app.classList.toggle('settingsView',settings);
+  $('#side').hidden=isGuest()||settings;
+  if($('#side').hidden){$('#side').replaceChildren();return}
   const top=$('#navbody')?.scrollTop||0;
   const recent=state.chats.filter(c=>!scope||scope===c.space).sort(byTime);
   html($('#side'),`<div class="brand flex">${logo}<b>Alvynera</b><span class="spacer"></span>${btn('sidebar','PanelLeft','Recolher menu')}</div>
     <button class="new" data-do="new">${icon('SquarePen')}Nova conversa</button>
-    <button class="nav" data-do="search">${icon('Search')}<span>Buscar conversas</span><kbd>Ctrl K</kbd></button>
+    <nav class="quickLinks" aria-label="Navegação">
+      <button class="nav" data-do="search">${icon('Search')}<span>Procurar chat</span><kbd>Ctrl K</kbd></button>
+      ${nav('hub','BookMarked','Biblioteca','prompts','','',shopTab==='hub')}
+      ${nav('explore','LayoutGrid','Explorar','','','',shopTab==='explore')}
+    </nav>
     <div id="navbody">
-    ${nav('hub','BookMarked','Biblioteca','prompts','','',shopTab==='hub'&&!isSettingsHub())}
-    ${hasChar()?nav('characters','MessageCircle','Personagens'):''}
-    ${nav('market','Store','Loja','','','',shopTab==='market'||shopTab==='publish')}
-    ${nav('forum','MessageSquare','Fórum','','','',shopTab==='forum')}
-    ${nav('finance','WalletCards','Financeiro','','','',financePages.includes(shopTab))}
-    ${nav('pulse','Heart','ALV Pulse','','','',shopTab==='pulse')}
-    <div class="sectionHead"><button data-do="folders">Espaços ${icon(collapsed?'ChevronRight':'ChevronDown')}</button>${btn('addSpace','Plus','Criar espaço')}</div>
+    <div class="sectionHead"><button data-do="folders" aria-expanded="${!collapsed}">Espaços ${icon(collapsed?'ChevronRight':'ChevronDown')}</button>${btn('addSpace','Plus','Criar espaço')}</div>
     ${collapsed?'':state.spaces.map(s=>`<div class="item ${s.id===scope?'active':''}"><button class="nav" data-do="space" data-v="${s.id}"> <span class="flex c${s.c}">${icon('Folder')}</span>${raw(spaceTitle(s))}</button>${btn('spaceMenu','Ellipsis','Opções do espaço','icon',s.id)}</div>`).join('')}
     <div class="sectionHead"><span>${scope?'Neste espaço':'Recentes'}</span>${scope?btn('exitSpace','X','Sair do espaço'):''}</div>
     ${recent.map(c=>`<div class="item ${c===current?'active':''}"><button class="nav" data-do="chat" data-v="${c.id}">${icon(c.pin?'Pin':'MessageSquare','muted')}${raw(c.title)}</button>${btn('chatMenu','Ellipsis','Opções da conversa','icon',c.id)}</div>`).join('')||'<p class="emptyNote">Nenhuma conversa ainda.</p>'}
     </div>
     ${Vault.protected()?nav('lock','LockKeyhole','Bloquear agora'):''}
-    <div id="account"><button id="profile" data-do="account" aria-label="${t('Minha conta')}" class="${accountPages.includes(shopTab)?'selected':''}">${avatar()}<span class="fit"><b data-raw class="block fit">${esc(user())}</b><small class="block">${honorLabel(selectedHonor())||t(planNow().title)}</small></span></button>${btn('hub','Settings','Configurações','icon','prefs')}</div>`);
+    ${quotaButton()}
+    <div id="account"><button id="profile" data-do="profile" aria-label="${t('Perfil')}" class="${shopTab==='profile'?'selected':''}">${avatar()}<span class="fit"><b data-raw class="block fit">${esc(user())}</b><small class="block">${honorLabel(selectedHonor())||t('Editar perfil')}</small></span></button>${btn('hub','Settings','Configurações','icon','prefs')}</div>`);
   $('#navbody').scrollTop=top;
 }
 function header(){
@@ -83,14 +87,11 @@ function header(){
     html($('#top'),publicHeader());
     return;
   }
-  const m=models[state.model];
   html($('#top'),`<button class="icon" id="openSide" data-do="sidebar" aria-label="${t('Abrir menu')}">${icon(matchMedia('(max-width:820px)').matches?'Menu':'PanelLeft')}</button>
-    <button id="model" data-do="models" aria-haspopup="true" title="${t('Alterar modelo')}">${icon(m[1])}ALV ${m[0]} ${icon('ChevronDown')}</button>
-    <button id="off" data-do="offline" title="${t('Modelo indisponível')}" aria-label="${t('Modelos offline')}">Offline</button>
+    <button id="model" data-do="offline" title="${t('Modelo indisponível')}">${icon('Zap')}${chatModel}<small>Offline</small></button>
     <div class="spacer"></div>
-    <button id="quota"  class="${remaining()<=5?'empty':''}" data-do="limits" title="${t('Cota de uso')}">${icon('Gauge')}${remaining()} / ${state.usage.limit}</button>
     <button id="temporary" class="icon ${temporary?'selected':''}" data-do="temp" aria-label="${t('Conversa temporária')}" aria-pressed="${temporary}" title="${t('Conversa temporária')}">${icon('MessageCircleDashed')}</button>
-`);
+    ${btn('new','SquarePen','Nova conversa','icon quickNew')}`);
 }
 function render(){
   document.documentElement.lang=state.lang;
@@ -113,9 +114,9 @@ function render(){
 
   msg.placeholder=t(isGuest()?'Escreva uma mensagem de teste...':'Pergunte à Alvynera...');msg.setAttribute('aria-label',t('Mensagem'));
   const left=remaining();
-  const note=isGuest()?'':session.restriction?t('Conta suspensa. Consulte Minha conta para recorrer.'):(!profile()||band()==='child')?t('Chat protegido com ALV Pulse. O modelo está offline.'):activeQuota().blocked?t('Cota bloqueada neste navegador. Veja os detalhes em Cota de uso.'):left<=0?t('Cota esgotada. O envio está bloqueado até a renovação.'):left<=5?t('Pontos restantes')+' · '+left:temporary?t('Esta conversa não entra no histórico.'):!storageOK?t('Armazenamento indisponível. Os dados desta sessão serão perdidos.'):'';
+  const note=isGuest()?(accountError?t('Não foi possível verificar sua sessão. Tente de novo.'):''):session.restriction?t('Conta suspensa. Consulte Minha conta para recorrer.'):activeQuota().blocked?t('Cota bloqueada neste navegador. Veja os detalhes em Cota de uso.'):left<=0?t('Cota esgotada. O envio está bloqueado até a renovação.'):left<=5?t('Pontos restantes')+' · '+left:temporary?t('Esta conversa não entra no histórico.'):!storageOK?t('Armazenamento indisponível. Os dados desta sessão serão perdidos.'):'';
   $('#banner').hidden=!note;
-  const shortcut=session.restriction||supervised()?['account','UserRound','Minha conta']:
+  const shortcut=isGuest()?['sync','RotateCcw','Tentar de novo']:session.restriction||supervised()?['account','UserRound','Minha conta']:
     left<=5||activeQuota().blocked?['limits','Gauge','Cota de uso']:['privacy','Database','Dados e histórico'];
   $('#banner').innerHTML=note?icon(left<=5?'TriangleAlert':'Info')+'<span class="spacer">'+esc(note)+'</span>'+btn(...shortcut):'';
   msg.disabled=left<=0||!!session.restriction;
@@ -153,7 +154,7 @@ function renderFiles(){
 function renderTurns(){
   html($('#thread'),current?.messages.map((m,i)=>`<article class="turn">
     <div class="messageBody" data-pos="${i}"><div class="bubble"><span data-raw>${esc(m.text)}</span>${m.files.length?'<div class="fileList">'+m.files.map((f,j)=>attachChip(f,i+'-'+j,false)).join('')+'</div>':''}</div>
-    <div class="flex msgActions"><small>ALV ${models[m.model][0]} · ${t(thought[m.think][0])}</small>
+    <div class="flex msgActions"><small>${messageModel(m)} · ${t(thought[m.think][0])}</small>
     ${!temporary?btn('starMsg','Star',m.star?'Remover dos favoritos':'Favoritar mensagem',m.star?'icon starred':'icon',i):''}
     ${versionPicker(m,i)}
     ${m.text?btn('copy','Copy','Copiar','icon',i):''} ${btn('editMessage','Pencil','Editar mensagem','icon',i)}
@@ -164,7 +165,7 @@ function renderTurns(){
     ${!temporary?btn('fork','GitBranch','Ramificar conversa','icon',i):''}
     </div>`:''}</div></div>
     ${i===current.messages.length-1?`<div class="failure" role="alert">${icon('CloudOff')}<div><b>Modelo indisponível</b>
-    <p>ALV ${models[m.model][0]} ${t(isGuest()?'está offline. Sua mensagem é temporária e não consumiu pontos.':'está sem conexão com a API. A mensagem ficou neste dispositivo e não consumiu sua cota.')}</p>
+    <p>${messageModel(m)} ${t(isGuest()?'está offline. Sua mensagem é temporária e não consumiu pontos.':'está sem conexão com a API. A mensagem ficou neste dispositivo e não consumiu sua cota.')}</p>
     <button class="link" data-do="reuse" data-v="${i}">Reutilizar mensagem</button>
 </div></div>`:''}
     </article>`).join('')||'');
@@ -251,7 +252,8 @@ function moveTo(c){
   show('Mover conversa',`<div class="content">${spaces.map(s=>nav('move','Folder',spaceTitle(s),c.id+':'+s.id,'c'+s.c,'',c.space===s.id)).join('')}</div>`)
 }
 function findChats(){
-  show('Buscar conversas',`<div class="content"><input id="query" autofocus placeholder="${t('Buscar por texto ou arquivo')}" aria-label="${t('Buscar conversas')}"><div id="results"></div></div>`);
+  app.classList.remove('open');
+  show('Procurar chat',`<div class="content"><input id="query" autofocus placeholder="${t('Buscar por texto ou arquivo')}" aria-label="${t('Buscar conversas')}"><div id="results"></div></div>`);
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   $('#query').oninput=e=>{
     const term=norm(e.target.value.trim());
@@ -542,7 +544,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-do]');
   if(!b){if(!pop.contains(e.target))closePop();return}
   const a=b.dataset.do,v=b.dataset.v||'',n=Number(v),s=spaceBy(v),c=state.chats.find(x=>x.id===v);
-  if(!['models','add','thinking','spaceMenu','chatMenu'].includes(a))closePop();
+  if(!['add','thinking','spaceMenu','chatMenu'].includes(a))closePop();
   if(isGuest()&&!publicActions.has(a)){enterShop('login');return}
   if(a==='login'){enterShop('login');return}
   if(a==='teamCode'){await teamCode();return}
@@ -571,9 +573,6 @@ document.addEventListener('click',async e=>{
       state.chats=[];state.memories=state.memories.filter(m=>!m.target.startsWith('chat:'));state.drafts={};state.lastDraft='';clearTimeout(draftTimer);draftChanged=false;libFiles=[];previewFile=null;
       if(!temporary){current=null;scope='';msg.value='';files=[];attachVersion++;restoreDraft();render()}else render();await save()
     });break;
-    case 'models':
-      menu(b,'<div class="intro"><span>Modelos</span><span>Offline</span></div>'+models.map(([name,ic,copy],i)=>canUseModel(i)?nav('model',ic,'ALV '+name,i,'c'+[3,0,2][i],copy,i===state.model):nav('plans','LockKeyhole','ALV '+name,'','modelLocked',tierLabel(i))).join(''),false,true);break;
-    case 'model':if(!canUseModel(n))return toast('Modelo indisponível neste plano.',true);ecoMode(false);state.model=n;header();controls();meter();await save();break;
     case 'thinking':
       menu(b,'<div class="intro">Raciocínio</div>'+thought.map(([name,ic,copy],i)=>nav('think',ic,name,i,'',copy,state.think===i)).join(''),true,true);break;
     case 'think':ecoMode(false);state.think=n;header();controls();await save();break;

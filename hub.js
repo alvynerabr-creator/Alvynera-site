@@ -1,5 +1,5 @@
 'use strict';
-const libraryTabs={prompts:['Prompts','BookMarked'],files:['Arquivos','Files'],favorites:['Favoritos','Star'],memories:['Memórias','Brain'],lab:['Comparar modelos','Sparkles']};
+const libraryTabs={prompts:['Prompts','BookMarked'],files:['Arquivos','Files'],favorites:['Favoritos','Star'],memories:['Memórias','Brain'],lab:['Simular cota','Gauge']};
 const settingsTabs={prefs:['Preferências','SlidersHorizontal'],security:['Segurança','ShieldCheck'],visibility:['Privacidade','EyeOff'],look:['Aparência','Palette'],data:['Dados e histórico','Database'],news:['Notificações','Bell'],status:['Ajuda','CircleHelp']};
 const hubPages={...libraryTabs,...settingsTabs};
 const isSettingsHub=()=>Object.hasOwn(settingsTabs,hubTab);
@@ -23,17 +23,28 @@ function applyLook(){
 }
 function hubPage(){
  const body={prompts:promptsPanel,files:filesPanel,memories:memoryPage,favorites:favoritePage,lab:labPage,prefs:preferencesPage,security:securityPage,visibility:privacyPage,look:appearancePage,data:storagePage,news:newsPage,status:helpPage}[hubTab];
- const group=isSettingsHub()?settingsTabs:libraryTabs;
- return `<div class="hubHead"><h1>${isSettingsHub()?'Configurações da conta':'Biblioteca'}</h1></div>
-   <nav class="hubNav" aria-label="${isSettingsHub()?t('Configurações da conta'):t('Biblioteca')}">${Object.entries(group).map(([key,[name,ic]])=>`<button type="button" class="btn ${hubTab===key?'selected':''}" ${hubTab===key?'aria-current="page"':''} data-do="hubTab" data-v="${key}">${icon(ic)}${esc(t(name))}</button>`).join('')}</nav>
+ if(isSettingsHub())return settingsLayout(hubTab,body());
+ return `<div class="hubHead"><h1>Biblioteca</h1></div>
+   <nav class="hubNav" aria-label="${t('Biblioteca')}">${Object.entries(libraryTabs).map(([key,[name,ic]])=>`<button type="button" class="btn ${hubTab===key?'selected':''}" ${hubTab===key?'aria-current="page"':''} data-do="hubTab" data-v="${key}">${icon(ic)}${esc(t(name))}</button>`).join('')}</nav>
    <div class="hubContent">${body()}</div>`;
+}
+function settingsLayout(active,content){
+ const tabs={prefs:settingsTabs.prefs,account:['Minha conta','UserRound'],...settingsTabs};
+ return `<div class="settingsLayout">
+   <div class="hubHead"><h1>Configurações da conta</h1></div>
+   <nav class="hubNav" aria-label="Configurações da conta">
+     ${Object.entries(tabs).map(([key,[name,ic]])=>`<button type="button" class="btn ${active===key?'selected':''}"
+       ${active===key?'aria-current="page"':''} data-do="${key==='account'?'account':'hubTab'}" data-v="${key}">${icon(ic)}${esc(t(name))}</button>`).join('')}
+   </nav>
+   <div class="hubContent">${content}</div>
+ </div>`;
 }
 function preferencesPage(){
  return card('Preferências',`<label>Idioma<select data-option="lang">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${v===state.lang?'selected':''}>${l}</option>`).join('')}</select></label>
  ${toggle('enter','Enviar com Enter','Use Shift + Enter para pular uma linha no computador.')}`,'SlidersHorizontal')
 }
 function helpPage(){
- return `<div class="hubGrid"><div>${card('Ajuda',`<details open><summary>Por que a IA não responde?</summary><p>Os três modelos estão sem API. Você pode preparar mensagens e reutilizá-las depois.</p></details>
+ return `<div class="hubGrid"><div>${card('Ajuda',`<details open><summary>Por que a IA não responde?</summary><p>O Pulse está offline. Você pode preparar e reutilizar mensagens sem gastar pontos.</p></details>
     <details><summary>Como usar os espaços?</summary><p>Crie um espaço com o botão + no menu lateral. Abra o espaço para conversar ou mova uma conversa pelo menu de opções.</p></details>
     <details><summary>Onde ficam meus arquivos?</summary><p>Os anexos ficam neste navegador. A busca inclui nomes e os primeiros 64 KB de arquivos de texto. Limpar os dados do site apaga o histórico local.</p></details>
     <details><summary>Como enviar áudio?</summary><p>Toque no microfone para gravar até um minuto e toque novamente para anexar o áudio.</p></details>`,'CircleHelp')}</div>
@@ -103,12 +114,12 @@ function favoritePage(){
   <div id="starList">${rows.map(({m,i,c})=>`<div class="memoryItem"><small data-raw>${esc(c.title)}</small><p data-raw>${esc(m.text||m.files[0]?.name)}</p><div class="toolActions">${toolsBtn('starJump','Abrir mensagem','MessageSquare',c.id+':'+i)}${toolsBtn('starOff','Remover','Star',c.id+':'+i)}</div></div>`).join('')||emptyNote('Toque na estrela de uma mensagem para encontrá-la aqui.')}</div>`,'Star');
 }
 function labPage(){
- return `<div class="hubGrid"><div>${card('Comparar modelos',`<p>Compare o custo previsto do mesmo pedido nos três modelos. A IA está offline.</p>
+ return `<div class="hubGrid"><div>${card('Simular cota',`<p>Compare o consumo do Pulse 0.0 com e sem o modo econômico.</p>
  <label>Mensagem<textarea id="labText" rows="7" maxlength="20000" placeholder="Escreva ou cole uma mensagem">${esc(labDraft||'')}</textarea></label>
  <label>Raciocínio<select id="labThink">${thought.map(([s],i)=>`<option value="${i}" ${state.think===i?'selected':''}>${t(s)}</option>`).join('')}</select></label>
  <small>Inclui o contexto, os anexos e o histórico da conversa atual.</small>`,'Sparkles')}
  ${card('Modo econômico',line('Reduzir consumo','Usa Pulse com Faísca e as duas últimas mensagens. Preserva os anexos e o contexto.',toolsBtn('eco',state.eco?'Desativar':'Ativar','Zap')),'Gauge')}</div>
- <div>${card('Estimativa em pontos','<div id="compareResult"></div><p>Escolha um modelo para levar a mensagem ao chat. Nada será enviado automaticamente.</p>','Layers')}</div></div>`
+ <div>${card('Estimativa em pontos','<div id="compareResult"></div><p>Escolha um modo para levar a mensagem ao chat. Nada será enviado automaticamente.</p>','Layers')}</div></div>`
 }
 function compareModels(){
  if(!$('#labText'))return;
@@ -132,7 +143,7 @@ function appearancePage(){
  ${Object.entries(looks).map(([kind,choices],i)=>card(['Tema','Fundo','Fonte'][i],`<div class="toolActions">${choices.map(([key,name])=>`<button class="btn swatch ${key}" data-do="stylePick" data-v="${kind}:${key}" aria-pressed="${state.look[kind]===key}">${state.look[kind]===key?icon('Check'):''} ${t(name)}</button>`).join('')}</div>`)).join('')}`
 }
 function newsPage(){
- return `<div class="hubGrid"><div>${card('Central de notificações',`<div class="notice">${icon('Sparkles')}<div><b>Alvynera 0.14</b><p>Confira a cota deste navegador em Financeiro → Cota de uso.</p></div></div>
+ return `<div class="hubGrid"><div>${card('Central de notificações',`<div class="notice">${icon('Sparkles')}<div><b>Alvynera 0.14</b><p>Confira a cota no rodapé do menu lateral.</p></div></div>
  ${state.alerts.map(a=>line(a.title,new Date(a.at).toLocaleString(state.lang))).join('')}
  ${state.alerts.length?toolsBtn('clearAlerts','Limpar notificações','Trash2'):''}`,'Bell')}
  ${card('Conta',line('Avisos de confirmação','Alertas importantes permanecem visíveis.',toolsBtn('noticeToggle',state.notices?'Desativar':'Ativar')))}</div>
@@ -142,7 +153,7 @@ function statusPage(){
  const known=serverState!==null;
  return card('Status dos serviços',line('Loja e banco de dados',!known?'Aguardando consulta':serverState?.maintenance?'Manutenção':serverState?.online?'Disponível':'Sem resposta')+
  line('Login com Google',config.host?'Configurado':'Aguardando configuração')+line('Verificação de idade',config.age?'Configurado':'Aguardando configuração')+
- line('Pagamentos em reais',config.payments?'Configurado':'Aguardando ativação')+line('ALV Pulse, Dawn e Zenith','Offline')+
+ line('Pagamentos em reais',config.payments?'Configurado':'Aguardando ativação')+line('ALV Pulse 0.0','Offline')+
  line('Armazenamento local',storageOK?'Disponível':'Indisponível')+toolsBtn('sync','Verificar agora','RotateCcw'),'Gauge');
 }
 function hubEvents(){

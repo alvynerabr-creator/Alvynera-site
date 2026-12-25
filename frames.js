@@ -99,7 +99,7 @@ function frameTimer(){
  frameExpiry=setTimeout(()=>{
    if(wallet().expires>Date.now()){frameTimer();return}
    if(unlocking)return;
-   side();header();if(shopTab==='frames'||shopTab==='plans'||shopTab==='account')shopView();
+   side();header();if(['frames','plans','account','profile'].includes(shopTab))shopView();
    if(modal.open&&modal.querySelector('.frameDetail,.photoRow'))modal.close();
  },Math.min(2147483647,wallet().expires-Date.now()+50));
 }

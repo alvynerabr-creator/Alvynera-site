@@ -219,7 +219,7 @@ function carry(index){
 }
 function workspaceAction(a,v,b){
   switch(a){
-    case 'offline':show('Modelos offline',`<div class="content"><p>Os modelos ainda não geram respostas. Você já pode montar um pedido e levá-lo para outra IA.</p></div>`);break;
+    case 'offline':show(chatModel,`<div class="content"><p>O Pulse está offline. Você pode preparar e reutilizar mensagens sem gastar pontos.</p></div>`);break;
     case 'context':contextEditor();break;
     case 'resetContext':setContext({note:'',clips:[]});break;
     case 'snapshot':show('Contexto',`<div class="content"><pre data-raw>${esc(current.messages[v].context)}</pre></div>`);break;

@@ -5,7 +5,7 @@ const band=()=>profile()?.band;
 const independence=()=>['adult','seventeen'].includes(band());
 const supervised=()=>session.signed&&(!profile()||(!independence()&&!profile().guardian));
 const usable=()=>session.signed&&profile()&&!supervised()&&band()!=='child';
-const hasChar=()=>profile()?.characters&&state.characters!==false;
+const hasChar=()=>session.signed&&!session.restriction&&profile()?.characters&&state.characters!==false;
 const groupPrice=(label,coins,body)=>`<div class="row"><div><b>${label}</b><small>${body}</small></div>${priceBlock({price:coins})}</div>`;
 const actionBtn=(a,l,i,v='',css='btn')=>`<button type="button" class="${css}" data-do="${a}" data-v="${esc(v)}">${i?icon(i):''}${esc(t(l))}</button>`;
 const openAccount=()=>actionBtn('account',session.signed?'Minha conta':'Entrar','UserRound','','btn');
@@ -17,14 +17,32 @@ function gate(){
   show('Minha conta',`<div class="content"><p>${gateMessage()}</p><div class="foot">${actionBtn('account',session.signed?'Idade e família':'Ver opções de login','UserRound','','primary')}</div></div>`);
   return false;
 }
+function profilePage(){
+  const stats=profileStats();
+  const titles=titleList.filter(item=>earnedHonor(item,stats));
+  const frames=frameCatalog.filter(item=>hasFrame(wallet(),item));
+  const choices=(action,items,active)=>items.map(item=>`<button type="button" class="btn" data-do="${action}" data-v="${esc(item.key)}" aria-pressed="${item===active}">
+    ${item===active?icon('Check'):''}${action==='setHonor'?honorLabel(item):esc(t(item.name))}</button>`).join('');
+  return `<div class="profilePage">
+    <div class="marketTitle"><h1>Perfil</h1>${actionBtn('settings','Editar perfil','Pencil')}</div>
+    <section class="memberIntro">${avatar()}<div class="fit">
+      <b class="block fit" data-raw>${esc(user())}</b>
+      ${honorLabel(selectedHonor())}${badgeStrip()}</div>
+    </section>
+    ${session.details?.bio?`<p class="userBio" data-raw>${esc(session.details.bio)}</p>`:''}
+    ${card('Títulos',`<div class="toolActions">${choices('setHonor',titles,selectedHonor())}
+      ${selectedHonor()?actionBtn('setHonor','Remover título','X'):''}</div>`,'Stars')}
+    ${frames.length?card('Minhas molduras',`<div class="toolActions">${choices('equipFrame',frames,activeFrame())}
+      ${activeFrame()?actionBtn('equipFrame','Remover moldura','X'):''}</div>`,'CircleUserRound'):''}
+    ${actionBtn('hub','Privacidade','EyeOff','visibility','btn provider')}
+  </div>`;
+}
 function identityPage(){
   if(isGuest())return accountPanel();
   const me=profile();
-  return `<div class="marketTitle"><div><h1>Minha conta</h1></div>
-    ${actionBtn('logout','Sair','Unlink')}</div>
-    ${session.access?.method==='legacy'?'<div class="notice">Finalize seu cadastro para ativar a senha e proteger sua assinatura. <a class="link" href="/auth/entrar">Entrar novamente</a></div>':''}
-    <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${session.staff?.job?`<small class="mint" data-raw>${esc(session.staff.job)} · ${session.staff.role}</small>`:''}${honorLabel(selectedHonor())}${badgeStrip()}</div><div class="spacer"></div>${actionBtn('settings','Editar perfil','Pencil')}</div>
-    ${session.details?.bio?`<p class="userBio" data-raw>${esc(session.details.bio)}</p>`:''}
+  return `<div class="marketTitle"><h2>Minha conta</h2>${actionBtn('logout','Sair','Unlink')}</div>
+    ${session.access?.method==='legacy'?'<div class="notice">Finalize seu cadastro para ativar a senha. <a class="link" href="/auth/entrar">Entrar novamente</a></div>':''}
+    <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${session.staff?.job?`<small class="mint" data-raw>${esc(session.staff.job)} · ${session.staff.role}</small>`:''}</div><div class="spacer"></div>${actionBtn('profile','Perfil','UserRound')}</div>
     <div class="accountGrid">
       <div>${!me?'':
       `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>Conta conectada · ${t(ageLabel[me.ageClass]||ageBands[me.band])}</b></div>
@@ -89,7 +107,7 @@ function accessPanel(q){
  if(q.access==='shared'){
    const pending=session.cases?.some(r=>r.kind==='device'&&['open','processing'].includes(r.status));
    return card('Cota grátis vinculada',`<p>Outra conta já usa a cota grátis neste navegador. Seu saldo e suas conversas continuam separados. Uma assinatura ativa tem cota própria.</p>
-    <p>Se o vínculo estiver errado, peça uma revisão. A resposta aparece em Perfil, nas suas solicitações.</p>
+    <p>Se o vínculo estiver errado, peça uma revisão. A resposta aparece em Configurações, na seção Minha conta.</p>
     <div class="toolActions">${pending?toolsBtn('account','Ver solicitação','ClipboardList'):toolsBtn('ticket','Pedir revisão','ShieldCheck','device:browser')}</div>`,'ShieldCheck');
  }
  if(q.access!=='plan'&&q.access!=='free')return '';
@@ -116,12 +134,12 @@ function limitPage(){
     }).join('')}</div>
     <div class="surface explain"><h3>Como calculamos</h3>
     <p>Uma pergunta curta no Pulse pode custar 1 ponto. O cálculo soma o texto, o contexto, as últimas oito mensagens e o tamanho dos anexos. A cada 1.400 bytes de texto, conte mais um bloco. O modelo e o raciocínio multiplicam a estimativa.</p>
-    <div class="row"><span>Pulse ×1 · Dawn ×1,25 · Zenith ×1,75</span></div><div class="row"><span>Automático e Faísca ×1 · Raio ×1,5 · Aurora ×2 · Eclipse ×3</span></div>
-    <small>Exemplo com 7.000 bytes de texto, sem anexos ou histórico. Pulse com Faísca custa 5 pontos. Zenith com Eclipse custa 27 pontos.</small></div>`;
+    <div class="row"><span>ALV Pulse 0.0 ×1</span></div><div class="row"><span>Automático e Faísca ×1 · Raio ×1,5 · Aurora ×2 · Eclipse ×3</span></div>
+    <small>Com 7.000 bytes de texto, sem anexos ou histórico, o Pulse usa 5 pontos com Faísca e 15 com Eclipse.</small></div>`;
 }
 function pulsePage(){
   const pct=Math.min(100,100*pulse.total/pulseGoal);
-  return `<div class="marketTitle"><div><h1>ALV Pulse <em>0.1</em></h1><p>Primeira meta para pesquisar e testar um modelo próprio da Alvynera.</p></div></div>
+  return `<div class="marketTitle"><div><h1>ALV Pulse <em>0.0</em></h1><p>Primeira meta para pesquisar e testar um modelo próprio da Alvynera.</p></div></div>
    <div class="surface progressPulse"><div class="row"><b>${reais(pulse.total)} de ${reais(pulseGoal)}</b><b class="mint">${pct.toLocaleString('pt-BR',{maximumFractionDigits:2})}%</b></div>
     <progress value="${Math.min(pulse.total,pulseGoal)}" max="${pulseGoal}"></progress>
     <small>Somente apoios confirmados em reais entram na meta e no ranking. As moedas ficam de fora.</small>
@@ -212,7 +230,7 @@ function extrasAction(a,v){
   switch(a){
     case 'account':case 'limits':case 'pulse':enterShop(a);break;
     case 'privacyPanel':localProtection();break;
-    case 'characters':if(hasChar())show('Personagens',`<div class="content"><p>ALV Love está em preparação.</p><div class="row"><span>Proteção</span><b>${band()==='teen'?'Reforçada':band()==='seventeen'?'Juvenil':'Padrão'}</b></div></div>`);break;
+    case 'characters':if(hasChar())show('Personagens',`<div class="content"><p>As conversas com personagens estão em preparação.</p><div class="row"><span>Proteção</span><b>${band()==='teen'?'Reforçada':band()==='seventeen'?'Juvenil':'Padrão'}</b></div></div>`);break;
     case 'toggleCharacters':state.characters=state.characters===false;save();render();break;
     case 'connectors':connectorPanel();break;
     case 'internalAd':adPanel();break;

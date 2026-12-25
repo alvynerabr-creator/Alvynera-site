@@ -1,11 +1,12 @@
 'use strict';
 // Both navigation and direct links use the same list of public destinations.
-const publicPages = new Set(['login','plans','pulse']);
+const publicPages = new Set(['login','plans','pulse','explore']);
 const publicActions = new Set([
-  'backChat','plans','pulse','account','login','google','sync',
+  'backChat','explore','plans','pulse','account','login','google','sync',
   'close','dismiss','new','start','send','copy','editMessage','revision','reuse','guestInfo'
 ]);
-const accountPages = ['account','achievements','badges','titles','frames'];
+const collectionPages = ['achievements','badges','titles'];
+const inSettings = () => shopTab==='account'||(shopTab==='hub'&&isSettingsHub());
 const financePages = ['finance','wallet','plans','limits'];
 const isGuest = () => !session.signed;
 function destination(tab){
@@ -15,7 +16,7 @@ function destination(tab){
 function publicHeader(){
   const item=(tab,action,label)=>`<button data-do="${action}" ${shopTab===tab?'aria-current="page"':''}>${t(label)}</button>`;
   return `<div class="visitorBrand">${logo}<b>Alvynera</b></div>
-    <nav aria-label="${t('Navegação')}">${item('','backChat','Chat')}${item('plans','plans','Planos')}${item('pulse','pulse','ALV Pulse')}</nav>
+    <nav aria-label="${t('Navegação')}">${item('','backChat','Chat')}${item('explore','explore','Explorar')}</nav>
     <div class="visitorActions">
       <label class="languagePicker">${icon('Globe')}<span>${state.lang.slice(0,2).toUpperCase()}</span>${icon('ChevronDown')}
         <select id="visitorLang" aria-label="${t('Idioma')}">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${state.lang===v?'selected':''}>${l}</option>`).join('')}</select>
@@ -24,9 +25,8 @@ function publicHeader(){
     </div>`;
 }
 function visitorControls(){
-  return `<button type="button" class="pulseStatus" data-do="guestInfo" aria-label="${t('ALV Pulse offline. Ver limites do visitante')}">${icon('Zap')}ALV Pulse <small>Offline</small></button>
+  return `<button type="button" class="pulseStatus" data-do="guestInfo" aria-label="${t('ALV Pulse 0.0 offline. Ver limites do visitante')}">${icon('Zap')}${chatModel} <small>Offline</small></button>
     <div class="spacer"></div>
-    <span class="visitorPoints">${icon('Gauge')}${remaining()} ${t('pontos por dia')}</span>
     <button type="button" id="send" class="icon" data-do="send" aria-label="${t('Enviar mensagem')}">${icon('Send')}</button>`;
 }
 function guestInfo(){
@@ -62,12 +62,38 @@ document.addEventListener('change',e=>{
   render();
 });
 function sectionTabs(names){
-  const iconsByTab={account:'UserRound',achievements:'Award',badges:'Gem',titles:'Stars',frames:'Gem',finance:'ReceiptText',wallet:'Coins',plans:'Crown',limits:'Gauge'};
-  const tabs=[accountPages,financePages].find(group=>group.includes(shopTab));
+  const iconsByTab={achievements:'Award',badges:'Gem',titles:'Stars',finance:'ReceiptText',wallet:'Coins',plans:'Crown',limits:'Gauge'};
+  const tabs=[collectionPages,financePages].find(group=>group.includes(shopTab));
   if(!tabs)return '';
-  const words={...names,account:'Perfil',finance:'Pagamentos'};
+  const words={...names,finance:'Pagamentos'};
   return `<nav class="marketTabs">${tabs.map(k=>`<button ${k===shopTab?'class="active" aria-current="page"':''} data-do="${k}">${icon(iconsByTab[k])}${t(words[k])}</button>`).join('')}</nav>`;
 }
 function securityPage(){
   return `<div class="accountGrid"><div>${extraSecurity()}</div><div>${securityPanel()}</div></div>`;
+}
+
+function quotaButton(){
+  const q=state.usage;
+  return `<button type="button" id="quota" class="${q.left<=5?'empty':''}" data-do="limits">
+    ${icon('Gauge')}<span class="spacer">Cota de uso</span><b>${num(q.left)} / ${num(q.limit)}</b>
+    <progress aria-hidden="true" value="${Math.max(0,q.left)}" max="${Math.max(1,q.limit)}"></progress>
+  </button>`;
+}
+function explorePage(){
+  const group=(title,items)=>`<section class="exploreGroup"><h2>${t(title)}</h2>
+    <div>${items.map(([action,ic,label,accent])=>actionBtn(action,label,ic,'','exploreItem '+accent)).join('')}</div>
+  </section>`;
+  const support=['pulse','Heart','Apoiar o ALV Pulse','c4'];
+  const plansLink=['plans','Crown','Planos','c0'];
+  const title='<div class="marketTitle"><h1>Explorar</h1></div>';
+  if(isGuest())return title+group('Alvynera',[plansLink,support,['guestInfo','Gauge','Cota de uso','c3']]);
+  return title+group('Comunidade',[
+    ...(hasChar()?[['characters','MessageCircle','Personagens','c2']]:[]),
+    ['forum','MessageSquare','Fórum','c1'],support
+  ])+group('Coleção',[
+    ['achievements','Award','Conquistas','c0'],['badges','Gem','Insígnias','c3'],['titles','Stars','Títulos','c2']
+  ])+group('Loja e pagamentos',[
+    ['market','Store','Loja','c3'],['frames','CircleUserRound','Molduras','c2'],
+    ['wallet','Coins','Moedas','c0'],plansLink,['finance','WalletCards','Financeiro','c1']
+  ]);
 }

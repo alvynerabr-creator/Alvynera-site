@@ -5,7 +5,7 @@
   background:linear-gradient(#061221a6,transparent);
 }
 .visitorBrand,.visitor #top nav,.visitorActions,.languagePicker,#visitorNote,
-.visitorSession,.pulseStatus,.visitorPoints,.memberIntro{display:flex;align-items:center}
+.visitorSession,.pulseStatus,.memberIntro{display:flex;align-items:center}
 .visitorBrand{gap:10px;letter-spacing:-.045em;font-size:1.38rem}
 .visitor #top nav{justify-content:center;gap:6px;padding:4px;border-radius:32px;background:#07162780;border:1px solid #d0eeff1c}
 .visitor #top nav button{font-weight:500;color:#cedce9;font-size:.93rem;border-radius:25px;padding:10px 18px}
@@ -25,10 +25,9 @@
 .visitor #composer:focus-within{border-color:#96ebd9a1}
 #usageMeter{display:block}
 .pulseStatus{gap:7px;color:#d3eee9;font-weight:700;padding:7px 6px;font-size:.89rem}
-.pulseStatus svg,.visitorPoints svg,.visitorSession svg,#visitorNote svg{width:17px;height:17px;color:var(--mint)}
+.pulseStatus svg,.visitorSession svg,#visitorNote svg{width:17px;height:17px;color:var(--mint)}
 .pulseStatus small{border:1px solid #e6bd7826;color:#f4ce99;border-radius:12px;padding:1px 8px;font-weight:400;background:#f9ca6f09}
-.visitorPoints,.visitorSession,#visitorNote{color:#bcd0e0;gap:7px;font-size:.86rem}
-.visitorPoints{margin-right:6px}
+.visitorSession,#visitorNote{color:#bcd0e0;gap:7px;font-size:.86rem}
 .visitor #starts{gap:9px}
 .visitor #starts button{padding-inline:14px;font-size:.89rem}
 #visitorNote{justify-content:center;margin:18px auto 0;text-shadow:0 1px 5px #000b;line-height:1.5;font-size:.835rem;text-wrap:pretty}
@@ -80,7 +79,7 @@
   .visitor #stage:not(.thread){padding-bottom:7dvh}
   .visitor #starts button{font-size:.83rem;border-radius:15px}
   .visitor #composer{padding:14px 12px 11px}
-  .pulseStatus,.visitorPoints{font-size:.8rem;gap:5px;margin:0}
+  .pulseStatus{font-size:.8rem;gap:5px;margin:0}
   .pulseStatus{padding-inline:1px}
   .pulseStatus small{padding:1px 5px;font-size:.72rem}
   #visitorNote{font-size:.78rem;align-items:flex-start;margin-top:15px}
@@ -95,11 +94,11 @@
   .visitor #top{padding-inline:12px}
   .visitorActions{gap:9px}
   .visitorActions .primary{padding-inline:15px}
-  .visitorPoints svg,.languagePicker svg:last-of-type{display:none}
+  .languagePicker svg:last-of-type{display:none}
   .visitor #starts button{font-size:.79rem;padding:6px 8px}
-  .visitorPoints,.pulseStatus{font-size:.76rem}
+  .pulseStatus{font-size:.76rem}
 }
-@media(max-width:350px){.pulseStatus svg,.visitorBrand .logo{display:none}#quota{padding-inline:5px}}
+@media(max-width:350px){.pulseStatus svg,.visitorBrand .logo{display:none}}
 @media(max-height:600px){
   .visitor #top{min-height:0;padding-block:6px;display:flex;justify-content:space-between;gap:4px}
   .visitor #top nav{width:auto}
@@ -112,4 +111,133 @@
 @media(max-height:600px) and (max-width:420px){
   .visitor #top nav button{font-size:.78rem;padding-inline:6px}
   .visitorActions .primary{padding:7px 10px;font-size:.79rem}
+}
+
+/* Navigation and chat on small screens */
+.quickLinks{border-bottom:1px solid var(--stroke);padding:0 0 12px;display:grid;gap:2px}
+.quickLinks .nav{min-height:44px}
+.quickLinks .nav.selected{color:var(--mint);background:#7cead212}
+#navbody .sectionHead{margin-top:13px}
+#side #quota{
+  display:grid;grid-template-columns:auto 1fr auto;text-align:left;width:100%;flex:none;
+  gap:9px;align-items:center;padding:12px;margin:8px 0;border-radius:13px;white-space:normal;font-variant-numeric:tabular-nums;
+  font-size:.875rem;background:#152536;border:1px solid #b8dff419;
+}
+#side #quota:hover{background:#1c3045}
+#side #quota svg{display:block}
+#quota b{font-size:.82rem}
+#quota progress{grid-column:1/-1;display:block;margin:0;height:4px;width:100%;accent-color:var(--mint)}
+#quota.empty progress{accent-color:#ffcd8d}
+#account{padding-block:9px max(10px,env(safe-area-inset-bottom))}
+#account>.icon{width:44px;height:44px}
+#app:not(.visitor) #model{display:flex;align-items:center;padding:8px;gap:8px;min-height:42px}
+#app:not(.visitor) #model svg{width:19px;height:19px;color:var(--mint)}
+#model small{display:flex;align-items:center;font-weight:400;color:#f8d39f;gap:6px}
+#model small:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.quickNew{display:none}
+#app.closed .quickNew{display:inline-flex}
+#market .marketBar{position:sticky;top:0;background:#0e1c2df7;z-index:2;gap:6px;flex-wrap:wrap}
+.marketBar .backChat:last-child:not(:only-child){margin-left:auto}
+#market .storePage:has(.exploreGroup),#market .storePage:has(.profilePage){max-width:840px}
+.exploreGroup{margin:28px 0}
+.exploreGroup h2{color:#bcd0e0;font-size:.96rem;font-weight:500;margin-bottom:12px}
+.exploreGroup>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.exploreItem{
+  white-space:normal;overflow-wrap:anywhere;text-align:left;justify-content:flex-start;
+  padding:16px;background:linear-gradient(120deg,#17293c,#102032);border:1px solid #bad9fc20;
+  border-radius:16px;gap:13px;min-height:78px;font-weight:700;font-size:1rem;
+}
+.exploreItem svg{width:36px;height:36px;padding:8px;border-radius:12px;background:#ffffff0a;background:color-mix(in srgb,currentColor 10%,transparent)}
+.exploreItem:hover{background:#20374d;border-color:#9bedde55}
+.profilePage .memberIntro{padding:22px;margin-bottom:16px}
+.profilePage .toolActions button[aria-pressed=true]{border-color:var(--mint);background:#93ebd612;color:var(--mint)}
+.profilePage .toolActions .honorName{margin:0}
+.settingsLayout .hubContent{min-width:0}
+.settingsLayout .hubContent>.marketTitle:first-child{margin-top:0}
+.settingsLayout .hubNav{gap:5px}
+.settingsLayout .hubNav .btn{justify-content:flex-start;min-height:44px;gap:10px;text-align:left}
+.settingsLayout .hubContent>.memberIntro{margin-bottom:16px}
+.signInCard .rememberMe{flex-wrap:nowrap;text-align:left;cursor:pointer}
+.signInCard .rememberMe input{flex:none;appearance:auto;margin:0}
+.signInCard .rememberMe input:before{display:none}
+.signInCard .googleLogin{margin:16px 0 6px}
+@media(min-width:930px){
+  .settingsLayout{display:grid;grid-template-columns:222px minmax(0,1fr);gap:18px 30px}
+  .settingsLayout .hubHead{grid-column:1/-1}
+  .settingsLayout .hubNav{display:grid;align-self:start;position:sticky;top:82px}
+  .settingsLayout .hubContent>.hubGrid{margin-top:0}
+}
+@media(max-width:820px){
+  .quickNew{display:inline-flex}
+  #app:not(.visitor) #top{height:56px;padding:6px 10px;gap:4px}
+  #top .icon{width:42px;height:42px}
+  #app:not(.visitor) #model{padding:6px 4px;gap:7px}
+  #app:not(.visitor) #model svg{display:none}
+  #side .brand{height:65px}
+  #market .marketBar{padding:6px 10px}
+  .marketBar .backChat{min-height:42px;font-size:.9rem}
+  .settingsLayout .hubNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:15px}
+  .settingsLayout .hubNav .btn{font-size:.9rem;white-space:normal;gap:7px;padding:8px;line-height:1.2}
+}
+@media(max-width:700px){
+  .exploreGroup{margin:22px 0}
+  .exploreGroup>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .exploreItem{font-size:.925rem;padding:12px 10px;min-height:68px;gap:9px;line-height:1.3}
+  .exploreItem svg{width:32px;height:32px;padding:6px}
+  #market .storePage{width:calc(100% - 30px);margin-top:15px}
+}
+@media(max-width:600px){
+  #stage,#stage.thread{padding-inline:10px}
+  #stage.thread{padding-bottom:max(9px,env(safe-area-inset-bottom))}
+  #stage.thread #inputBox{padding-top:4px}
+  #stage.thread #composer{padding:10px 10px 8px;border-radius:20px}
+  #stage.thread #msg{min-height:32px;max-height:min(22dvh,152px)}
+  #stage.thread #controls{margin-top:2px}
+  #thread{padding:14px 4px}
+  #trail{padding:0 2px 4px;gap:4px}
+  #thread .failure{padding:10px 12px;gap:8px;margin-top:6px}
+  #thread .failure p{margin:2px 0;font-size:.875rem}
+  #thread .turn{margin-bottom:18px}
+  #thread .turn:last-child{margin-bottom:0}
+  #msg{scrollbar-gutter:auto}
+  #usageMeter{font-size:.8rem;margin:0;padding:2px 4px}
+  #controls{gap:5px}
+  #controls #think{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #banner{font-size:.85rem;margin-bottom:6px;padding:6px 9px;gap:7px}
+  #app.visitor #top{display:flex;min-height:58px;padding:7px 12px;gap:8px}
+  .visitorBrand{margin-right:auto;font-size:1.07rem}
+  .visitorBrand .logo{width:32px}
+  #app.visitor #top nav{padding:0;gap:1px;width:auto;background:none;border:none}
+  #app.visitor #top nav button{padding:8px;font-size:.9rem;min-height:40px}
+  #app.visitor #top nav [aria-current]{display:none}
+  .visitorActions{gap:8px}
+  .visitorActions .primary{padding:9px 15px;font-size:.91rem}
+  .languagePicker{gap:4px}
+  .languagePicker svg:last-of-type{display:none}
+  .visitor #stage:not(.thread),#app:not(.visitor) #stage:not(.thread){padding-bottom:8dvh}
+  #starts{grid-template-columns:repeat(2,minmax(0,1fr));max-width:430px;gap:8px}
+  #starts button,.visitor #starts button{min-height:44px;height:auto;white-space:normal;text-align:left;gap:7px;font-size:.88rem;line-height:1.26;border-radius:15px;padding:8px 11px}
+  #visitorNote{padding:0 5px}
+}
+@media(max-width:385px){
+  #top .icon{width:38px}
+  #app:not(.visitor) #top{gap:1px;padding-inline:6px}
+  #app:not(.visitor) #model{font-size:.92rem;gap:5px}
+  #model small{font-size:.76rem}
+  #app.visitor #top{gap:4px;padding-inline:9px}
+  .visitorBrand .logo,.languagePicker svg{display:none}
+  #app.visitor #top:not(:has(nav [aria-current])) .visitorBrand{display:none}
+  #app.visitor #top nav{margin-right:auto}
+  .exploreItem{padding:10px 8px;gap:6px;font-size:.875rem}
+  .exploreItem svg{width:26px;height:26px;padding:4px}
+  #think svg:first-child{display:none}
+  #controls{gap:3px}
+  .settingsLayout .hubNav .btn{font-size:.875rem}
+  .settingsLayout .hubNav .btn svg{display:none}
+}
+@media(max-height:600px){
+  #stage:not(.thread),.visitor #stage:not(.thread),#app:not(.visitor) #stage:not(.thread){padding-bottom:12px}
+  #app:not(.visitor) #top,#app.visitor #top{min-height:0;height:48px;padding-block:3px}
+  #stage:not(.thread) #starts{display:none}
+  #stage.thread #msg{max-height:18dvh}
 }

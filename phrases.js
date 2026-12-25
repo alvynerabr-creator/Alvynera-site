@@ -2528,3 +2528,26 @@ Object.assign(translations,{
  ]
 });
 translations['Sessão válida até']=['Session expires on','Sesión válida hasta'];
+
+Object.assign(translations,{
+ 'Procurar chat':['Search chats','Buscar chats'],
+ 'Explorar':['Explore','Explorar'],
+ 'Voltar ao chat':['Back to chat','Volver al chat'],
+ 'Modelo anterior':['Previous model','Modelo anterior'],
+ 'Coleção':['Collection','Colección'],
+ 'Comunidade':['Community','Comunidad'],
+ 'Loja e pagamentos':['Store and payments','Tienda y pagos'],
+ 'Minhas molduras':['My frames','Mis marcos'],
+ 'Simular cota':['Estimate usage','Estimar consumo'],
+ 'Compare o consumo do Pulse 0.0 com e sem o modo econômico.':['Compare Pulse 0.0 usage with and without economy mode.','Compara el consumo de Pulse 0.0 con y sin el modo económico.'],
+ 'Escolha um modo para levar a mensagem ao chat. Nada será enviado automaticamente.':['Choose a mode to take the message to chat. Nothing will be sent automatically.','Elige un modo para llevar el mensaje al chat. No se enviará nada automáticamente.'],
+ 'O Pulse está offline. Você pode preparar e reutilizar mensagens sem gastar pontos.':['Pulse is offline. You can prepare and reuse messages without spending points.','Pulse está sin conexión. Puedes preparar y reutilizar mensajes sin gastar puntos.'],
+ 'ALV Pulse 0.0 offline. Ver limites do visitante':['ALV Pulse 0.0 offline. View guest limits','ALV Pulse 0.0 sin conexión. Ver límites de visitante'],
+ 'Verificando sua sessão…':['Checking your session…','Comprobando tu sesión…'],
+ 'Microsoft ou e-mail':['Microsoft or email','Microsoft o correo electrónico'],
+ 'Não foi possível verificar sua sessão. Tente de novo.':['Could not check your session. Try again.','No se pudo verificar tu sesión. Vuelve a intentarlo.'],
+ 'Confira a cota no rodapé do menu lateral.':['Check your quota at the bottom of the sidebar.','Consulta tu cuota al final del menú lateral.'],
+ 'Com 7.000 bytes de texto, sem anexos ou histórico, o Pulse usa 5 pontos com Faísca e 15 com Eclipse.':['With 7,000 bytes of text and no attachments or history, Pulse uses 5 points with Spark and 15 with Eclipse.','Con 7.000 bytes de texto sin archivos ni historial, Pulse usa 5 puntos con Chispa y 15 con Eclipse.'],
+ 'As conversas com personagens estão em preparação.':['Character chats are in development.','Los chats con personajes están en desarrollo.'],
+ 'Finalize seu cadastro para ativar a senha.':['Finish signing up to enable your password.','Completa el registro para activar tu contraseña.']
+});

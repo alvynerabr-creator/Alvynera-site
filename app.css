@@ -62,9 +62,6 @@ main.reading::before{background:#050e1ad9;backdrop-filter:blur(7px)}
 #top{height:80px;display:flex;align-items:center;gap:12px;padding:6px 28px;flex:none}
 #model{font-weight:bold;letter-spacing:-.2px;font-size:1.05rem;gap:9px;padding:9px 10px;margin-left:-6px}
 #model svg:first-child{color:var(--mint)}
-#model svg:last-child{width:16px;height:16px;color:#c5cedb}
-#quota{border-radius:100px;font-size:.87rem;gap:8px;color:#d7e2eb;padding:8px 13px;background:#0c1a2d99;border:1px solid #ffffff25;font-variant-numeric:tabular-nums}
-#quota:hover{background:#233144}
 #quota svg{color:var(--mint);height:17px;width:17px}
 #temporary{border:1px solid #ffffff25;border-radius:50%;width:36px;height:36px}
 #temporary.selected{background:#216660;color:white}
@@ -180,7 +177,7 @@ pre{overflow:auto;max-height:45dvh;white-space:pre-wrap;overflow-wrap:anywhere;p
 @keyframes pulse{50%{box-shadow:0 0 0 6px #f6726733}}
 @media(hover:none){.item>.icon{opacity:1}}
 @media(min-width:821px){
-#app.closed #side,#app:not(.closed) #openSide,#mobileNew{display:none}
+#app.closed #side,#app:not(.closed) #openSide{display:none}
 }
 @media(max-width:1050px){:root{--side:228px}#starts button{padding:0 12px}#stage{padding-left:4%;padding-right:4%}}
 @media(max-width:820px){
@@ -200,7 +197,6 @@ main{background-size:145% 100%}
 #top{padding:6px 12px;gap:6px}
 #model{gap:6px}
 #model svg:first-child{display:none}
-#quota{font-size:.815rem;padding:7px 10px}
 #temporary{display:none}
 #stage,#stage.thread{padding-inline:15px}
 #stage{padding-bottom:12dvh}
@@ -239,8 +235,6 @@ main{background-size:145% 100%}
 #account .fit{text-align:left}
 @media(max-width:370px){#controls{gap:5px}#think{padding:0 9px;gap:5px}#starts button{padding:0 10px}#model{font-size:.92rem}}
 /* Conversation tools */
-#off{font-size:.8rem;color:#c7d3e2;gap:6px;padding:6px;margin-left:-12px}
-#off:before{content:'';border-radius:50%;background:#ffc579;width:7px;height:7px}
 #ctx{border:1px solid #bbd5f63b;font-size:.91rem;gap:8px;height:38px;border-radius:30px;color:#e1e9f2;padding:0 12px}
 #ctx svg,#selectedContext svg{width:17px;height:17px}
 #ctx.on,#selectedContext{color:var(--mint);border-color:#81dac063;background:#92efd512}
@@ -284,7 +278,6 @@ html[lang=es] .nav kbd{display:none}
 #controls{gap:6px}
 #think{gap:5px}
 #think svg:last-child{display:none}
-#off{margin-left:-10px}
 #trail .btn{font-size:.8rem}
 .msgActions button{width:33px;height:36px}
 .msgActions small:first-child{font-size:.77rem}
@@ -293,8 +286,8 @@ html[lang=es] .nav kbd{display:none}
 .failure .link{white-space:normal;text-align:left}
 #top .spacer{min-width:0}
 }
-@media(max-width:420px){#off{font-size:0;gap:0;margin-left:-13px}#top{gap:3px;padding:5px 9px}#model{padding-right:12px}#controls{gap:4px}}
-@media(max-width:355px){#think svg:first-child,#quota svg{display:none}#controls{gap:3px}#top{gap:1px}#off{padding:4px}#trail .btn span{display:none}#starts button{font-size:.81rem;padding:0 8px}}
+@media(max-width:420px){#top{gap:3px;padding:5px 9px}#model{padding-right:12px}#controls{gap:4px}}
+@media(max-width:355px){#think svg:first-child{display:none}#controls{gap:3px}#top{gap:1px}#trail .btn span{display:none}#starts button{font-size:.81rem;padding:0 8px}}
 
 /* Store and demo wallet */
 .coins{display:inline-flex;align-items:center;gap:6px;color:#ffdb8d;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -505,9 +498,8 @@ html[lang=es] .nav kbd{display:none}
 @media(max-width:900px){.marketTabs button{font-size:.86rem;padding:8px}.marketTabs button svg{height:16px;width:16px}}
 @media(max-width:820px){#app:not(.closed) #top .accountIcon{display:flex}}
 @media(max-width:740px){.accountGrid{display:block}.marketTabs{gap:3px;flex-wrap:wrap}.marketTabs button{font-size:.8rem;padding:8px 7px}.marketTabs button svg{display:none}.marketBar>.btn{font-size:.82rem;padding:7px 11px}.extras .planBox{min-height:auto}.extras .priceBlock{margin:7px 0}.ranking th,.ranking td{padding-inline:2px}.progressPulse .row b:first-child{font-size:1rem}.payChoice{padding:12px}.marketBar{gap:8px}}
-@media(max-width:440px){.marketTabs button{font-size:.78rem;padding:9px 6px}.marketTabs{gap:2px}.marketTitle{margin:12px 0 16px}.progressPulse .foot .btn{padding:10px 7px;font-size:.84rem}.payChoice{align-items:stretch;flex-direction:column}.payChoice button{max-width:none}.explain{font-size:.9rem}#quota{padding-inline:8px}#top{gap:4px}}
+@media(max-width:440px){.marketTabs button{font-size:.78rem;padding:9px 6px}.marketTabs{gap:2px}.marketTitle{margin:12px 0 16px}.progressPulse .foot .btn{padding:10px 7px;font-size:.84rem}.payChoice{align-items:stretch;flex-direction:column}.payChoice button{max-width:none}.explain{font-size:.9rem}#top{gap:4px}}
 @media(max-width:390px){#app:not(.closed) #top .accountIcon,#top .accountIcon{display:none}.marketTabs button{font-size:.77rem;padding:8px 5px}}
-
 
 /* Wallet, financial records and account access */
 .videoCard{display:flex;align-items:center;gap:22px;padding:24px;border:1px solid #ffdb8a44;border-radius:18px;background:radial-gradient(ellipse at 5% 0,#ffdc8020,transparent 55%),linear-gradient(112deg,#1d2c3c,#142338);margin:16px 0 28px}
@@ -539,7 +531,6 @@ html[lang=es] .nav kbd{display:none}
  .financeActions .btn{padding:9px}
  .accountGrid .row{gap:8px}
 }
-
 
 /* Central Alvynera */
 :root[data-theme=orchid]{--mint:#d6b9ff;--hover:#cbabff21}
@@ -596,7 +587,6 @@ html[lang=es] .nav kbd{display:none}
 @media(max-width:900px){.hubGrid{grid-template-columns:minmax(0,1fr);gap:0}.hubNav{gap:5px}.hubNav button{padding:8px}.heroStrip{padding:20px}}
 @media(max-width:560px){.hubHead>.btn{display:none}.hubHead h1{font-size:2rem;margin:6px 0 14px}.heroStrip{flex-direction:column;align-items:flex-start;gap:16px}.hubNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.hubNav button{justify-content:flex-start;font-size:.88rem;gap:8px;padding:9px}.hubCard{padding:17px}.hubCard h3{font-size:1rem}.bellBtn{display:none}.toolActions{gap:5px}.toolActions .btn{font-size:.84rem}.lookPreview{min-height:125px}.hubCard .hubLine{gap:9px}#side .nav{min-height:36px}}
 @media(max-height:680px){#side{overflow-y:auto}#navbody{min-height:124px}}
-
 
 /* Profile editor */
 #avatarCrop h3{margin:0;font-size:1.1rem}

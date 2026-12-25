@@ -120,7 +120,10 @@ function dataAction(a){
 }
 async function bindVault(){
  if(onSite){
-  try{session=await api('me')}catch{accountError=true}
+  try{session=await api('me')}catch{
+   // A temporary network failure must not send a returning user to OAuth.
+   accountError=true;
+  }
  }
  if(!session.signed||!session.vaultId){
   if(session.signed)accountError=true;
@@ -130,5 +133,5 @@ async function bindVault(){
  armSessionTimer();
 }
 function forgetSession(){
- refreshCount++;session={signed:false};app.hidden=true;modal.close();clearTimeout(draftTimer);location.replace(location.pathname+'?out='+Date.now()+'#conta');
+ refreshCount++;session={signed:false};app.hidden=true;modal.close();clearTimeout(draftTimer);clearTimeout(sessionTimer);location.replace(location.pathname+'?out='+Date.now());
 }
