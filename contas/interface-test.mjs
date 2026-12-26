@@ -42,6 +42,8 @@ async function openPage(url,storage=new Map()){
 const storage=new Map();
 const entry=await openPage(pages,storage);
 assert.deepEqual(entry.changes,[]);
+assert(entry.get('#starts').hidden);
+assert.equal(entry.get('#starts').innerHTML,'');
 assert.equal(entry.run('activeQuota().left'),5);
 assert.equal(entry.run('activeQuota().limit'),5);
 assert.doesNotMatch(entry.get('#top').innerHTML,/data-do="(explore|backChat)"/);
@@ -81,6 +83,8 @@ await run("bindVault().then(()=>{state.history=true;state.model=2;state.store={}
 await new Promise(resolve=>setImmediate(resolve));
 assert.equal(run('shopTab'),'');
 assert.equal(run('state.model'),0);
+assert(!get('#starts').hidden);
+assert.match(get('#starts').innerHTML,/data-do="start"/);
 assert.match(get('#top').innerHTML,/ALV Pulse 0\.0/);
 assert.doesNotMatch(get('#top').innerHTML,/Dawn|Zenith|quota/);
 assert.match(get('#side').innerHTML,/Procurar chat[\s\S]*Biblioteca[\s\S]*Explorar[\s\S]*id="quota"/);

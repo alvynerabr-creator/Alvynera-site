@@ -26,8 +26,6 @@
 .pulseStatus svg,.visitorSession svg,#visitorNote svg{width:17px;height:17px;color:var(--mint)}
 .pulseStatus small{border:1px solid #e6bd7826;color:#f4ce99;border-radius:12px;padding:1px 8px;font-weight:400;background:#f9ca6f09}
 .visitorSession,#visitorNote{color:#bcd0e0;gap:7px;font-size:.86rem}
-.visitor #starts{gap:9px}
-.visitor #starts button{padding-inline:14px;font-size:.89rem}
 #visitorNote{justify-content:center;margin:18px auto 0;text-shadow:0 1px 5px #000b;line-height:1.5;font-size:.835rem;text-wrap:pretty}
 #visitorNote svg,.visitorSession svg{color:inherit}
 #market.loginPage{background:transparent;display:flex;align-items:safe center;justify-content:center;padding:24px 4% 10dvh}
@@ -84,8 +82,6 @@
 @media(max-width:790px){
   .visitor #top{gap:10px;padding:10px 16px 12px}
   .visitor #hero h1{font-size:clamp(1.9rem,7vw,2.65rem)}
-  .visitor #starts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,430px);gap:8px}
-  .visitor #starts button{justify-content:flex-start;padding:7px 11px;white-space:normal;text-align:left;line-height:1.23;min-height:43px;height:auto;gap:7px}
   #visitorNote{width:fit-content;text-align:left}
 }
 @media(max-width:600px){
@@ -93,7 +89,6 @@
   .visitor #hero{gap:14px;margin-bottom:23px}
   .visitor #hero .logo{width:76px}
   .visitor #stage:not(.thread){padding-bottom:7dvh}
-  .visitor #starts button{font-size:.83rem;border-radius:15px}
   .visitor #composer{padding:14px 12px 11px}
   .pulseStatus{font-size:.8rem;gap:5px;margin:0}
   .pulseStatus{padding-inline:1px}
@@ -111,7 +106,6 @@
   .visitorActions{gap:9px}
   .visitorActions .primary{padding-inline:15px}
   .languagePicker svg:last-of-type{display:none}
-  .visitor #starts button{font-size:.79rem;padding:6px 8px}
   .pulseStatus{font-size:.76rem}
 }
 @media(max-width:350px){.pulseStatus svg,.visitorBrand .logo{display:none}}
@@ -119,7 +113,6 @@
   .visitor #top{min-height:0;padding-block:6px;display:flex;justify-content:space-between;gap:4px}
   .visitor #stage:not(.thread){padding-bottom:14px}
   .visitor #hero .logo{display:none}
-  .visitor #starts{display:none}
 }
 @media(max-height:600px) and (max-width:420px){
   .visitorActions .primary{padding:7px 10px;font-size:.79rem}
@@ -224,7 +217,7 @@
   .languagePicker svg:last-of-type{display:none}
   .visitor #stage:not(.thread),#app:not(.visitor) #stage:not(.thread){padding-bottom:8dvh}
   #starts{grid-template-columns:repeat(2,minmax(0,1fr));max-width:430px;gap:8px}
-  #starts button,.visitor #starts button{min-height:44px;height:auto;white-space:normal;text-align:left;gap:7px;font-size:.88rem;line-height:1.26;border-radius:15px;padding:8px 11px}
+  #starts button{min-height:44px;height:auto;white-space:normal;text-align:left;gap:7px;font-size:.88rem;line-height:1.26;border-radius:15px;padding:8px 11px}
   #visitorNote{padding:0 5px}
 }
 @media(max-width:385px){

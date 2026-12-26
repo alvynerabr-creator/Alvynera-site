@@ -105,9 +105,13 @@ function render(){
   if(isGuest()){
     html($('#hero'),`${logo}<h1>${t('O que vamos')} <em>${t('criar hoje?')}</em></h1>`);
   }else html($('#hero'),`${logo}<h1>${sp?esc(spaceTitle(sp)):temporary?t('Conversa temporária'):t('Como posso ajudar')+' <em>'+t('hoje?')+'</em>'}</h1>`);
-  const prompts=builtins();
-  const suggestions=isGuest()?[[3,'Plano de estudos'],[5,'Revisar um texto'],[2,'Resolver um bug'],[0,'Explorar uma ideia']]:starts.map(([title],i)=>[i,title]);
-  html($('#starts'),suggestions.map(([i,title])=>`<button class="c${i%4}" data-do="start" data-v="${i}">${icon(prompts[i].icon)}${esc(t(title))}</button>`).join(''));
+  const shortcuts=$('#starts');
+  shortcuts.hidden=isGuest();
+  if(shortcuts.hidden)shortcuts.replaceChildren();
+  else {
+    const prompts=builtins();
+    html(shortcuts,starts.map(([title],i)=>`<button class="c${i%4}" data-do="start" data-v="${i}">${icon(prompts[i].icon)}${esc(t(title))}</button>`).join(''));
+  }
   const mode=$('#visitorNote');
   mode.hidden=session.signed||reading;
   if(!mode.hidden)html(mode,`${icon('MessageCircleDashed')}<span>Modo visitante. Ao recarregar ou sair do site, a conversa desaparece.</span>`);
