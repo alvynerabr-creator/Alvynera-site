@@ -14,7 +14,7 @@
 <body>
 <main>
 <header><img src="../assets/logo.png" alt="" width="46" height="46"> Alvynera <small>Configuração</small></header>
-<h1>Login com Google e Microsoft</h1>
+<h1>Login e verificação de contatos</h1>
 <p>Use o endereço do servidor de contas. Mantenha senhas e credenciais fora desta página.</p>
 <section>
 <h2><span>1</span> Endereço de retorno</h2>
@@ -32,17 +32,27 @@
 </div>
 </section>
 <section>
-<h2><span>2</span> Microsoft Entra</h2>
-<p>Abra <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener noreferrer">Registros de aplicativos ↗</a> e escolha <b>Novo registro</b>. Selecione <b>Somente contas pessoais da Microsoft</b>. Na plataforma <b>Web</b>, cole a URI da Microsoft acima, sem barra no final.</p>
+<h2 id="microsoft"><span>2</span> Microsoft Entra</h2>
+<p>Abra <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener noreferrer">Registros de aplicativos ↗</a> e escolha <b>Novo registro</b>. Em <b>Nome</b>, escreva <b>Alvynera</b>. Selecione <b>Somente contas pessoais da Microsoft</b>. Na plataforma <b>Web</b>, cole a URI da Microsoft acima, sem barra no final. Deixe <b>Service management reference</b> vazio e clique em <b>Registrar</b>.</p>
 <p>No Worker de contas, defina <code>MICROSOFT_CLIENT_ID</code> com o ID do aplicativo e <code>MICROSOFT_CLIENT_SECRET</code> com o valor do segredo. A entrada também depende do serviço de e-mail para confirmar o primeiro acesso.</p>
 </section>
 <section>
-<h2><span>3</span> Google Cloud</h2>
+<h2 id="codigos"><span>3</span> Códigos de confirmação</h2>
+<p>Na <a href="https://dash.cloudflare.com/" rel="noopener noreferrer" target="_blank">Cloudflare ↗</a>, abra <b>Workers &amp; Pages → alvynera-contas → Configurações → Variáveis e segredos</b>. Adicione as chaves como segredos. Nunca envie valores secretos por mensagem ou captura de tela.</p>
+<h3>E-mail</h3>
+<p>No <a href="https://resend.com/domains" rel="noopener noreferrer" target="_blank">Resend ↗</a>, verifique seu domínio e crie uma <a href="https://resend.com/api-keys" rel="noopener noreferrer" target="_blank">chave de envio ↗</a>. Use <code>RESEND_API_KEY</code> para a chave e <code>ALV_EMAIL_FROM</code> para o endereço remetente desse domínio, sem nome de exibição.</p>
+<h3>Celular por SMS</h3>
+<p>No <a href="https://console.twilio.com/" rel="noopener noreferrer" target="_blank">Twilio ↗</a>, crie um serviço <b>Verify</b> com código de seis dígitos. Confira o custo e os países autorizados para envio antes de ativar.</p>
+<p>Use <code>TWILIO_ACCOUNT_SID</code> para a conta, <code>TWILIO_AUTH_TOKEN</code> para o token e <code>TWILIO_VERIFY_SERVICE_SID</code> para o identificador do serviço Verify que começa com VA.</p>
+<p>Publique as alterações no Worker. No navegador principal da conta, abra <a href="https://alvynera-contas.alvynera-br.workers.dev/#seguranca">Configurações → Segurança</a> para solicitar um código. Cada código vale por cinco minutos.</p>
+</section>
+<section>
+<h2><span>4</span> Google Cloud</h2>
 <p>Em <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Clientes do Google Cloud ↗</a>, escolha <b>Aplicativo da Web</b> e dê o nome <b>Alvynera Web</b>. Deixe as origens JavaScript vazias e o agente de IA desmarcado. Cole a URI do Google do passo 1 em <b>URIs de redirecionamento autorizados</b>.</p>
 <p>Ao criar o cliente, guarde o ID e o segredo imediatamente. No Worker de contas, use <code>GOOGLE_CLIENT_ID</code> para o ID e <code>GOOGLE_CLIENT_SECRET</code> para o segredo que o Google mostrou.</p>
 </section>
 <section>
-<h2><span>4</span> Chave interna da Alvynera</h2>
+<h2><span>5</span> Chave interna da Alvynera</h2>
 <p><b>A chave interna da Alvynera já está configurada.</b> Preserve esse valor. Use o gerador apenas em uma nova instalação. Nesse caso, salve o mesmo valor como segredo <code>ALV_GATEWAY_SECRET</code> no Worker e na API.</p>
 <button type="button" id="generate">Gerar chave interna</button>
 <div id="keyArea" hidden>

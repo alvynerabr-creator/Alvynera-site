@@ -149,6 +149,8 @@ function progressPanel(p){
    ${full?'':`<p><b class="mint">${t(status==='counted'?'Hoje já contou':status==='started'?'Primeira ação registrada':'Dia ainda não registrado')}</b> · ${t('Próximo limite')} ${p.next}</p>
      <p>Envie mensagens, salve prompts ou aplique contexto. Faça duas ações com pelo menos um minuto de intervalo no mesmo dia. Os dias não precisam ser seguidos.</p>
      <small>O cálculo usa o tipo e a hora da ação, inclusive no chat temporário. O conteúdo fica no aparelho.</small>
+     <h4>${t('Reduza a meta em até 20 dias')}</h4>
+     ${contactRows(p)}
      <div class="row"><span>Descrição do perfil · −5 dias</span>${p.bio?icon('Check','mint'):actionBtn('settings','Editar perfil','Pencil')}</div>
      <div class="row"><span>Verificação em duas etapas · −5 dias</span>${p.security?icon('Check','mint'):actionBtn('security','Segurança','ShieldCheck')}</div>
      <small>A descrição pode ser privada. Para a segunda etapa, use o aplicativo autenticador ou o código por e-mail.</small>`}
@@ -266,6 +268,7 @@ async function mutateProfile(path,payload){
 }
 function extrasAction(a,v){
   switch(a){
+    case 'verifyContact':openContact(v);break;
     case 'account':case 'limits':case 'pulse':enterShop(a);break;
     case 'privacyPanel':localProtection();break;
     case 'characters':if(hasChar())show('Personagens',`<div class="content"><p>As conversas com personagens estão em preparação.</p><div class="row"><span>Proteção</span><b>${band()==='teen'?'Reforçada':band()==='seventeen'?'Juvenil':'Padrão'}</b></div></div>`);break;

@@ -7,7 +7,7 @@ function extraSecurity(){
  const auth=session.access,connected=auth?.method&&auth.method!=='legacy',f=auth?.factors||{};
  const row=(label,n,active,available=true)=>`<a class="accessRow" href="/auth/protecao?open=${n}"><span>${label}</span><b>${active?'Ativado':available?'Configurar':'Indisponível'}</b></a>`;
  return `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<h3>Proteção da conta</h3></div>
- ${connected?`<p>${auth.primary?'Navegador principal · E-mail confirmado':'Use o navegador principal para configurar a proteção.'}</p>
+ ${connected?`<p>${auth.primary?'Navegador principal':'Use o navegador principal para configurar a proteção.'}</p>
  ${row('Aplicativo autenticador','totp',f.totp,auth.primary)}
  ${row('Código por e-mail','mail',f.mail,f.mailer&&auth.primary)}
  ${row('Códigos em arquivo','file',f.file,auth.primary)}

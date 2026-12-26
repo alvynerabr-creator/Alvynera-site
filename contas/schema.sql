@@ -49,3 +49,11 @@ CREATE TABLE IF NOT EXISTS security_events (
 );
 CREATE INDEX IF NOT EXISTS security_account ON security_events(sub,at);
 CREATE INDEX IF NOT EXISTS security_time ON security_events(at);
+
+-- Verification is separate from login factors. Keep no code, phone or document here.
+CREATE TABLE IF NOT EXISTS contact_proofs (
+ sub TEXT NOT NULL REFERENCES credentials(sub) ON DELETE CASCADE,
+ kind TEXT NOT NULL CHECK(kind IN ('email','sms')),
+ verified_at INTEGER NOT NULL,
+ PRIMARY KEY(sub,kind)
+);

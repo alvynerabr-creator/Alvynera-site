@@ -624,3 +624,13 @@ html[lang=es] .nav kbd{display:none}
 .quotaPath .row .btn{min-height:42px}
 .quotaPath p{max-width:68ch;line-height:1.55}
 .quotaPath small{display:block;line-height:1.55;margin:8px 0}
+
+.contactSettings{margin-bottom:16px}
+.contactSettings .row,.quotaPath .contactRow{flex-wrap:wrap;gap:10px}
+.contactRow .btn{min-height:42px}
+.contactRow .done{display:inline-flex;align-items:center;gap:6px;color:var(--mint);font-size:.9rem}
+.contactRow .done svg{width:18px;height:18px}
+.contactRow small{margin:0}
+.contactHelp{line-height:1.5}
+#contactCode{letter-spacing:.25em;font-size:1.3rem;font-variant-numeric:tabular-nums;text-align:center}
+#contactResend{min-height:42px;margin-top:8px}

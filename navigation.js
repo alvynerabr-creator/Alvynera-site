@@ -70,7 +70,7 @@ function sectionTabs(names){
   return `<nav class="marketTabs">${tabs.map(k=>`<button ${k===shopTab?'class="active" aria-current="page"':''} data-do="${k}">${icon(iconsByTab[k])}${t(words[k])}</button>`).join('')}</nav>`;
 }
 function securityPage(){
-  return `<div class="accountGrid"><div>${extraSecurity()}</div><div>${securityPanel()}</div></div>`;
+  return `<div class="accountGrid"><div>${contactSettings()}${extraSecurity()}</div><div>${securityPanel()}</div></div>`;
 }
 
 function quotaButton(){

@@ -1,4 +1,5 @@
 // This module runs only on the private account origin. Never log bodies or credentials.
+import {contactAction} from './contacts.mjs';
 import {matrixForAuthenticator} from './qr.mjs';
 import {accessScript,accessCss} from './access-ui.mjs';
 const enc=new TextEncoder(),str=x=>enc.encode(x),now=()=>Date.now();
@@ -99,7 +100,7 @@ export async function access(c,identity){
   await sql('INSERT OR REPLACE INTO auth_drafts VALUES(?,?,?,?,0)',id,sub,data,t+ms).run();
  };
  const take=(id,sub)=>sql('UPDATE auth_drafts SET tries=tries+1 WHERE id=? AND sub=? AND expires>? AND tries<5 RETURNING payload',id,sub,t).first();
- const sendMail=async(id,sub,email)=>{
+ const sendMail=async(id,sub,email,contact=false)=>{
    if(!mailReady(env))return fail('O envio de e-mails ainda não foi configurado.',503);
    if(!await rate('mail:'+sub,1,60000)||!await rate('mailday:'+sub,8,86400000)||!await rate('mail-all',100,86400000))return fail('Aguarde um minuto ou tente mais tarde.',429);
    let sample;
@@ -109,7 +110,7 @@ export async function access(c,identity){
    let r;
    try{r=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(7000),
       headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({from:env.ALV_EMAIL_FROM,to:[email],subject:'Confirmação de acesso à Alvynera',text:'Seu código é '+otp+'. Ele vale por 5 minutos. Não compartilhe. Se não foi você, ignore este e-mail e revise a segurança da sua conta.'})});
+      body:JSON.stringify({from:env.ALV_EMAIL_FROM,to:[email],subject:contact?'Confirme seu e-mail na Alvynera':'Confirmação de acesso à Alvynera',text:(contact?'Seu código para confirmar o e-mail é ':'Seu código é ')+otp+'. Ele vale por 5 minutos. Não compartilhe. Se não foi você, ignore este e-mail e revise a segurança da sua conta.'})});
    }catch{}
    if(!r?.ok){
      await batch([sql('DELETE FROM auth_drafts WHERE id=? AND sub=?',id,sub),record(sub,'mailFailed')]);
@@ -218,6 +219,10 @@ export async function access(c,identity){
  const primary=device===u.owner,sub=u.sub,method=account.method;
  const mid='enable:'+sidHash,fileId='file:'+sidHash,totpId='totp:'+sidHash,moveId='move:'+sub;
  const freshProvider=method!=='password'&&t-account.created<600000;
+ if(a==='contactSend'||a==='contactCheck'){
+   if(!primary)return fail('Use o navegador principal para confirmar seus contatos.',403);
+   return contactAction({env,sql,sidHash,sub,d,u,rate,ip,fail,json,mac,same,draft,take,sendMail,canMail:info.canMail});
+ }
  if(a==='events'){
    const data=await sql('SELECT action,at FROM security_events WHERE sub=? AND at>? ORDER BY at DESC LIMIT 30',sub,t-30*86400000).all();
    return json({events:data.results});

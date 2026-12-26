@@ -138,6 +138,64 @@ try{
  assert.equal((await act('','signin',{email:'test@example.invalid',proof:'x'.repeat(43)})).status,403);
  await get(m,'staffConfirm',{proof},403);
  await get(m,'issueMail',{proof},503);
+ // No actual sends. Both providers and server time are simulated.
+ {
+  const originalTime=Date.now,regularFetch=globalThis.fetch;
+  let clock=originalTime(),lastSms='',smsCalls=0,approve=true;
+  const send=(kind,extra={},status=200)=>get(m,'contactSend',{kind,...extra},status);
+  const check=(kind,otp,status=200)=>get(m,'contactCheck',{kind,otp},status);
+  const phone='(21) 99999-0000',to='+5521999990000',sid='VE'+'b'.repeat(32);
+  try{
+   Date.now=()=>clock;
+   await get('','contactSend',{kind:'email'},401);
+   await send('email',{},503);await send('sms',{phone},503);
+   Object.assign(env,{RESEND_API_KEY:'mock',ALV_EMAIL_FROM:'test@example.invalid',TWILIO_ACCOUNT_SID:'AC'+'1'.repeat(32),
+      TWILIO_AUTH_TOKEN:'mock',TWILIO_VERIFY_SERVICE_SID:'VA'+'2'.repeat(32)});
+   globalThis.fetch=async(url,opts)=>{
+    if(String(url).startsWith('https://verify.twilio.com/')){
+      assert.equal(opts.redirect,'error');
+      const data=opts.body;
+      if(String(url).endsWith('/Verifications')){
+        assert.equal(data.get('Channel'),'sms');lastSms=data.get('To');smsCalls++;
+        return Response.json({sid,service_sid:env.TWILIO_VERIFY_SERVICE_SID,channel:'sms',to:lastSms,status:'pending'});
+      }
+      assert(String(url).endsWith('/VerificationCheck'));assert.equal(data.get('VerificationSid'),sid);
+      return Response.json({sid,service_sid:env.TWILIO_VERIFY_SERVICE_SID,channel:'sms',
+        to:approve?lastSms:'+5521999991111',status:data.get('Code')==='123456'?'approved':'pending'});
+    }
+    if(String(url)==='https://api.resend.com/emails')assert.deepEqual(JSON.parse(opts.body).to,['test@example.invalid']);
+    return regularFetch(url,opts);
+   };
+   await send('email',{email:'other@example.invalid'},400);
+   await send('email');const oldCode=mailCode;
+   await send('email',{},429);
+   clock+=300001;await check('email',oldCode,400);
+   await send('email');const wrong=mailCode==='111111'?'222222':'111111';
+   for(let k=0;k<5;k++)await check('email',wrong,400);
+   await check('email',mailCode,400);
+   clock+=61000;await send('email');
+   const ok=await check('email',mailCode);assert.equal(ok.verified,true);
+   await check('email',mailCode,409);await send('email',{},409);
+   assert.equal((await get(m,'security')).mail,false);
+   await send('sms',{phone:'123'},400);
+   await send('sms',{phone});assert.equal(lastSms,to);
+   await send('sms',{phone},429);assert.equal(smsCalls,1);
+   const pending=db.prepare("SELECT payload FROM auth_drafts WHERE id LIKE 'contact:sms:%'").get();
+   assert(!pending.payload.includes(to));
+   await check('sms','111111',400);approve=false;await check('sms','123456',400);approve=true;
+   await read(m);let flags=JSON.parse(apiCalls.at(-1).get('x-alv-factors'));
+   assert(flags.contactEmail&&!flags.contactPhone);
+   assert((await check('sms','123456')).verified);await check('sms','123456',409);
+   await read(m);flags=JSON.parse(apiCalls.at(-1).get('x-alv-factors'));
+   assert(flags.contactEmail&&flags.contactPhone&&!flags.mail);
+   assert.equal(db.prepare('SELECT count(*) n FROM contact_proofs').get().n,2);
+   assert.equal(db.prepare("SELECT count(*) n FROM auth_drafts WHERE id LIKE 'contact:%'").get().n,0);
+   console.log('OK: verified contacts, delivery limits, target binding, stale code, attempt cap, replay and independent login factors.');
+  }finally{
+   Date.now=originalTime;globalThis.fetch=regularFetch;
+   for(const k of ['RESEND_API_KEY','ALV_EMAIL_FROM','TWILIO_ACCOUNT_SID','TWILIO_VERIFY_SERVICE_SID','TWILIO_AUTH_TOKEN'])delete env[k];
+  }
+ }
  const pack=await get(m,'issueFile',{proof});
  assert.equal(pack.codes.length,11);
  assert(!(await get(m,'security')).file);
