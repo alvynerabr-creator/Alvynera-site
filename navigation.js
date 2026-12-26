@@ -14,9 +14,10 @@ function destination(tab){
   return tab==='login'?'account':tab;
 }
 function publicHeader(){
-  const item=(tab,action,label)=>`<button data-do="${action}" ${shopTab===tab?'aria-current="page"':''}>${t(label)}</button>`;
-  return `<div class="visitorBrand">${logo}<b>Alvynera</b></div>
-    <nav aria-label="${t('Navegação')}">${item('','backChat','Chat')}${item('explore','explore','Explorar')}</nav>
+  const home=shopTab
+    ?actionBtn('backChat','Voltar ao chat','ArrowLeft','','visitorBack')
+    :`<div class="visitorBrand">${logo}<b>Alvynera</b></div>`;
+  return `${home}
     <div class="visitorActions">
       <label class="languagePicker">${icon('Globe')}<span>${state.lang.slice(0,2).toUpperCase()}</span>${icon('ChevronDown')}
         <select id="visitorLang" aria-label="${t('Idioma')}">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${state.lang===v?'selected':''}>${l}</option>`).join('')}</select>
@@ -37,6 +38,7 @@ function guestInfo(){
     <p>Com uma conta, aumente o limite em até 30 dias de uso ativo.</p>
     <p>A cota renova à meia-noite de Brasília. Modelos offline não descontam mensagens.</p>
     <p>O custo estimado inclui o texto e até oito mensagens desta conversa.</p>
+    <div class="toolActions">${actionBtn('plans','Planos','Crown')}${actionBtn('pulse','Apoiar o ALV Pulse','Heart')}</div>
   </div>`);
 }
 function requestOverQuota(){

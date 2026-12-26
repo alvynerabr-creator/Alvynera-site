@@ -57,7 +57,7 @@
 .visibilityRow small{display:block;margin-top:6px;font-weight:400;line-height:1.42}
 .visibilityForm input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--mint)}
 .visibilityForm #publicPreview{color:var(--mint);white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:1050px){.forumGrid{grid-template-columns:minmax(0,1fr)}.forumSide{padding:18px}.visitor #top nav button{padding-inline:10px}}
+@media(max-width:1050px){.forumGrid{grid-template-columns:minmax(0,1fr)}.forumSide{padding:18px}}
 @media(max-width:660px){
  .forumEntry,.privacyHero{padding:16px;border-radius:16px}
  .forumHero{margin:20px 0;gap:14px}
@@ -70,6 +70,5 @@
  .forumGrid{gap:6px}
  .forumEmpty{padding:34px 16px}
  .privacyHero .primary{width:100%}
- .visitor #top nav button{padding:8px 5px;font-size:.82rem}
 }
-@media(max-width:370px){.visitor #top nav button{font-size:.76rem;padding-inline:3px}.visitor #top{padding-inline:8px}}
+@media(max-width:370px){.visitor #top{padding-inline:8px}}

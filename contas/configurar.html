@@ -37,6 +37,11 @@
 <p>Se já registrou a Alvynera, abra o aplicativo no Entra. No Worker de contas, preencha os dois campos abaixo.</p>
 <p><code>MICROSOFT_CLIENT_ID</code> é público e aparece no endereço de login. Em <b>Visão geral</b>, copie <b>ID do aplicativo (cliente)</b>. O formato é <code>xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx</code>. Nunca cole um segredo nesse campo.</p>
 <p><code>MICROSOFT_CLIENT_SECRET</code> deve ficar como <b>Segredo</b>. Em <b>Certificados e segredos → Segredos do cliente</b>, copie a coluna <b>Valor</b>. Ignore a coluna <b>ID do segredo</b>. Se um segredo apareceu em um endereço de login, revogue-o no Entra e gere outro.</p>
+<details><summary>O login mostra <code>unauthorized_client</code> ou <code>not enabled for consumers</code>?</summary>
+<p>Em <b>Registros de aplicativos → Alvynera → Visão geral</b>, confira se o ID do aplicativo corresponde a <code>MICROSOFT_CLIENT_ID</code> no Worker. Os IDs do diretório, do objeto e do segredo não servem para esse campo.</p>
+<p>A Alvynera usa o login de contas pessoais da Microsoft. Em <b>Tipos de conta com suporte</b>, confira se o registro aceita contas pessoais. Se aparecer “Somente locatário único”, siga o <a href="https://learn.microsoft.com/pt-br/entra/identity-platform/howto-modify-supported-accounts" target="_blank" rel="noopener noreferrer">guia da Microsoft para alterar o registro</a>. Para um registro exclusivo da Alvynera, a opção de contas pessoais corresponde a <code>PersonalMicrosoftAccount</code> em <b>Manifesto → signInAudience</b>.</p>
+<p>Salve as alterações e inicie uma nova tentativa na Alvynera. A confirmação por e-mail só começa depois que a Microsoft autoriza a entrada.</p>
+</details>
 <p>O primeiro acesso pela Microsoft também exige confirmação por e-mail. O remetente de teste do Resend só permite a entrega ao endereço cadastrado no Resend.</p>
 </section>
 <section>
