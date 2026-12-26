@@ -19,7 +19,10 @@ const cleanCode=t=>typeof t==='string'?t.toUpperCase().replace(/[\s-]/g,''):'';
 const emailOK=t=>typeof t==='string'&&t.length<=254&&/^[^\s@,;<>]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(t);
 const nameOK=t=>typeof t==='string'&&t.trim().length>=2&&t.length<=36&&!/[\p{Cc}\p{Cf}<>]/u.test(t);
 export const mailReady=e=>!!e.RESEND_API_KEY&&emailOK(e.ALV_EMAIL_FROM);
-export const msReady=e=>!!(e.MICROSOFT_CLIENT_ID&&e.MICROSOFT_CLIENT_SECRET&&mailReady(e));
+// The client ID is public in the redirect. Never forward a misplaced credential.
+const appId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const msReady=e=>typeof e.MICROSOFT_CLIENT_ID==='string'&&appId.test(e.MICROSOFT_CLIENT_ID)&&
+ !!e.MICROSOFT_CLIENT_SECRET&&e.MICROSOFT_CLIENT_ID!==e.MICROSOFT_CLIENT_SECRET&&mailReady(e);
 async function mac(env,t){
  const k=await crypto.subtle.importKey('raw',str(env.ALV_AUTH_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  return b64(await crypto.subtle.sign('HMAC',k,str(t)));

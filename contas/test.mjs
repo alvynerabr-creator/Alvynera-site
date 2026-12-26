@@ -74,11 +74,22 @@ try{
  const pending={...env,GOOGLE_CLIENT_SECRET:undefined};
  assert.deepEqual(await (await setup('/auth/ready',pending)).json(),{ready:false,microsoft:false,access:false});
  assert.deepEqual(await (await setup('/auth/ready',env)).json(),{ready:true,microsoft:false,access:true});
- const msConfig={...env,MICROSOFT_CLIENT_ID:'test-client',MICROSOFT_CLIENT_SECRET:'test-secret',RESEND_API_KEY:'test-mail',ALV_EMAIL_FROM:'mail@example.invalid'};
+ const msConfig={...env,MICROSOFT_CLIENT_ID:crypto.randomUUID(),MICROSOFT_CLIENT_SECRET:'test-secret',RESEND_API_KEY:'test-mail',ALV_EMAIL_FROM:'mail@example.invalid'};
+ for(const bad of [msConfig.MICROSOFT_CLIENT_SECRET,'unrelated-private-value',' '+msConfig.MICROSOFT_CLIENT_ID,msConfig.MICROSOFT_CLIENT_ID+'?']){
+   const invalid={...msConfig,MICROSOFT_CLIENT_ID:bad};
+   assert.deepEqual(await (await setup('/auth/ready',invalid)).json(),{ready:true,microsoft:false,access:true});
+   for(const path of ['/auth/microsoft','/auth/microsoft/return']){
+     const blocked=await setup(path,invalid);
+     assert.equal(blocked.headers.get('location'),'/auth/entrar?erro=ms');
+     assert.equal(blocked.headers.has('set-cookie'),false);
+   }
+ }
+ assert.equal((await (await setup('/auth/ready',{...msConfig,MICROSOFT_CLIENT_SECRET:msConfig.MICROSOFT_CLIENT_ID})).json()).microsoft,false);
  assert.equal((await (await setup('/auth/ready',msConfig)).json()).microsoft,true);
  const microsoftUrl=new URL((await setup('/auth/microsoft',msConfig)).headers.get('location'));
  assert.equal(microsoftUrl.origin+microsoftUrl.pathname,'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize');
  assert.equal(microsoftUrl.searchParams.get('redirect_uri'),origin+'/auth/microsoft/return');
+ assert.equal(microsoftUrl.searchParams.get('client_id'),msConfig.MICROSOFT_CLIENT_ID);
  assert(!microsoftUrl.href.includes('test-secret'));
  assert.equal(await (await target('/')).text(),'Alvynera');
  const refused=await target('/api/config');

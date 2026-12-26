@@ -34,7 +34,10 @@
 <section>
 <h2 id="microsoft"><span>2</span> Microsoft Entra</h2>
 <p>Abra <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener noreferrer">Registros de aplicativos ↗</a> e escolha <b>Novo registro</b>. Em <b>Nome</b>, escreva <b>Alvynera</b>. Selecione <b>Somente contas pessoais da Microsoft</b>. Na plataforma <b>Web</b>, cole a URI da Microsoft acima, sem barra no final. Deixe <b>Service management reference</b> vazio e clique em <b>Registrar</b>.</p>
-<p>No Worker de contas, defina <code>MICROSOFT_CLIENT_ID</code> com o ID do aplicativo e <code>MICROSOFT_CLIENT_SECRET</code> com o valor do segredo. A entrada também depende do serviço de e-mail para confirmar o primeiro acesso.</p>
+<p>Se já registrou a Alvynera, abra o aplicativo no Entra. No Worker de contas, preencha os dois campos abaixo.</p>
+<p><code>MICROSOFT_CLIENT_ID</code> é público e aparece no endereço de login. Em <b>Visão geral</b>, copie <b>ID do aplicativo (cliente)</b>. O formato é <code>xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx</code>. Nunca cole um segredo nesse campo.</p>
+<p><code>MICROSOFT_CLIENT_SECRET</code> deve ficar como <b>Segredo</b>. Em <b>Certificados e segredos → Segredos do cliente</b>, copie a coluna <b>Valor</b>. Ignore a coluna <b>ID do segredo</b>. Se um segredo apareceu em um endereço de login, revogue-o no Entra e gere outro.</p>
+<p>O primeiro acesso pela Microsoft também exige confirmação por e-mail. O remetente de teste do Resend só permite a entrega ao endereço cadastrado no Resend.</p>
 </section>
 <section>
 <h2 id="codigos"><span>3</span> Códigos de confirmação</h2>
