@@ -77,7 +77,13 @@ function page(path,base){
  const headers={...base,'content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'",'permissions-policy':'camera=(), microphone=(), geolocation=()'};
  if(path==='/auth/ui.js')return new Response(matrixForAuthenticator.toString()+';('+accessScript.toString()+')()',{headers:{...headers,'content-type':'application/javascript; charset=utf-8'}});
  if(path==='/auth/ui.css')return new Response(accessCss,{headers:{...headers,'content-type':'text/css; charset=utf-8'}});
- return new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alvynera · Conta</title><link rel="stylesheet" href="/auth/ui.css"><script defer src="/auth/ui.js"></script><body><main><a class="brand" href="/"><img src="/assets/logo.png" alt="">Alvynera</a><section id="card">Preparando acesso…</section><p id="notice" role="alert"></p><a class="back" href="/">Voltar para a Alvynera</a></main></body></html>',{headers:{...headers,'content-type':'text/html; charset=utf-8'}});
+ const entry=path!=='/auth/protecao';
+ const card='<section id="card">Preparando acesso…</section>',notice='<div id="notice" role="alert"></div>';
+ const screen=entry?`<header><a href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span id="backChat">Voltar ao chat</span></a>
+   ${path==='/auth/entrar'?'<select id="language" aria-label="Idioma"><option value="pt-BR">PT</option><option value="en">EN</option><option value="es">ES</option></select>':''}</header>
+   <main><span class="mark"><img src="/assets/logo.png" alt="Alvynera"></span>${notice}${card}</main>`:
+   `<main><a class="brand" href="/"><img src="/assets/logo.png" alt="">Alvynera</a>${card}${notice}<a class="back" href="/">Voltar para a Alvynera</a></main>`;
+ return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alvynera · Conta</title><link rel="stylesheet" href="/auth/ui.css"><script defer src="/auth/ui.js"></script><body class="${entry?'entry':'security'}">${screen}</body></html>`,{headers:{...headers,'content-type':'text/html; charset=utf-8'}});
 }
 export async function access(c,identity){
  const {env,req,path,sql,sidHash,account,base,value,cookie,redirect}=c;
@@ -109,15 +115,26 @@ export async function access(c,identity){
    let sample;
    do{sample=crypto.getRandomValues(new Uint32Array(1))[0]}while(sample>=4294000000);
    const otp=String(sample%1000000).padStart(6,'0');
-   await draft(id,sub,await mac(env,'email:'+id+':'+otp),300000);
+   const payload=await mac(env,'email:'+id+':'+otp);
+   await draft(id,sub,payload,300000);
    let r;
    try{r=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(7000),
       headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
       body:JSON.stringify({from:env.ALV_EMAIL_FROM,to:[email],subject:contact?'Confirme seu e-mail na Alvynera':'Confirmação de acesso à Alvynera',text:(contact?'Seu código para confirmar o e-mail é ':'Seu código é ')+otp+'. Ele vale por 5 minutos. Não compartilhe. Se não foi você, ignore este e-mail e revise a segurança da sua conta.'})});
    }catch{}
    if(!r?.ok){
-     await batch([sql('DELETE FROM auth_drafts WHERE id=? AND sub=?',id,sub),record(sub,'mailFailed')]);
-     return fail('Falha no envio. Tente mais tarde.',503);
+     // Never return Resend's raw message. It can contain the operator's address.
+     const detail=r?await r.json().catch(()=>null):null;
+     const reason=String(detail?.message||'');
+     const testing=r?.status===403&&/only send testing emails/i.test(reason);
+     const sender=r?.status===403&&/domain.*not verified/i.test(reason);
+     const unavailable=r?.status===401||r?.status===403;
+     await batch([sql('DELETE FROM auth_drafts WHERE id=? AND sub=? AND payload=?',id,sub,payload),record(sub,'mailFailed')]);
+     if(testing)return fail('O envio está em modo de teste. A Alvynera precisa verificar um domínio para enviar códigos a este endereço.',503);
+     if(sender)return fail('O domínio de envio da Alvynera ainda não foi verificado. O código não foi enviado.',503);
+     if(unavailable)return fail('O serviço de e-mail recusou o envio da Alvynera. Avise o suporte.',503);
+     if(r?.status===429)return fail('O serviço de e-mail atingiu o limite de envios. Tente mais tarde.',429);
+     return fail('Não foi possível enviar o código. Aguarde um minuto e tente novamente.',503);
    }
    await record(sub,'mailSent').run();
    return json({sent:true});
@@ -138,9 +155,11 @@ export async function access(c,identity){
    return method==='password'?json({next:'/auth/continuar'},200,cookies):redirect('/auth/continuar',...cookies);
  }
  if(identity){
-   const {sub,method,remember}=identity,email=identity.email.toLowerCase();
-   if(!emailOK(email)||!await rate('social:'+sub,16))return redirect('/auth/entrar?erro=1');
+   const {sub,method,remember}=identity;
+   if(!await rate('social:'+sub,16))return redirect('/auth/entrar?erro=limit');
    const u=await sql('SELECT revision,email FROM credentials WHERE sub=?',sub).first();
+   const email=method==='microsoft'&&u?u.email:typeof identity.email==='string'?identity.email.trim().toLowerCase():'';
+   if(!emailOK(email))return redirect('/auth/entrar?erro=email');
    if(u&&method==='google'&&email!==u.email)return redirect('/auth/entrar?erro=changed');
    return begin(sub,u?.email||email,method,remember,u?.revision||0);
  }
@@ -174,7 +193,7 @@ export async function access(c,identity){
    if(!await rate('step:'+f.sub,16))return fail(pause,429);
    if(!writes(await sql('UPDATE challenges SET tries=tries+1 WHERE id=? AND expires>? AND tries<5',flowId,t).run()))return fail(expired,409);
    const denied=async message=>{await record(f.sub,'rejected').run();return fail(message)};
-   if(needsMail&&!await mailOK(mid,f.sub,d.otp))return denied();
+   if(needsMail&&!await mailOK(mid,f.sub,d.otp))return denied('Código de e-mail incorreto ou vencido. Use o código mais recente ou peça outro.');
    let step=u?.last_step??-1,left=u?.codes||null;
    if(u?.totp){
      step=await checkStep(env,u.sub,u.totp,d.totp,u.last_step);
@@ -209,6 +228,11 @@ export async function access(c,identity){
     sql('INSERT INTO security_events SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),f.sub,needsCode?'fileLogin':f.method==='password'?'passwordLogin':'socialLogin',t),
     sql('DELETE FROM auth_drafts WHERE id=? AND changes()=1',mid),
     sql('DELETE FROM login_activity WHERE created<?',t-90*86400000));
+   // Credit the same verified contact exactly once, only if this transaction
+   // created the new Microsoft account AND issued its session.
+   if(!u&&f.method==='microsoft'&&needsMail)ops.push(sql(
+     "INSERT OR IGNORE INTO contact_proofs(sub,kind,verified_at) SELECT sub,'email',? FROM logins WHERE id=? AND sub=? AND email=?",
+     t,sessionId,f.sub,f.email));
    const result=await batch(ops);
    if(!writes(result[2]))return fail(u?expired:'Cadastro não concluído. Se já possui uma conta, use o provedor original.',409);
    const invite=value(req,'invite');

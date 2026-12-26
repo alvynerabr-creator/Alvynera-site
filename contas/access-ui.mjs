@@ -22,8 +22,6 @@ label{display:block;font-size:14px;margin-top:13px;font-weight:700}
 input{font-size:16px;font-weight:400;margin-top:5px;background:#081620;min-width:0}
 .check{display:flex;align-items:center;gap:10px;font-weight:400;color:#c3d6db}
 .check input{margin:0;width:18px;height:18px;min-height:0;accent-color:#86d9c6}
-.or{display:flex;align-items:center;gap:12px;margin:18px 0 8px;color:#b3c4cd;font-size:13px}
-.or:before,.or:after{content:'';flex:1;height:1px;background:#bed4dd2b}
 .back,.link{display:block;text-align:center;font-size:14px;margin:18px auto 0}
 #notice:not(:empty),.note{background:#203541;color:#d5f6ed;border-radius:12px;padding:12px 14px;font-size:14px;overflow-wrap:anywhere}
 #notice:not(:empty){color:#ffe3ae;border:1px solid #ffe3ae42}
@@ -37,6 +35,47 @@ code{display:block;font-size:16px;overflow-wrap:anywhere;background:#07141e;colo
 input[autocomplete=one-time-code]{letter-spacing:.27em;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}
 form p{margin:6px 0 10px}svg{width:19px;height:19px;flex-shrink:0}
 @media(max-width:480px){body{padding:16px 12px;align-items:start}.brand{margin-bottom:13px}.brand img{height:34px}h1{font-size:26px}}
+[hidden]{display:none!important}
+.entry{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;align-items:center;padding:0 4% max(24px,7dvh);background:linear-gradient(180deg,#061221b0,#07121d38),url(/assets/aurora.webp) center/cover fixed}
+.entry header{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:76px}
+.entry header a,.entry select{color:#dbe7f1;font:15px DM,system-ui,sans-serif;background:transparent;border:0;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;gap:9px}
+.entry select{cursor:pointer;min-width:50px;padding:0 5px}
+.entry option{background:#142337;color:white}
+.entry main{margin:auto 0;width:min(100%,435px);background:linear-gradient(145deg,#182d42ee,#0c1a2bee);border:1px solid #e2f4ff25;border-radius:26px;box-shadow:0 28px 76px #01070c4f;padding:34px clamp(18px,5vw,38px);text-align:center}
+.entry section{border:0;box-shadow:none;padding:0;background:none;border-radius:0}
+.entry .mark{display:block;position:relative;margin:0 auto 16px;overflow:hidden;width:74px;aspect-ratio:2/1.11}
+.entry .mark img{width:136%;position:absolute;top:-65%;left:-18%}
+.entry h1{font-size:clamp(1.72rem,4vw,2.1rem);letter-spacing:-.04em;text-wrap:balance}
+.entry p{font-size:.94rem;line-height:1.55;color:#c4d3e4}
+.entry form,.entry details{text-align:left}
+.entry .check{margin-top:18px;font-size:.87rem;cursor:pointer;color:#e3edf4}
+.entry .check input{flex:0 0 18px;padding:0}
+.entry input:not([type=checkbox]){min-height:48px;background:#081728;border-color:#b6d9fa38}
+.entry .providerHint{display:block;margin:22px 0 0;padding-top:18px;border-top:1px solid #ffffff20;text-align:center;color:#b6c6d7}
+.entry .other{margin:12px 0 0;color:#aceede;background:none;border:0}
+.entry .other:hover{background:#ffffff08}
+.entry #notice:not(:empty){color:#ffe1a8;margin:0 0 16px;font-size:.9rem;line-height:1.5;text-align:left}
+.entry .signInOptions{display:grid;gap:12px;margin-top:20px}
+.signInOptions button{margin:0;display:grid;grid-template-columns:22px minmax(0,1fr) 22px;padding:10px 16px;min-height:48px;line-height:1.3;gap:8px;border-radius:12px;overflow-wrap:anywhere}
+.signInOptions button[data-provider]{color:#202124;background:white;border-color:#ffffff4d}
+.signInOptions button[data-provider]:enabled:hover{background:#e7f0fa}
+.signInOptions svg{width:20px;height:20px;justify-self:center}
+.signInOptions [data-provider=google] svg{width:24px;height:24px}
+.signInOptions #byEmail{background:#ffffff07;color:#f2f6fc;border-color:#ffffff38}
+.signInOptions #byEmail:hover{background:#ffffff12}
+.entry .link,.entry button,.entry summary,.entry select,.entry input{touch-action:manipulation}
+.entry .link{min-height:38px}
+.entry form .note{font-size:13px}
+.entry form .hint{display:block;text-align:center;margin:8px 0;color:#b8d7de;line-height:1.4}
+@media(max-width:480px),(max-height:720px){
+ .entry{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+ .entry header{min-height:58px;margin-bottom:8px}
+ .entry main{padding:22px 16px;border-radius:20px}
+ .entry .mark{width:56px;margin-bottom:10px}
+ .entry .providerHint{margin-top:16px;padding-top:12px}
+ .entry .signInOptions{gap:10px;margin-top:16px}
+ .signInOptions button{padding-inline:10px}
+}
 `;
 export function accessScript(){
  'use strict';
@@ -80,40 +119,103 @@ export function accessScript(){
  }
  const visit=next=>location.replace(next);
  const show=html=>{card.innerHTML=html;window.scrollTo(0,0)};
+ const signInMarks={
+ google:'<svg focusable="false" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22 12.3c0-.8-.1-1.5-.2-2.2H12v4h5.6c-.2 1.3-1 2.4-2.1 3.1l3.4 2.6C21 18 22 15.4 22 12.3z"/><path fill="#34A853" d="M12 22.5c2.8 0 5.3-1 6.9-2.7l-3.4-2.6c-.9.7-2.1 1-3.5 1-2.8 0-5.2-1.9-6-4.4L2.5 16.5a10.5 10.5 0 0 0 9.5 6z"/><path fill="#FBBC05" d="M6 13.8a6 6 0 0 1 0-3.7L2.5 7.5a10.5 10.5 0 0 0 0 9z"/><path fill="#EA4335" d="M12 5.8c1.7 0 3.1.6 4.3 1.7l3-3A10.5 10.5 0 0 0 2.5 7.5L6 10.1c.8-2.5 3.2-4.3 6-4.3z"/></svg>',
+ microsoft:'<svg focusable="false" viewBox="0 0 21 21" aria-hidden="true"><path fill="#f25022" d="M0 0h10v10H0z"/><path fill="#7fba00" d="M11 0h10v10H11z"/><path fill="#00a4ef" d="M0 11h10v10H0z"/><path fill="#ffb900" d="M11 11h10v10H11z"/></svg>',
+ email:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>'
+};
  const login=async()=>{
    const info=await request('options');
-   show(`<h1>Entrar na Alvynera</h1><p>Na primeira vez, use um provedor para confirmar seu e-mail e criar sua senha.</p>
-     <button data-provider="google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22 12.3c0-.8-.1-1.5-.2-2.2H12v4h5.6c-.2 1.3-1 2.4-2.1 3.1l3.4 2.6C21 18 22 15.4 22 12.3z"/><path fill="#34A853" d="M12 22.5c2.8 0 5.3-1 6.9-2.7l-3.4-2.6c-.9.7-2.1 1-3.5 1-2.8 0-5.2-1.9-6-4.4L2.5 16.5a10.5 10.5 0 0 0 9.5 6z"/><path fill="#FBBC05" d="M6 13.8a6 6 0 0 1 0-3.7L2.5 7.5a10.5 10.5 0 0 0 0 9z"/><path fill="#EA4335" d="M12 5.8c1.7 0 3.1.6 4.3 1.7l3-3A10.5 10.5 0 0 0 2.5 7.5L6 10.1c.8-2.5 3.2-4.3 6-4.3z"/></svg>Entrar com Google</button>
-     <button data-provider="microsoft" ${info.microsoft?'':'disabled'}><svg viewBox="0 0 21 21" aria-hidden="true"><path fill="#f25022" d="M0 0h10v10H0z"/><path fill="#7fba00" d="M11 0h10v10H11z"/><path fill="#00a4ef" d="M0 11h10v10H0z"/><path fill="#ffb900" d="M11 11h10v10H11z"/></svg>Entrar com Microsoft ${info.microsoft?'':'· Em breve'}</button>
-     <div class="or">ou use sua senha</div><form>
-     ${field('E-mail','email','type="email" autocomplete="username" maxlength="254" placeholder="voce@exemplo.com"')}${current}
-     <label class="check"><input type="checkbox" name="remember">Lembrar neste aparelho por até 30 dias</label>
-     ${button('Entrar com e-mail')}</form>
-     <details><summary>Esqueci minha senha</summary><small>Entre com o provedor original no navegador principal. Em Segurança, abra a proteção da conta e escolha Redefinir senha. Os outros códigos continuam obrigatórios.</small></details>`);
-   if(url.searchParams.has('erro')||url.searchParams.has('login'))note.textContent='Não foi possível confirmar a conta. Confira o provedor e tente novamente.';
-   for(const b of card.querySelectorAll('[data-provider]'))b.onclick=()=>{
-     const next=new URL('/auth/'+b.dataset.provider,location.origin);
-     if(card.querySelector('[name=remember]').checked)next.searchParams.set('remember','1');
-     const ref=url.searchParams.get('ref');if(/^[a-f0-9]{16}$/.test(ref))next.searchParams.set('ref',ref);
-     location.assign(next.href);
+   const chooser=document.getElementById('language');
+   const back=document.getElementById('backChat');
+   const words={
+     pt:['Voltar ao chat','Entrar na Alvynera','Guarde suas conversas, use arquivos e personalize seu perfil.','Manter a sessão por até 30 dias neste aparelho','Entrar com Google','Entrar com Microsoft','Entrar com e-mail','Use sua conta pessoal para entrar. A senha do provedor fica com ele.','E-mail','Senha da Alvynera','Outras formas de entrar','Esqueci minha senha','Entre com o provedor original no navegador principal. Em Segurança, abra a proteção da conta e escolha Redefinir senha.','No primeiro acesso, use Google ou Microsoft para criar sua senha da Alvynera.','Idioma'],
+     en:['Back to chat','Sign in to Alvynera','Save your chats, use files and personalize your profile.','Stay signed in for up to 30 days on this device','Sign in with Google','Sign in with Microsoft','Sign in with email','Use your personal account. Your provider keeps your password.','Email','Alvynera password','Other ways to sign in','Forgot your password?','Use the original provider in your main browser. In Security, open account protection and select Reset password.','First time here? Use Google or Microsoft to create your Alvynera password.','Language'],
+     es:['Volver al chat','Entrar en Alvynera','Guarda tus chats, usa archivos y personaliza tu perfil.','Mantener la sesión hasta 30 días en este dispositivo','Iniciar sesión con Google','Iniciar sesión con Microsoft','Iniciar sesión con correo','Usa tu cuenta personal. Tu contraseña se queda con el proveedor.','Correo electrónico','Contraseña de Alvynera','Otras formas de entrar','Olvidé mi contraseña','Usa el proveedor original en tu navegador principal. En Seguridad, abre la protección de la cuenta y selecciona Restablecer contraseña.','Si es tu primera vez, usa Google o Microsoft para crear tu contraseña de Alvynera.','Idioma']
    };
-   card.onsubmit=e=>{
-     e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
-     run(async()=>{const r=await request('signin',{email:d.email,proof:await proof(d.email,d.password),remember:!!d.remember});visit(r.next)});
+   let pref=url.searchParams.get('lang');
+   if(!pref)try{pref=localStorage.getItem('alv-ui-lang')}catch{}
+   chooser.value=['en','es'].includes(pref)?pref:'pt-BR';
+   const render=()=>{
+     const lang=chooser.value,w=words[lang.slice(0,2)];
+     document.documentElement.lang=lang;document.title=w[1];
+     back.textContent=w[0];chooser.setAttribute('aria-label',w[14]);
+     const remembered=card.querySelector('#rememberMe')?.checked;
+     const email=card.querySelector('[name=email]')?.value||'';
+     const byMail=location.hash==='#email';
+     show(`<h1>${byMail?w[6]:w[1]}</h1><p>${byMail?w[13]:w[2]}</p>
+       <form method="post">
+       ${byMail?field(w[8],'email','type="email" inputmode="email" autocomplete="username" maxlength="254" placeholder="voce@exemplo.com"')+
+         field(w[9],'password','type="password" autocomplete="current-password" maxlength="128"') : ''}
+       <label class="check"><input type="checkbox" id="rememberMe" name="remember" ${remembered?'checked':''}><span>${w[3]}</span></label>
+       ${byMail?button(w[6])+`<details><summary>${w[11]}</summary><small>${w[12]}</small></details>
+        <button type="button" class="other" id="other">${w[10]}</button>`:`
+       <div class="signInOptions">
+        <button type="button" data-provider="google">${signInMarks.google}<span>${w[4]}</span></button>
+        ${info.microsoft?`<button type="button" data-provider="microsoft">${signInMarks.microsoft}<span>${w[5]}</span></button>`:''}
+        <button type="button" id="byEmail">${signInMarks.email}<span>${w[6]}</span></button>
+       </div><small class="providerHint">${w[7]}</small>`}
+       </form>`);
+     if(byMail){
+       const input=card.querySelector('[name=email]');input.value=email;
+       card.querySelector('#other').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);note.textContent='';render()};
+     }else{
+       card.querySelector('#byEmail').onclick=()=>{location.hash='email'};
+       for(const b of card.querySelectorAll('[data-provider]'))b.onclick=()=>{
+         const next=new URL('/auth/'+b.dataset.provider,location.origin);
+         if(card.querySelector('#rememberMe').checked)next.searchParams.set('remember','1');
+         let ref=url.searchParams.get('ref');
+         if(!ref)try{ref=localStorage.getItem('alvynera-invite')}catch{}
+         if(/^[a-f0-9]{16}$/.test(ref))next.searchParams.set('ref',ref);
+         location.assign(next.href);
+       };
+     }
+     card.onsubmit=e=>{
+       e.preventDefault();if(!byMail)return;
+       const d=Object.fromEntries(new FormData(e.target));
+       run(async()=>{const r=await request('signin',{email:d.email,proof:await proof(d.email,d.password),remember:!!d.remember});visit(r.next)});
+     };
    };
+   chooser.onchange=()=>{try{localStorage.setItem('alv-ui-lang',chooser.value)}catch{}render()};
+   window.addEventListener('hashchange',()=>{note.textContent='';render()});
+   render();
+   const reason=url.searchParams.get('erro')||url.searchParams.get('reason');
+   const provider=url.searchParams.get('provider')==='microsoft'?'Microsoft':'Google';
+   const errors={
+     expired:'A tentativa expirou ou foi aberta em outro navegador. Comece de novo neste navegador.',
+     cancelled:'Entrada cancelada. Você pode escolher outra forma de entrar.',
+     configuration:'O provedor recusou a configuração da Alvynera. Avise o suporte.',
+     validation:'Não foi possível validar a resposta de '+provider+'. Tente entrar novamente. Nenhum código foi enviado.',
+     provider:'O provedor não concluiu a entrada. Tente novamente em alguns minutos.',
+     ms:'O login com Microsoft está em configuração.',
+     limit:'Muitas tentativas. Aguarde antes de entrar novamente.',
+     changed:'O endereço de e-mail mudou. Entre em contato com o suporte.',
+     email:'O provedor não informou um endereço válido. Use uma conta com e-mail cadastrado.'
+   };
+   if(reason||url.searchParams.has('login')){
+     note.textContent=Object.hasOwn(errors,reason)?errors[reason]:errors.provider;
+     const clean=new URL(location.href);
+     for(const key of ['login','erro','reason','provider'])clean.searchParams.delete(key);
+     history.replaceState(null,'',clean.href);
+   }
  };
  async function finish(){
    const s=await request('state');
    if(!s.setup&&!s.totp&&!s.mail&&!s.file){visit((await request('finish')).next);return}
+   const mailBlock=s.mail?'<button type="button" id="send">Enviar código por e-mail</button><small class="hint" id="mailHint" role="status"></small>'+mail:'';
    show(`<span class="badge">${s.setup?'PRIMEIRO ACESSO':'CONFIRMAÇÃO DE ACESSO'}</span>
-    <h1>${s.setup?'Crie seu perfil':'Confirme sua entrada'}</h1><p>${escaped(s.email)}</p><form>
+    <h1>${s.setup?'Crie seu perfil':'Confirme sua entrada'}</h1><p>${escaped(s.email)}</p><form method="post">
+    ${mailBlock}
     ${s.setup?field('Nome de perfil','display','type="text" minlength="2" maxlength="36" autocomplete="nickname"')+newPw+'<p class="note">Depois de salvar, você já pode usar o chat. Para ativar a proteção extra depois, abra a engrenagem ao lado do seu nome e escolha Segurança.</p><p class="note">Este navegador será o principal para mudar sua assinatura. Use seu aparelho pessoal, fora de uma aba anônima. Apagar os cookies faz o navegador perder essa autorização.</p>':''}
-    ${s.mail?'<button type="button" id="send">Enviar código por e-mail</button>'+mail:''}
     ${s.totp?totp:''}
     ${s.file?'<p class="note">Navegador novo. Use um dos códigos de entrada ainda não utilizados do seu arquivo .txt. Nunca envie o arquivo.</p>'+fileEntry('Código do arquivo'):''}
     ${button(s.setup?'Salvar e abrir o chat':'Confirmar e entrar')}</form>${escHref}`);
    if(s.mail)document.getElementById('send').onclick=()=>run(async()=>{
-      await request('send');note.textContent='Confira seu e-mail. O código vale por 5 minutos.';
+      const hint=document.getElementById('mailHint');
+      hint.textContent='Enviando…';
+      try{await request('send')}catch(e){hint.textContent='';throw e}
+      hint.textContent='Confira a caixa de entrada e o spam. O código vale por 5 minutos.';
+      card.querySelector('[name=otp]').focus();
       const btn=document.getElementById('send'),until=Date.now()+60000;
       btn.dataset.cooldown='1';btn.disabled=true;btn.textContent='Reenviar em 60 s';
       const job=setInterval(()=>{

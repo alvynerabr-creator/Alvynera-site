@@ -290,6 +290,80 @@ try{
   await get(ticket,'finish',{},409);
  }finally{Date.now=orig}
  console.log('OK: setup, e-mail login, RFC 6238, encrypted factor, one-use file, browser transfer, combined challenges, QR, staff proof, revocation, mail failure, expiry and password change.');
+ // Microsoft publishes signing JWKs with no alg. Use a local signing key and
+ // the production shape, and run the same callback, delivery and finish routes.
+ {
+   const baseFetch=globalThis.fetch,oldTime=Date.now;
+   const tenant='9188040d-6c67-4c5b-b112-36a304b66dad';
+   const issuer='https://login.microsoftonline.com/'+tenant+'/v2.0';
+   const msKey={...jwk,issuer};delete msKey.alg;
+   const options={...msConfig,ALV_EMAIL_FROM:'onboarding@resend.dev'};
+   const msTarget=(path,cookie='',payload)=>gateway.fetch(new Request(origin+path,{method:payload?'POST':'GET',
+     headers:{origin,cookie,'sec-fetch-site':payload?'same-origin':'cross-site','x-alvynera':'1','content-type':'application/json'},
+     body:payload?JSON.stringify(payload):undefined}),options);
+   let key,patch,start,tokenAlg,sendError=true,issued,clock=Date.now();
+   Date.now=()=>clock;
+   globalThis.fetch=async(url,req)=>{
+     assert.equal(req.redirect,'manual');
+     if(url==='https://login.microsoftonline.com/consumers/discovery/v2.0/keys')return Response.json({keys:[key]});
+     if(url==='https://login.microsoftonline.com/consumers/oauth2/v2.0/token'){
+       assert.equal(req.body.get('client_id'),options.MICROSOFT_CLIENT_ID);
+       assert.equal(req.body.get('client_secret'),options.MICROSOFT_CLIENT_SECRET);
+       assert.equal(req.body.get('redirect_uri'),origin+'/auth/microsoft/return');
+       assert.equal(createHash('sha256').update(req.body.get('code_verifier')).digest('base64url'),start.get('code_challenge'));
+       const iat=Math.floor(clock/1000);
+       const data=body({kid:'test',alg:tokenAlg})+'.'+body({sub:'test-ms',tid:tenant,iss:issuer,aud:options.MICROSOFT_CLIENT_ID,
+         email:'ms@example.invalid',nonce:start.get('nonce'),iat,exp:iat+3600,...patch});
+       return Response.json({id_token:data+'.'+sign('sha256',Buffer.from(data),privateKey).toString('base64url')});
+     }
+     if(url==='https://api.resend.com/emails'){
+       const mail=JSON.parse(req.body);assert.deepEqual(mail.to,['ms@example.invalid']);
+       issued=mail.text.match(/\d{6}/)[0];
+       return sendError?Response.json({message:'You can only send testing emails to your own email address (private@example.invalid)'},{status:403}):Response.json({id:'test'});
+     }
+     throw Error('Unexpected request');
+   };
+   try{
+     const callback=async(claims={},pub=msKey,alg='RS256')=>{
+       patch=claims;key=pub;tokenAlg=alg;
+       const init=await msTarget('/auth/microsoft?remember=1');
+       start=new URL(init.headers.get('location')).searchParams;
+       assert.equal(start.get('scope'),'openid email profile');
+       const path='/auth/microsoft/return?code=test&state='+start.get('state');
+       const response=await msTarget(path,cookies(init));
+       assert.match((await msTarget(path,cookies(init))).headers.get('location'),/reason=expired/);
+       return response;
+     };
+     for(const args of [[{tid:'wrong'}],[{iss:'https://untrusted.invalid'}],[{nonce:'invalid'}],[{aud:'invalid'}],
+       [{}, {...msKey,alg:'RS512'}],[{}, {...msKey,issuer:'wrong'}],[{}, {...msKey,use:'enc'}],[{},msKey,'HS256']])
+       assert.match((await callback(...args)).headers.get('location'),/reason=validation/);
+     assert.match((await callback({email:null,preferred_username:'no-mail'})).headers.get('location'),/erro=email/);
+     const ret=await callback({email:null,preferred_username:'MS@example.invalid'},{...msKey,issuer:issuer.replace(tenant,'{tenantid}')});
+     assert.equal(ret.headers.get('location'),'/auth/continuar');
+     const step=cookies(ret);
+     const action=async(action,extra={},status=200)=>{
+       const r=await msTarget('/auth/action',step,{action,...extra});
+       assert.equal(r.status,status);return r;
+     };
+     const info=await (await action('state')).json();assert(info.setup&&info.mail);
+     const form={display:'Microsoft test',proof};
+     await action('finish',form,400);
+     const denied=await (await action('send',{},503)).json();
+     assert.match(denied.error,/modo de teste/);assert(!denied.error.includes('@'));
+     await action('finish',{...form,otp:issued},400);
+     clock+=61000;sendError=false;await action('send');
+     await action('finish',{...form,otp:issued==='000000'?'123456':'000000'},400);
+     assert.equal(db.prepare("SELECT count(*) n FROM credentials WHERE email='ms@example.invalid'").get().n,0);
+     const done=await action('finish',{...form,otp:issued});
+     assert.match(done.headers.get('set-cookie'),/Max-Age=2592000/);
+     await action('finish',{...form,otp:issued},409);
+     assert.equal(db.prepare("SELECT count(*) n FROM contact_proofs JOIN credentials USING(sub) WHERE email='ms@example.invalid' AND kind='email'").get().n,1);
+     const returning=await callback({email:'different@example.invalid'});
+     const state=await (await msTarget('/auth/action',cookies(returning),{action:'state'})).json();
+     assert(!state.setup&&!state.mail);assert.equal(state.email,'ms@example.invalid');
+     console.log('OK: Microsoft callback, pinned signature and issuer, test sender, mandatory OTP, one-time use, contact proof and returning account.');
+   }finally{Date.now=oldTime;globalThis.fetch=baseFetch}
+ }
 }finally{globalThis.fetch=originalFetch}
 
 

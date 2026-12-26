@@ -58,7 +58,10 @@ async function identity(jwt,client,nonce,ms=false){
  if(h.alg!=='RS256'||typeof h.kid!=='string'||h.crit)throw Error();
  const response=await directFetch(ms?'https://login.microsoftonline.com/consumers/discovery/v2.0/keys':googleKeys);
  if(!response.ok)throw Error();
- const jwk=(await response.json()).keys.find(k=>k.kid===h.kid&&k.kty==='RSA'&&k.use==='sig'&&k.alg==='RS256');
+ // Entra publishes RSA signing keys without the optional JWK alg. The JWT
+ // header above and the actual verification below remain pinned to RS256.
+ const jwk=(await response.json()).keys.find(k=>k.kid===h.kid&&k.kty==='RSA'&&k.use==='sig'&&
+   (k.alg==='RS256'||(ms&&k.alg===undefined)));
  if(!jwk)throw Error();
  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,un64(parts[2]),encoder.encode(parts[0]+'.'+parts[1])))throw Error();
@@ -67,9 +70,13 @@ async function identity(jwt,client,nonce,ms=false){
    ['accounts.google.com','https://accounts.google.com'].includes(c.iss);
  if(!issuer||c.aud!==client||(c.azp&&c.azp!==client)||c.nonce!==nonce||
     !Number.isInteger(c.exp)||c.exp<=now||!Number.isInteger(c.iat)||c.iat>now+60||c.iat<now-600||
-    typeof c.sub!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(c.sub)||(!ms&&c.email_verified!==true)||typeof c.email!=='string'||!/^[^\s@]+@[^\s@]+$/.test(c.email))throw Error();
- if(ms)c.sub='ms_'+await digest(c.iss+'|'+c.sub);
- else if(c.sub.startsWith('ms_'))throw Error();
+    typeof c.sub!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(c.sub))throw Error();
+ if(ms){
+   c.sub='ms_'+await digest(c.iss+'|'+c.sub);
+   // A suggested address is only a delivery target. A new account must
+   // prove ownership by code. Existing accounts use their stored address.
+   if(!c.email)c.email=c.preferred_username;
+ }else if(c.sub.startsWith('ms_')||c.email_verified!==true||typeof c.email!=='string'||!/^[^\s@]+@[^\s@]+$/.test(c.email))throw Error();
  return c;
 }
 async function handle(req,env){
@@ -97,7 +104,7 @@ async function handle(req,env){
    const state=random(),verifier=random(),nonce=random();
    await env.AUTH.batch([sql('DELETE FROM attempts WHERE expires<=?',now),sql('DELETE FROM logins WHERE expires<=?',now),
      sql('INSERT INTO attempts VALUES(?,?,?,?,?)',await digest(provider+"."+state),nonce,verifier,Number(params.get('remember')==='1'),now+300000)]);
-   const q=new URLSearchParams({client_id:client,redirect_uri:callback,response_type:'code',scope:'openid email',nonce,state,code_challenge:await digest(verifier),code_challenge_method:'S256',prompt:'select_account'});
+   const q=new URLSearchParams({client_id:client,redirect_uri:callback,response_type:'code',scope:ms?'openid email profile':'openid email',nonce,state,code_challenge:await digest(verifier),code_challenge_method:'S256',prompt:'select_account'});
    const invite=params.get('ref')||'';
    return redirect((ms?microsoft+'authorize':'https://accounts.google.com/o/oauth2/v2/auth')+'?'+q,cookie('state',state,300),cookie('invite',/^[a-f0-9]{16}$/.test(invite)?invite:'',600));
  }
@@ -106,20 +113,24 @@ async function handle(req,env){
  const sid=value(req,'session'),sidHash=sid&&browser?await digest(sid+'.'+browser):'';
  const ctx={env,req,path,sql,sidHash,base,value,cookie,redirect};
  if(get&&path==='/auth/'+provider+'/return'){
-   const reset=cookie('state','',0),failed=()=>redirect('/auth/entrar?login=failed',reset);
+   const reset=cookie('state','',0),failed=(reason='expired')=>redirect('/auth/entrar?login=failed&provider='+provider+'&reason='+reason,reset);
    const state=value(req,'state');
-   if(params.has('error')||params.getAll('state').length!==1||params.getAll('code').length!==1||
-      !state||state!==params.get('state')||!params.get('code')||params.get('code').length>4096)return failed();
+   if(params.getAll('state').length!==1||!state||state!==params.get('state'))return failed();
+   if(params.has('error'))return failed(params.get('error')==='access_denied'?'cancelled':'provider');
+   if(params.getAll('code').length!==1||!params.get('code')||params.get('code').length>4096)return failed();
    const a=await sql('DELETE FROM attempts WHERE id=? AND expires>? RETURNING *',await digest(provider+'.'+state),now).first();
    if(!a)return failed();
    try{
      const body=new URLSearchParams({code:params.get('code'),client_id:client,client_secret:ms?env.MICROSOFT_CLIENT_SECRET:env.GOOGLE_CLIENT_SECRET,
        redirect_uri:callback,grant_type:'authorization_code',code_verifier:a.verifier});
      const res=await directFetch(ms?microsoft+'token':'https://oauth2.googleapis.com/token',{method:'POST',body});
-     if(!res.ok)return failed();
+     if(!res.ok){
+       const detail=await res.json().catch(()=>({}));
+       return failed(detail?.error==='invalid_client'?'configuration':detail?.error==='invalid_grant'?'expired':'provider');
+     }
      const who=await identity((await res.json()).id_token,client,a.nonce,ms);
      return await access(ctx,{sub:who.sub,email:who.email,method:provider,remember:a.remember});
-   }catch{return failed()}
+   }catch{return failed('validation')}
  }
  const auth=path.startsWith('/auth/');
  const api=path.startsWith('/api/');

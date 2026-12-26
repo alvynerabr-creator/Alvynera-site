@@ -2,7 +2,7 @@
 // Both navigation and direct links use the same list of public destinations.
 const publicPages = new Set(['login','plans','pulse','explore']);
 const publicActions = new Set([
-  'backChat','explore','plans','pulse','account','login','google','microsoft','sync',
+  'backChat','explore','plans','pulse','account','login','sync',
   'close','dismiss','new','start','send','copy','editMessage','revision','reuse','guestInfo'
 ]);
 const collectionPages = ['achievements','badges','titles'];

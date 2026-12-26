@@ -278,13 +278,6 @@ function extrasAction(a,v){
     case 'quotaBuy':{const q=quotaGoods[v];payChoice({sku:'quota:'+v,title:q.name,cost:v==='reset'?resetCost(activeQuota()):q.price});break}
     case 'contribute':payChoice({sku:'support:'+v,title:'Apoio ao ALV Pulse',cost:Number(v)});break;
     case 'verify':mutateProfile('verify',{id:v});break;
-    case 'microsoft':case 'google':if((a==='google'||config.microsoft)&&config.host&&new URL(config.host).protocol==='https:'){
-      let ref='';try{ref=localStorage.getItem('alvynera-invite')||''}catch{}
-      const target=new URL('/auth/'+a,config.host);
-      if($('#rememberMe')?.checked)target.searchParams.set('remember','1');
-      if(/^[a-f0-9]{16}$/.test(ref))target.searchParams.set('ref',ref);
-      location.assign(target.href);
-    }break;
     case 'logout':leaveAccount(false);break;
     case 'logoutAll':confirmBox('Sair de todos os aparelhos?','As sessões da Alvynera serão encerradas, inclusive esta.',()=>leaveAccount(true));break;
     case 'makeCode':mutateProfile('family',{action:'invite'});break;
@@ -306,7 +299,7 @@ function extrasAction(a,v){
 }
 function initReferral(){
   const params=new URLSearchParams(location.search),ref=params.get('ref'),receipt=params.get('receipt');
-  if(params.get('login')==='failed'){history.replaceState(null,'',location.pathname+'#conta');toast('Não foi possível entrar com o Google. Tente novamente.',true)}
+  if(params.get('login')==='failed'){history.replaceState(null,'',location.pathname+'#entrar')}
   if(ref&&/^[a-f0-9]{16}$/.test(ref))try{localStorage.setItem('alvynera-invite',ref)}catch{}
   if(onSite&&receipt&&/^[a-f0-9]{32}$/.test(receipt)){
     history.replaceState(null,'','/#conta');

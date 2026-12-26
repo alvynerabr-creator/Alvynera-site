@@ -17,7 +17,7 @@ async function openPage(url,storage=new Map()){
     });
     return nodes.get(key);
   }
-  const document={documentElement:{dataset:{}},querySelector:get,querySelectorAll:()=>[],addEventListener:(key,fn)=>{events[key]=fn}};
+  const document={createTreeWalker:()=>({nextNode:()=>false}),documentElement:{dataset:{}},querySelector:get,querySelectorAll:()=>[],addEventListener:(key,fn)=>{events[key]=fn}};
   const location=Object.assign(new URL(url),{replace:v=>changes.push(v),assign:v=>changes.push(v),reload:()=>changes.push('reload')});
   const history={replaceState(a,b,v){location.hash=v.startsWith('#')?v:''}};
   const mock={me:{signed:false}};
@@ -29,7 +29,7 @@ async function openPage(url,storage=new Map()){
     const result={config:{host,access:true},me:mock.me,pulse:{total:0,ranking:[]},catalog:{products:[]}}[key];
     return result?Response.json(result):Response.json({error:'unauthorized'},{status:401});
   };
-  const ctx=vm.createContext({document,location,history,fetch,URL,URLSearchParams,structuredClone,crypto,TextEncoder,TextDecoder,FormData,
+  const ctx=vm.createContext({NodeFilter:{SHOW_TEXT:4},document,location,history,fetch,URL,URLSearchParams,structuredClone,crypto,TextEncoder,TextDecoder,FormData,
     setTimeout:noop,setInterval:noop,clearTimeout:noop,requestAnimationFrame:noop,matchMedia:()=>({matches:false}),
     window:{matchMedia:()=>({matches:false}),addEventListener:noop},innerWidth:360,
     localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
@@ -54,25 +54,13 @@ const returning=await openPage(pages,storage);
 assert.equal(returning.changes.at(-1),host+'/');
 assert(!returning.requests.includes('me'));
 const account=await openPage(host+'/#entrar');
-assert.match(account.get('#market').innerHTML,/rememberMe/);
-assert.doesNotMatch(account.get('#market').innerHTML,/data-do="microsoft"/);
-account.run('config.microsoft=true;shopView()');
-const panel=account.get('#market').innerHTML;
+assert.deepEqual(account.changes,[host+'/auth/entrar']);
+assert.doesNotMatch(account.get('#market').innerHTML,/data-do="(google|microsoft)"|type="password"/);
 assert.doesNotMatch(account.get('#top').innerHTML,/data-do="(explore|login)"|<nav/);
 assert.match(account.get('#top').innerHTML,/data-do="backChat"/);
-assert.match(panel,/data-do="google"[^>]*><svg[^>]+aria-hidden="true"[^>]*><path fill="#4285F4"/);
-assert.match(panel,/data-do="microsoft"[^>]*><svg[^>]+aria-hidden="true"[^>]*><path fill="#f25022"/);
-assert(panel.includes('href="'+host+'/auth/entrar"'));
-account.get('#rememberMe').checked=true;
-await account.click('microsoft');
-assert.equal(account.changes.pop(),host+'/auth/microsoft?remember=1');
-await account.click('google');
-assert.equal(account.changes.pop(),host+'/auth/google?remember=1');
-account.get('#rememberMe').checked=false;
-await account.click('google');
-assert.equal(account.changes.pop(),host+'/auth/google');
-await account.click('microsoft');
-assert.equal(account.changes.pop(),host+'/auth/microsoft');
+account.changes.length=0;
+const referral=await openPage(host+'/#entrar',new Map([['alvynera-invite','a123456789abcdef'],['alv-ui-lang','es']]));
+assert.deepEqual(referral.changes,[host+'/auth/entrar?ref=a123456789abcdef&lang=es']);
 const member={signed:true,vaultId:'a',expires:Date.now()+3600000,profile:{band:'adult',characters:true,requests:[]},
  wallet:{items:[],ledger:[],plan:5,expires:Date.now()+60000,quota:{limit:2400,left:2399,extra:0}}};
 const {run,get,click,mock,changes}=account;
@@ -113,4 +101,4 @@ mock.me={signed:false};
 await assert.rejects(run("api('denied')"),/unauthorized/);
 assert.equal(run('session.signed'),false);
 assert.match(changes.pop(),/^\/\?out=/);
-console.log('OK: navigation, profile, drafts, old model IDs, Google opt-in, first-party session recovery and revocation.');
+console.log('OK: navigation, profile, drafts, old model IDs, single account page, first-party session recovery and revocation.');
