@@ -1,4 +1,6 @@
 // This module runs only on the private account origin. Never log bodies or credentials.
+import {deliverCode,emailOK,mailReady} from './mail.mjs';
+export {mailReady};
 import {contactAction} from './contacts.mjs';
 import {matrixForAuthenticator} from './qr.mjs';
 import {accessScript,accessCss} from './access-ui.mjs';
@@ -16,9 +18,7 @@ function base32(input){
 }
 const code=()=>base32(rand(10));
 const cleanCode=t=>typeof t==='string'?t.toUpperCase().replace(/[\s-]/g,''):'';
-const emailOK=t=>typeof t==='string'&&t.length<=254&&/^[^\s@,;<>]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(t);
 const nameOK=t=>typeof t==='string'&&t.trim().length>=2&&t.length<=36&&!/[\p{Cc}\p{Cf}<>]/u.test(t);
-export const mailReady=e=>!!e.RESEND_API_KEY&&emailOK(e.ALV_EMAIL_FROM);
 // The client ID is public in the redirect. Never forward a misplaced credential.
 const appId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const msReady=e=>typeof e.MICROSOFT_CLIENT_ID==='string'&&appId.test(e.MICROSOFT_CLIENT_ID)&&
@@ -117,23 +117,14 @@ export async function access(c,identity){
    const otp=String(sample%1000000).padStart(6,'0');
    const payload=await mac(env,'email:'+id+':'+otp);
    await draft(id,sub,payload,300000);
-   let r;
-   try{r=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(7000),
-      headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({from:env.ALV_EMAIL_FROM,to:[email],subject:contact?'Confirme seu e-mail na Alvynera':'Confirmação de acesso à Alvynera',text:(contact?'Seu código para confirmar o e-mail é ':'Seu código é ')+otp+'. Ele vale por 5 minutos. Não compartilhe. Se não foi você, ignore este e-mail e revise a segurança da sua conta.'})});
-   }catch{}
-   if(!r?.ok){
-     // Never return Resend's raw message. It can contain the operator's address.
-     const detail=r?await r.json().catch(()=>null):null;
-     const reason=String(detail?.message||'');
-     const testing=r?.status===403&&/only send testing emails/i.test(reason);
-     const sender=r?.status===403&&/domain.*not verified/i.test(reason);
-     const unavailable=r?.status===401||r?.status===403;
+   const result=await deliverCode(env,email,otp,contact);
+   if(result!=='sent'){
      await batch([sql('DELETE FROM auth_drafts WHERE id=? AND sub=? AND payload=?',id,sub,payload),record(sub,'mailFailed')]);
-     if(testing)return fail('O envio está em modo de teste. A Alvynera precisa verificar um domínio para enviar códigos a este endereço.',503);
-     if(sender)return fail('O domínio de envio da Alvynera ainda não foi verificado. O código não foi enviado.',503);
-     if(unavailable)return fail('O serviço de e-mail recusou o envio da Alvynera. Avise o suporte.',503);
-     if(r?.status===429)return fail('O serviço de e-mail atingiu o limite de envios. Tente mais tarde.',429);
+     if(result==='testing')return fail('O envio está em modo de teste. A Alvynera precisa verificar um domínio para enviar códigos a este endereço.',503);
+     if(result==='sender')return fail('O domínio de envio da Alvynera ainda não foi verificado. O código não foi enviado.',503);
+     if(result==='address')return fail('O serviço recusou o endereço de destino. Confira seu e-mail ou fale com o suporte.',503);
+     if(result==='auth')return fail('O serviço de e-mail recusou o envio da Alvynera. Avise o suporte.',503);
+     if(result==='limit')return fail('O serviço de e-mail atingiu o limite de envios. Tente mais tarde.',429);
      return fail('Não foi possível enviar o código. Aguarde um minuto e tente novamente.',503);
    }
    await record(sub,'mailSent').run();

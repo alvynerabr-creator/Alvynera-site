@@ -47,7 +47,11 @@
 <section>
 <h2 id="codigos"><span>3</span> Códigos de confirmação</h2>
 <p>Na <a href="https://dash.cloudflare.com/" rel="noopener noreferrer" target="_blank">Cloudflare ↗</a>, abra <b>Workers &amp; Pages → alvynera-contas → Configurações → Variáveis e segredos</b>. Adicione as chaves como segredos. Nunca envie valores secretos por mensagem ou captura de tela.</p>
-<h3>E-mail</h3>
+<h3>Gmail sem domínio próprio</h3>
+<p>Use uma conta de suporte dedicada. Ative a verificação em duas etapas e gere uma <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">senha de app ↗</a> para a Alvynera.</p>
+<p>Em <code>ALV_GMAIL_USER</code>, informe o Gmail completo como texto. Em <code>ALV_GMAIL_APP_PASSWORD</code>, escolha <b>Segredo</b> e cole a senha de app de 16 caracteres. Nunca use a senha normal do Gmail. Clique em <b>Implantar</b>.</p>
+<h3>Resend com domínio verificado</h3>
+<p>O Worker usa o Resend somente quando a senha de app do Gmail está ausente.</p>
 <p>No <a href="https://resend.com/domains" rel="noopener noreferrer" target="_blank">Resend ↗</a>, verifique seu domínio e crie uma <a href="https://resend.com/api-keys" rel="noopener noreferrer" target="_blank">chave de envio ↗</a>. Use <code>RESEND_API_KEY</code> para a chave e <code>ALV_EMAIL_FROM</code> para o endereço remetente desse domínio, sem nome de exibição.</p>
 <h3>Celular por SMS</h3>
 <p>No <a href="https://console.twilio.com/" rel="noopener noreferrer" target="_blank">Twilio ↗</a>, crie um serviço <b>Verify</b> com código de seis dígitos. Confira o custo e os países autorizados para envio antes de ativar.</p>

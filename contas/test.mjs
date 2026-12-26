@@ -4,7 +4,65 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import gateway from './gateway.mjs';
 import {totp} from './access.mjs';
+import {deliverCode,mailReady} from './mail.mjs';
+import {registerHooks} from 'node:module';
 import {generateKeyPairSync,sign,createHash} from 'node:crypto';
+// Node 24 fixture for the Worker-only socket. No external connections.
+const smtpHooks=registerHooks({resolve(name,ctx,next){
+ if(name==='cloudflare:sockets')return {shortCircuit:true,url:'data:text/javascript,export const connect=(...args)=>globalThis.smtpFixture(...args)'};
+ return next(name,ctx);
+}});
+const gmail={ALV_GMAIL_USER:'fixture@gmail.com',ALV_GMAIL_APP_PASSWORD:'abcd efgh ijkl mnop'};
+const smtp={commands:[],connections:0,closes:0,rejectAt:0,failure:'',target:null};
+globalThis.smtpFixture=(address,options)=>{
+ smtp.target={address,options};smtp.connections++;smtp.commands=[];
+ let stream;
+ const reply=text=>{
+  const bytes=new TextEncoder().encode(text+'\r\n');
+  stream.enqueue(bytes.slice(0,2));stream.enqueue(bytes.slice(2));
+ };
+ const readable=new ReadableStream({start(c){stream=c;reply('220 smtp.gmail.com ready')}});
+ const writable=new WritableStream({write(bytes){
+  const command=new TextDecoder().decode(bytes);
+  const n=smtp.commands.push(command);
+  const replies=['250-smtp.gmail.com\r\n250-AUTH PLAIN LOGIN\r\n250 OK','235 accepted','250 OK','250 OK','354 go','250 queued','221 bye'];
+  if(n===smtp.rejectAt&&smtp.failure==='EOF')return stream.close();
+  reply(n===smtp.rejectAt?smtp.failure:replies[n-1]);
+ }});
+ return {readable,writable,opened:Promise.resolve(),closed:Promise.resolve(),async close(){smtp.closes++}};
+};
+const readMail=()=>Buffer.from(smtp.commands[5].split('\r\n\r\n')[1].split('\r\n.')[0],'base64').toString('utf8');
+{
+ const fallback={RESEND_API_KEY:'fixture',ALV_EMAIL_FROM:'onboarding@resend.dev'};
+ const both={...fallback,...gmail};
+ const oldFetch=globalThis.fetch;
+ let httpCalls=0;
+ globalThis.fetch=async()=>{httpCalls++;throw Error()};
+ try{
+  assert(mailReady(gmail)&&mailReady(both)&&mailReady(fallback));
+  assert(!mailReady({...both,ALV_GMAIL_APP_PASSWORD:'bad'}));
+  assert(!mailReady({...gmail,ALV_GMAIL_USER:'from@example.invalid'}));
+  for(const address of ['to@example.invalid\r\nBcc:bad@example.invalid','two@a.invalid,more@b.invalid','a\0b@example.invalid','bad..one@example.invalid']){
+   assert.notEqual(await deliverCode(both,address,'012345',true),'sent');
+  }
+  assert.equal(smtp.connections,0);
+  const send=()=>deliverCode(both,'to+tag@example.invalid','012345',true);
+  assert.equal(await send(),'sent');
+  assert.deepEqual(smtp.target,{address:{hostname:'smtp.gmail.com',port:465},options:{secureTransport:'on'}});
+  assert.match(smtp.commands[0],/^EHLO /);
+  assert.equal(smtp.commands[1],'AUTH PLAIN '+btoa('\0fixture@gmail.com\0abcdefghijklmnop')+'\r\n');
+  assert.deepEqual(smtp.commands.slice(2,5),['MAIL FROM:<fixture@gmail.com>\r\n','RCPT TO:<to+tag@example.invalid>\r\n','DATA\r\n']);
+  assert.match(smtp.commands[5],/From: Alvynera Support <fixture@gmail.com>/);
+  assert.match(smtp.commands[5],/\r\n\.\r\n$/);
+  assert.match(readMail(),/confirmar o e-mail é 012345.*5 minutos/);
+  for(const [stage,failure,status] of [[2,'535 private information','auth'],[4,'550 private information','address'],[6,'452 rate','limit'],[6,'EOF','failed'],[6,'bad response','failed']]){
+   smtp.rejectAt=stage;smtp.failure=failure;
+   assert.equal(await send(),status);assert.equal(smtp.commands.length,stage);
+  }
+  assert.equal(smtp.connections,smtp.closes);assert.equal(httpCalls,0);
+  console.log('OK: Gmail TLS, MIME, fragmented SMTP, delivery rejection, disconnect and no duplicate fallback.');
+ }finally{smtp.rejectAt=0;globalThis.fetch=oldFetch}
+}
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
 const origin='https://auth.invalid',env={ALV_AUTH_KEY:crypto.randomUUID()+crypto.randomUUID(),ALV_ACCOUNT_ORIGIN:origin,GOOGLE_CLIENT_ID:'fixture.invalid',GOOGLE_CLIENT_SECRET:crypto.randomUUID(),ALV_GATEWAY_SECRET:crypto.randomUUID()+crypto.randomUUID(),
@@ -301,7 +359,7 @@ try{
    const msTarget=(path,cookie='',payload)=>gateway.fetch(new Request(origin+path,{method:payload?'POST':'GET',
      headers:{origin,cookie,'sec-fetch-site':payload?'same-origin':'cross-site','x-alvynera':'1','content-type':'application/json'},
      body:payload?JSON.stringify(payload):undefined}),options);
-   let key,patch,start,tokenAlg,sendError=true,issued,clock=Date.now();
+   let key,patch,start,tokenAlg,issued,clock=Date.now();
    Date.now=()=>clock;
    globalThis.fetch=async(url,req)=>{
      assert.equal(req.redirect,'manual');
@@ -319,7 +377,7 @@ try{
      if(url==='https://api.resend.com/emails'){
        const mail=JSON.parse(req.body);assert.deepEqual(mail.to,['ms@example.invalid']);
        issued=mail.text.match(/\d{6}/)[0];
-       return sendError?Response.json({message:'You can only send testing emails to your own email address (private@example.invalid)'},{status:403}):Response.json({id:'test'});
+       return Response.json({message:'You can only send testing emails to your own email address (private@example.invalid)'},{status:403});
      }
      throw Error('Unexpected request');
    };
@@ -351,7 +409,12 @@ try{
      const denied=await (await action('send',{},503)).json();
      assert.match(denied.error,/modo de teste/);assert(!denied.error.includes('@'));
      await action('finish',{...form,otp:issued},400);
-     clock+=61000;sendError=false;await action('send');
+     clock+=61000;Object.assign(options,gmail);smtp.rejectAt=2;smtp.failure='535 sensitive';
+     const failed=await (await action('send',{},503)).json();
+     assert.match(failed.error,/recusou/);assert(!failed.error.includes('sensitive'));
+     clock+=61000;smtp.rejectAt=0;await action('send');
+     assert.equal(smtp.commands[3],'RCPT TO:<ms@example.invalid>\r\n');
+     issued=readMail().match(/Seu código é (\d{6})/)[1];
      await action('finish',{...form,otp:issued==='000000'?'123456':'000000'},400);
      assert.equal(db.prepare("SELECT count(*) n FROM credentials WHERE email='ms@example.invalid'").get().n,0);
      const done=await action('finish',{...form,otp:issued});
@@ -364,7 +427,7 @@ try{
      console.log('OK: Microsoft callback, pinned signature and issuer, test sender, mandatory OTP, one-time use, contact proof and returning account.');
    }finally{Date.now=oldTime;globalThis.fetch=baseFetch}
  }
-}finally{globalThis.fetch=originalFetch}
+}finally{globalThis.fetch=originalFetch;smtpHooks.deregister();delete globalThis.smtpFixture}
 
 
 // Test the mobile helper in a local DOM fixture. Never print a generated value.
