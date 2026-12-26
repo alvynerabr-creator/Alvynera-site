@@ -83,7 +83,7 @@ function initStore(){
 async function api(path,data){
   const form=data instanceof FormData;
   const res=await fetch(siteOrigin+'/api/'+path,{method:data?'POST':'GET',credentials:onSite?'same-origin':'omit',cache:'no-store',
-    signal:['me','config'].includes(path)?globalThis.AbortSignal?.timeout?.(12000):undefined,
+    signal:['me','config','quota-activity'].includes(path)?globalThis.AbortSignal?.timeout?.(12000):undefined,
     headers:data?{'X-Alvynera':'1',...(form?{}:{'Content-Type':'application/json'})}:{},
     body:data?(form?data:JSON.stringify(data)):undefined});
   if(res.status===401){
@@ -196,8 +196,8 @@ function shopView(){
   if(['forum','market','publish'].includes(shopTab)&&!communityAccess()){
     html($('#market'),`${top}<div class="storePage"><div class="marketTitle"><h1>${t(names[shopTab])}</h1></div>
     <section class="surface staffLocked">${icon('LockKeyhole')}<h2>${session.restriction?'Conta suspensa':'Área para maiores de 12 anos'}</h2>
-    <p>${session.restriction?'Consulte sua conta para recorrer.':!profile()?'Confirme que você tem 13 anos ou mais para entrar. '+(session.age?'':'A verificação de idade ainda está indisponível.'):'Esta seção fica indisponível para a sua faixa etária.'}</p>
-    ${actionBtn('account',!session.restriction&&!profile()?'Ver verificação de idade':'Minha conta','ShieldCheck')}</section></div>`);return;
+    <p>${session.restriction?'Consulte sua conta para recorrer.':!profile()?'Esta função exige idade confirmada. Novas verificações estão indisponíveis.':'Esta seção fica indisponível para a sua faixa etária.'}</p>
+    ${actionBtn('account','Minha conta','ShieldCheck')}</section></div>`);return;
   }
   html($('#market'),`${top}<div class="storePage">
      ${session.signed?sectionTabs(names):''}
@@ -301,7 +301,7 @@ function planPage(){
     <div class="plansGrid">${plans.map((p,i)=>`<div class="planBox level${i} ${active===i?'currentPlan':''}">
      <div class="flex">${icon(p.icon)}<h3>${t(p.title)}</h3></div>
      <div class="planAmount">${priceBlock(p)}</div>
-     <b>${num(p.limit)} ${t('pontos por dia')}</b>
+     <b>${i?'':guestQuota+' → '}${num(p.limit)} ${t('pontos por dia')}</b>
      <p>${t(p.bonus)}</p>
      <small class="planModels">${planModels(i)}</small>
 
@@ -429,7 +429,7 @@ function checkout(p,tier=0){
 }
 function publishPage(){
   if(isGuest())return accountPanel();
-  if(session.signed&&!profile()?.publish)return `<div class="marketTitle"><h1>Publicar produto</h1></div><div class="notice guestNotice">${!profile()?'Verifique sua idade antes de publicar.':band()==='child'?'Publicação indisponível nesta faixa etária.':'Peça ao responsável para autorizar publicações.'} ${openAccount()}</div>`;
+  if(session.signed&&!profile()?.publish)return `<div class="marketTitle"><h1>Publicar produto</h1></div><div class="notice guestNotice">${!profile()?'Esta função exige idade confirmada. Novas verificações estão indisponíveis.':band()==='child'?'Publicação indisponível nesta faixa etária.':'Peça ao responsável para autorizar publicações.'} ${openAccount()}</div>`;
   const gate=onGithub?external('#publicar','Abrir envio online'):onSite&&!session.signed?loginLink('#publicar'):'';
   const draft=bank().pendingForm;
   const history=session.mine||[];

@@ -74,6 +74,12 @@ try{
  const pending={...env,GOOGLE_CLIENT_SECRET:undefined};
  assert.deepEqual(await (await setup('/auth/ready',pending)).json(),{ready:false,microsoft:false,access:false});
  assert.deepEqual(await (await setup('/auth/ready',env)).json(),{ready:true,microsoft:false,access:true});
+ const msConfig={...env,MICROSOFT_CLIENT_ID:'test-client',MICROSOFT_CLIENT_SECRET:'test-secret',RESEND_API_KEY:'test-mail',ALV_EMAIL_FROM:'mail@example.invalid'};
+ assert.equal((await (await setup('/auth/ready',msConfig)).json()).microsoft,true);
+ const microsoftUrl=new URL((await setup('/auth/microsoft',msConfig)).headers.get('location'));
+ assert.equal(microsoftUrl.origin+microsoftUrl.pathname,'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize');
+ assert.equal(microsoftUrl.searchParams.get('redirect_uri'),origin+'/auth/microsoft/return');
+ assert(!microsoftUrl.href.includes('test-secret'));
  assert.equal(await (await target('/')).text(),'Alvynera');
  const refused=await target('/api/config');
  assert.equal(refused.status,503);
@@ -237,6 +243,10 @@ try{
  }
  node('origin').value='https://login.example.edu/';node('origin').input();await node('copyUri').onclick();
  assert.equal(copied,'https://login.example.edu/auth/google/return');
+ await node('copyMsUri').onclick();
+ assert.equal(copied,'https://login.example.edu/auth/microsoft/return');
+ node('origin').value='https://invalid/path';node('origin').input();
+ assert.equal(node('msUri').textContent,'');assert(node('result').hidden);
  node('generate').onclick();await node('copySecret').onclick();
  assert(/^[A-Za-z0-9_-]{43}$/.test(copied));assert.equal(node('key').type,'password');
  events.pagehide();assert.equal(node('key').value,'');

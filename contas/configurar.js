@@ -11,7 +11,7 @@ function feedback(message){
 function update(){
  const address=input.value.trim();
  el('result').hidden=true;
- el('uri').textContent='';
+ el('uri').textContent='';el('msUri').textContent='';
  el('hint').textContent=address?'Use apenas a origem HTTPS do Worker, sem caminho, e-mail ou credenciais.':hint;
  if(!/^https:\/\/[a-z0-9.-]+\/?$/i.test(address))return;
  let u;
@@ -19,6 +19,7 @@ function update(){
  if(!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(u.hostname))return;
  if(/(^|\.)(github\.io|chatgpt\.site|seudominio\.com|example\.(org|com|net)|invalid|localhost|test)$/.test(u.hostname))return;
  el('uri').textContent=u.origin+'/auth/google/return';
+ el('msUri').textContent=u.origin+'/auth/microsoft/return';
  el('result').hidden=false;
  el('hint').textContent='ALV_ACCOUNT_ORIGIN = '+u.origin;
 }
@@ -32,6 +33,7 @@ async function copy(text){
  catch{feedback('O navegador bloqueou a cópia. Selecione o texto para copiar.')}
 }
 input.addEventListener('input',update);
+el('copyMsUri').onclick=()=>copy(el('msUri').textContent);
 el('copyUri').onclick=()=>copy(el('uri').textContent);
 el('generate').onclick=()=>{
  if(!window.isSecureContext||window.top!==window.self||!window.crypto?.getRandomValues){

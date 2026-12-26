@@ -615,3 +615,12 @@ html[lang=es] .nav kbd{display:none}
  .cropActions .link{grid-column:1/-1;margin:0}
  .photoRow{flex-wrap:wrap;gap:10px}
 }
+
+.quotaPath{margin:0 0 20px;border-color:#93ebd62b;background:linear-gradient(125deg,#14313c,#111e30)}
+.quotaPath h3{margin:0}
+.quotaPath .row{flex-wrap:wrap;gap:10px}
+.quotaPath .row b,.quotaPath .row>svg{color:var(--mint)}
+.quotaPath .row span{flex:1 1 136px}
+.quotaPath .row .btn{min-height:42px}
+.quotaPath p{max-width:68ch;line-height:1.55}
+.quotaPath small{display:block;line-height:1.55;margin:8px 0}

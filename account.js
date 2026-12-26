@@ -9,7 +9,7 @@ const hasChar=()=>session.signed&&!session.restriction&&profile()?.characters&&s
 const groupPrice=(label,coins,body)=>`<div class="row"><div><b>${label}</b><small>${body}</small></div>${priceBlock({price:coins})}</div>`;
 const actionBtn=(a,l,i,v='',css='btn')=>`<button type="button" class="${css}" data-do="${a}" data-v="${esc(v)}">${i?icon(i):''}${esc(t(l))}</button>`;
 const openAccount=()=>actionBtn('account',session.signed?'Minha conta':'Entrar','UserRound','','btn');
-const gateMessage=()=>!session.signed?'Entre em uma conta para comprar ou resgatar moedas.':!profile()?'Verifique sua idade para continuar.':band()==='child'?'Compras e vendas ficam desativadas para esta faixa etária.':'Vincule uma conta responsável para continuar.';
+const gateMessage=()=>!session.signed?'Entre em uma conta para comprar ou resgatar moedas.':!profile()?'Esta função exige idade confirmada. Novas verificações estão indisponíveis.':band()==='child'?'Compras e vendas ficam desativadas para esta faixa etária.':'Vincule uma conta responsável para continuar.';
 function gate(){
   if(isGuest()){enterShop('login');return false}
   if(session.restriction){toast('Conta suspensa. Consulte Minha conta para recorrer.',true);return false}
@@ -97,7 +97,7 @@ function meter(){
 // Only the chat simulator includes demo credit. Store credit and the actual quota are separate.
 const activeQuota=()=>{
  if(isGuest())return {limit:guestQuota,used:0,left:guestQuota,extra:0,reset:false};
- const q=session.wallet?.quota||{limit:plans[0].limit,used:0,left:plans[0].limit,extra:0,reset:false};
+ const q=session.wallet?.quota||{limit:guestQuota,used:0,left:guestQuota,extra:0,reset:false};
  if(q.blocked)return {...q,left:0};
  const bonus=q.demoChat===1?1:0;
  return {...q,extra:q.extra+bonus,left:q.left+bonus};
@@ -117,21 +117,59 @@ function accessPanel(q){
    ${q.sharedUsed?'<small>'+num(q.sharedUsed)+' '+t('pontos já usados hoje neste navegador antes da troca de conta.')+'</small>':''}
  </div></div>`;
 }
+// Only successful foreground interactions. No message, title, attachment or prompt leaves the browser.
+let activityRequest=null,activityDelay={};
+async function trackQuotaActivity(action){
+ const q=session.wallet?.quota,p=q?.progress,vaultId=session.vaultId;
+ if(!session.signed||!vaultId||!p||q.blocked||session.restriction||document.hidden||
+    p.days>=p.goal||(p.today==='counted'&&p.day===dayKey())||activityRequest===vaultId)return;
+ const started=Date.now();
+ if(activityDelay.id===vaultId&&activityDelay.day===dayKey(started)&&started<activityDelay.until)return;
+ activityRequest=vaultId;
+ try{
+   const {quota}=await api('quota-activity',{action,vaultId});
+   if(!session.signed||session.vaultId!==vaultId||session.wallet?.quota!==q)return;
+   activityDelay={id:vaultId,day:quota.progress?.day,until:started+(quota.progress?.waitMs||0)};
+   session.wallet.quota=quota;
+   applyPlan();side();updateSend();
+   if(shopTab==='limits')shopView();
+   if(quota.progress?.days>p.days)toast(t('Dia ativo registrado')+' · '+quota.progress.base+' '+t('pontos por dia'));
+ }catch{
+   if(session.vaultId===vaultId)toast('Não foi possível registrar a atividade. Tente novamente.',true);
+ }finally{if(activityRequest===vaultId)activityRequest=null}
+}
+function progressPanel(p){
+ if(!p)return '';
+ const full=p.days>=p.goal;
+ const status=p.day===dayKey()?p.today:'idle';
+ return `<section class="surface quotaPath">
+   <div class="flex">${icon(full?'Check':'Gauge','mint')}<h3>${t(full?'Cota grátis completa':'Desbloqueie mais pontos')}</h3></div>
+   <div class="row"><span>${p.days} / ${p.goal} ${t('dias ativos')}</span><b>${p.base} / ${p.max} ${t('pontos por dia')}</b></div>
+   <progress class="missionMeter" aria-label="${t('dias ativos')}" value="${p.days}" max="${p.goal}"></progress>
+   ${full?'':`<p><b class="mint">${t(status==='counted'?'Hoje já contou':status==='started'?'Primeira ação registrada':'Dia ainda não registrado')}</b> · ${t('Próximo limite')} ${p.next}</p>
+     <p>Envie mensagens, salve prompts ou aplique contexto. Faça duas ações com pelo menos um minuto de intervalo no mesmo dia. Os dias não precisam ser seguidos.</p>
+     <small>O cálculo usa o tipo e a hora da ação, inclusive no chat temporário. O conteúdo fica no aparelho.</small>
+     <div class="row"><span>Descrição do perfil · −5 dias</span>${p.bio?icon('Check','mint'):actionBtn('settings','Editar perfil','Pencil')}</div>
+     <div class="row"><span>Verificação em duas etapas · −5 dias</span>${p.security?icon('Check','mint'):actionBtn('security','Segurança','ShieldCheck')}</div>
+     <small>A descrição pode ser privada. Para a segunda etapa, use o aplicativo autenticador ou o código por e-mail.</small>`}
+ </section>`;
+}
 function limitPage(){
   const q=activeQuota();
   if(q.blocked)return `<div class="marketTitle"><h1>Cota de uso</h1></div>${accessPanel(q)}`;
   return `<div class="marketTitle"><div><h1>Cota de uso</h1><p>Pontos por dia · renovação à meia-noite de Brasília</p></div></div>
     <div class="balance"><div><span>Disponíveis hoje</span><h2>${num(q.left)} / ${num(q.limit+q.extra)} ${t('pontos')}</h2></div><span>${num(q.extra)} ${t('pontos extras')}</span></div>
     <div class="notice">${icon('Info')}<span>A IA está offline. A estimativa não desconta pontos. Com a cota cheia, a redefinição fica bloqueada.</span></div>
+    ${progressPanel(q.progress)}
     ${accessPanel(q)}
     ${adBanner()}
-    <div class="plansGrid extras">${Object.entries(quotaGoods).map(([k,p])=>{
-      const unavailable=k==='reset'&&(!q.used||q.reset)||k==='raise'&&q.limit>=planNow().limit+250;
+    ${usable()&&!session.restriction?`<div class="plansGrid extras">${Object.entries(quotaGoods).map(([k,p])=>{
+      const unavailable=k==='reset'&&(!q.used||q.reset)||k==='raise'&&q.limit>=(q.progress?.base??planNow().limit)+250;
       return `<article class="planBox"><div class="flex">${icon(p.icon)}<h3>${p.name}</h3></div>
       <p>${p.info}</p><div class="spacer"></div>${k==='reset'&&unavailable?'<small>Preço de referência para 60 pontos</small>':''}
       ${priceBlock({price:k==='reset'&&!unavailable?resetCost(q):p.price})}
       ${unavailable?`<button class="btn" disabled>${k==='reset'?(q.reset?'Já redefinida':'Cota cheia'):'Limite atingido'}</button>`:actionBtn('quotaBuy','Escolher pagamento','ShoppingBag',k,'primary')}</article>`
-    }).join('')}</div>
+    }).join('')}</div>`:''}
     <div class="surface explain"><h3>Como calculamos</h3>
     <p>Uma pergunta curta no Pulse pode custar 1 ponto. O cálculo soma o texto, o contexto, as últimas oito mensagens e o tamanho dos anexos. A cada 1.400 bytes de texto, conte mais um bloco. O modelo e o raciocínio multiplicam a estimativa.</p>
     <div class="row"><span>ALV Pulse 0.0 ×1</span></div><div class="row"><span>Automático e Faísca ×1 · Raio ×1,5 · Aurora ×2 · Eclipse ×3</span></div>
@@ -194,7 +232,7 @@ function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=fa
 function adPanel(){
   if(!session.signed||band()!=='adult'){
     show('Anúncio recompensado',`<div class="content"><h3>30 segundos · 1 ponto de teste</h3><p>Nenhum anúncio pago disponível. A campanha de teste exige conta com 18 anos ou mais e idade verificada.</p>
-    <p>${!session.signed?'Entre para participar. O saldo do visitante permanece em zero.':!profile()?'Verifique sua idade em Minha conta.':'Esta campanha não está disponível para sua faixa etária.'}</p>
+    <p>${!session.signed?'Entre para participar. O saldo do visitante permanece em zero.':!profile()?'Esta função exige idade confirmada. Novas verificações estão indisponíveis.':'Esta campanha não está disponível para sua faixa etária.'}</p>
     <div class="foot">${openAccount()}</div></div>`);return;
   }
   const done=activeQuota().demoChat===1;
@@ -237,18 +275,15 @@ function extrasAction(a,v){
     case 'quotaBuy':{const q=quotaGoods[v];payChoice({sku:'quota:'+v,title:q.name,cost:v==='reset'?resetCost(activeQuota()):q.price});break}
     case 'contribute':payChoice({sku:'support:'+v,title:'Apoio ao ALV Pulse',cost:Number(v)});break;
     case 'verify':mutateProfile('verify',{id:v});break;
-    case 'google':if(config.host&&new URL(config.host).protocol==='https:'){
+    case 'microsoft':case 'google':if((a==='google'||config.microsoft)&&config.host&&new URL(config.host).protocol==='https:'){
       let ref='';try{ref=localStorage.getItem('alvynera-invite')||''}catch{}
-      const target=new URL('/auth/google',config.host);
+      const target=new URL('/auth/'+a,config.host);
       if($('#rememberMe')?.checked)target.searchParams.set('remember','1');
       if(/^[a-f0-9]{16}$/.test(ref))target.searchParams.set('ref',ref);
       location.assign(target.href);
     }break;
     case 'logout':leaveAccount(false);break;
     case 'logoutAll':confirmBox('Sair de todos os aparelhos?','As sessões da Alvynera serão encerradas, inclusive esta.',()=>leaveAccount(true));break;
-    case 'ageStart':confirmAgeStart();break;
-    case 'ageCheck':ageOperation('finish');break;
-    case 'ageCancel':confirmBox('Encerrar verificação?', 'O resultado desta tentativa não será usado. Você poderá iniciar outra depois.',()=>ageOperation('cancel'));break;
     case 'makeCode':mutateProfile('family',{action:'invite'});break;
     case 'pair':case 'useInvite':{
       const family=a==='pair',ref=new URLSearchParams(location.search).get('ref')||localStorage.getItem('alvynera-invite')||'';

@@ -95,9 +95,13 @@ function contextEditor(fromWallet=false){
   <div class="minorActions"><button type="button" data-do="clearChoices" class="link">Limpar seleção</button></div>
   <small>Trechos incluídos ficam copiados nas mensagens salvas.</small>`,'Aplicar contexto',async data=>{
     const note=data.get('note').trim();
-    const applies=!temporary&&(note||chosenClips.length);
+    const applies=note||chosenClips.length;
+    const changed=note!==contextNow().note||JSON.stringify(chosenClips)!==JSON.stringify(contextNow().clips);
     const saved=setContext({note,clips:chosenClips});modal.close();msg.focus();
-    if(applies&&await saved)await goal('context',fromWallet);
+    if(applies&&(temporary||await saved)){
+      if(changed)trackQuotaActivity('context');
+      if(!temporary)await goal('context',fromWallet);
+    }
   });
   function paint(){
     if(!pool.length)return;
@@ -174,8 +178,9 @@ function editPrompt(p={},seed='',fromWallet=false){
     <small>Use {tema} ou {objetivo} para criar campos preenchíveis.</small>`,'Salvar',async data=>{
       const text=data.get('text').trim(),name=data.get('name').trim();
       if(!text||!name)return toast('Preencha os campos.',true);
+      const changed=!p.id||p.text!==text||p.name!==name;
       if(p.id)Object.assign(p,{name,text});else state.prompts.unshift({id:id(),name,text});
-      modal.close();capturePeaks(true);if(await save()){toast('Prompt salvo.');await goal('prompt',fromWallet)}if(shopTab==='achievements'||shopTab==='titles'||shopTab==='hub')shopView();
+      modal.close();capturePeaks(true);if(await save()){if(changed)trackQuotaActivity('prompt');toast('Prompt salvo.');await goal('prompt',fromWallet)}if(shopTab==='achievements'||shopTab==='titles'||shopTab==='hub')shopView();
     })
 }
 function openTemplate(p){

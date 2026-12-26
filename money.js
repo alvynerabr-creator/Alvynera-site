@@ -13,10 +13,11 @@ function accountPanel(){
    <p>Guarde suas conversas, use arquivos e personalize seu perfil.</p>
    ${enabled?`<label class="rememberMe"><input type="checkbox" id="rememberMe" ${$('#rememberMe')?.checked?'checked':''}> Manter a sessão por até 30 dias neste aparelho</label>`:''}
    <button class="primary googleLogin" data-do="google" ${enabled?'':'disabled'}>${icon('Globe')}Entrar com Google</button>
-   ${enabled?(config.access?`<a class="btn provider" href="${other}">Microsoft ou e-mail</a>`:''):
+   ${enabled&&config.microsoft?actionBtn('microsoft','Entrar com Microsoft','Globe','','btn provider'):''}
+   ${enabled?(config.access?`<a class="btn provider" href="${new URL(other,config.host).href}">Entrar com e-mail</a>`:''):
    checkingGoogle?'<p role="status">Verificando o acesso com Google…</p>':
    '<p class="loginStatus" role="status">O login com Google está indisponível no momento. Você pode continuar como visitante.</p><button class="btn" data-do="sync">Tentar de novo</button>'}
-   <small>O Google confirma sua identidade e seu e-mail. Sua senha fica no Google.</small>
+   <small>Use sua conta pessoal para entrar. A senha do provedor fica com ele.</small>
    </section>`;
 }
 function securityPanel(){
@@ -29,7 +30,7 @@ function securityPanel(){
   <p>A senha local protege o histórico deste navegador e é independente da senha da conta.</p></section>`
 }
 function adBanner(){
- if(profile()&&band()!=='adult')return '';
+ if(band()!=='adult'||session.restriction)return '';
  const done=activeQuota().demoChat===1;
  return `<section class="videoCard">
   <div class="videoBadge">${icon('Zap')}</div>

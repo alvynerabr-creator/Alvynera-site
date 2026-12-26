@@ -2,7 +2,7 @@
 // Both navigation and direct links use the same list of public destinations.
 const publicPages = new Set(['login','plans','pulse','explore']);
 const publicActions = new Set([
-  'backChat','explore','plans','pulse','account','login','google','sync',
+  'backChat','explore','plans','pulse','account','login','google','microsoft','sync',
   'close','dismiss','new','start','send','copy','editMessage','revision','reuse','guestInfo'
 ]);
 const collectionPages = ['achievements','badges','titles'];
@@ -32,8 +32,9 @@ function visitorControls(){
 function guestInfo(){
   show('Modo visitante',`<div class="content">
     <p>Sem histórico. Ao recarregar ou sair do site, a conversa e o rascunho desaparecem.</p>
-    <div class="row"><span>Visitante</span><b>${guestQuota} ${t('pontos por dia')}</b></div>
-    <div class="row"><span>Conta grátis</span><b>${plans[0].limit} ${t('pontos por dia')}</b></div>
+    <div class="row"><span>Visitante</span><b>${guestQuota} / ${guestQuota} ${t('pontos')}</b></div>
+    <div class="row"><span>Conta grátis</span><b>${guestQuota} → ${plans[0].limit} ${t('pontos por dia')}</b></div>
+    <p>Com uma conta, aumente o limite em até 30 dias de uso ativo.</p>
     <p>A cota renova à meia-noite de Brasília. Modelos offline não descontam mensagens.</p>
     <p>O custo estimado inclui o texto e até oito mensagens desta conversa.</p>
   </div>`);
@@ -74,7 +75,7 @@ function securityPage(){
 
 function quotaButton(){
   const q=state.usage;
-  return `<button type="button" id="quota" class="${q.left<=5?'empty':''}" data-do="limits">
+  return `<button type="button" id="quota" class="${q.left<=q.limit*0.1?'empty':''}" data-do="limits">
     ${icon('Gauge')}<span class="spacer">Cota de uso</span><b>${num(q.left)} / ${num(q.limit)}</b>
     <progress aria-hidden="true" value="${Math.max(0,q.left)}" max="${Math.max(1,q.limit)}"></progress>
   </button>`;

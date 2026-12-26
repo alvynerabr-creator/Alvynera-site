@@ -2551,3 +2551,25 @@ Object.assign(translations,{
  'As conversas com personagens estão em preparação.':['Character chats are in development.','Los chats con personajes están en desarrollo.'],
  'Finalize seu cadastro para ativar a senha.':['Finish signing up to enable your password.','Completa el registro para activar tu contraseña.']
 });
+
+Object.assign(translations,{
+ 'Esta função exige idade confirmada. Novas verificações estão indisponíveis.':['A verified age is required. New age checks are unavailable.','Se requiere una edad verificada. No hay verificaciones nuevas disponibles.'],
+ 'Use sua conta pessoal para entrar. A senha do provedor fica com ele.':['Sign in with your personal account. Your provider keeps your provider password.','Usa tu cuenta personal. Tu contraseña permanece con el proveedor.'],
+ 'Entrar com Microsoft':['Sign in with Microsoft','Iniciar sesión con Microsoft'],
+ 'Entrar com e-mail':['Sign in with email','Iniciar sesión con correo'],
+ 'Com uma conta, aumente o limite em até 30 dias de uso ativo.':['With an account, increase your limit over up to 30 active days.','Con una cuenta, aumenta el límite en hasta 30 días de uso activo.'],
+ 'Dia ativo registrado':['Active day counted','Día activo registrado'],
+ 'Não foi possível registrar a atividade. Tente novamente.':['Activity could not be recorded. Try again.','No se pudo registrar la actividad. Inténtalo de nuevo.'],
+ 'Cota grátis completa':['Full free quota unlocked','Cuota gratuita completa'],
+ 'Desbloqueie mais pontos':['Unlock more points','Desbloquea más puntos'],
+ 'dias ativos':['active days','días activos'],
+ 'Hoje já contou':['Today already counts','Hoy ya cuenta'],
+ 'Primeira ação registrada':['First action recorded','Primera acción registrada'],
+ 'Dia ainda não registrado':['No activity yet today','Día aún sin registrar'],
+ 'Próximo limite':['Next limit','Próximo límite'],
+ 'Envie mensagens, salve prompts ou aplique contexto. Faça duas ações com pelo menos um minuto de intervalo no mesmo dia. Os dias não precisam ser seguidos.':['Send messages, save prompts or apply context. Do two actions at least one minute apart on the same day. Days need not be consecutive.','Envía mensajes, guarda prompts o aplica contexto. Realiza dos acciones con al menos un minuto de diferencia en el mismo día. Los días no tienen que ser consecutivos.'],
+ 'O cálculo usa o tipo e a hora da ação, inclusive no chat temporário. O conteúdo fica no aparelho.':['Only the action type and time are used, including in temporary chat.','Solo se usan el tipo de acción y la hora, incluso en el chat temporal.'],
+ 'Descrição do perfil · −5 dias':['Profile description · −5 days','Descripción del perfil · −5 días'],
+ 'Verificação em duas etapas · −5 dias':['Two-step verification · −5 days','Verificación en dos pasos · −5 días'],
+ 'A descrição pode ser privada. Para a segunda etapa, use o aplicativo autenticador ou o código por e-mail.':['Your description can be private. Use an authenticator app or an email code for the second step.','La descripción puede ser privada. Usa la aplicación de autenticación o un código por correo para el segundo paso.']
+});

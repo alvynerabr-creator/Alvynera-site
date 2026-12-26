@@ -9,32 +9,40 @@
 <title>Alvynera · Configurar login</title>
 <link rel="icon" href="../assets/logo.png">
 <link rel="stylesheet" href="configurar.css">
-<script src="configurar.js" defer></script>
+<script src="configurar.js?v=27" defer></script>
 </head>
 <body>
 <main>
 <header><img src="../assets/logo.png" alt="" width="46" height="46"> Alvynera <small>Configuração</small></header>
-<h1>Login do Google</h1>
-<p>Use o endereço do servidor de contas. Mantenha senhas e credenciais do Google fora desta página.</p>
+<h1>Login com Google e Microsoft</h1>
+<p>Use o endereço do servidor de contas. Mantenha senhas e credenciais fora desta página.</p>
 <section>
 <h2><span>1</span> Endereço de retorno</h2>
 <label for="origin">Domínio do Worker de contas</label>
 <input id="origin" type="url" inputmode="url" value="https://alvynera-contas.alvynera-br.workers.dev" autocomplete="off" spellcheck="false" autocapitalize="off">
 <p id="hint" role="status">Digite a origem HTTPS do Worker, sem caminho.</p>
 <div id="result" hidden>
-<label for="uri">URI de redirecionamento autorizada</label>
+<label for="uri">Google · URI de redirecionamento</label>
 <output id="uri"></output>
-<button type="button" id="copyUri">Copiar URI</button>
+<button type="button" id="copyUri">Copiar URI do Google</button>
+<label for="msUri">Microsoft · URI de redirecionamento Web</label>
+<output id="msUri"></output>
+<button type="button" id="copyMsUri">Copiar URI da Microsoft</button>
 <p>Confira se o Worker está publicado nesse endereço. A página só monta a URI.</p>
 </div>
 </section>
 <section>
-<h2><span>2</span> Cliente Web</h2>
-<p>Em <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Clientes do Google Cloud ↗</a>, escolha <b>Aplicativo da Web</b> e dê o nome <b>Alvynera Web</b>. Deixe as origens JavaScript vazias e o agente de IA desmarcado. Cole a URI do passo 1 em <b>URIs de redirecionamento autorizados</b>.</p>
+<h2><span>2</span> Microsoft Entra</h2>
+<p>Abra <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener noreferrer">Registros de aplicativos ↗</a> e escolha <b>Novo registro</b>. Selecione <b>Somente contas pessoais da Microsoft</b>. Na plataforma <b>Web</b>, cole a URI da Microsoft acima, sem barra no final.</p>
+<p>No Worker de contas, defina <code>MICROSOFT_CLIENT_ID</code> com o ID do aplicativo e <code>MICROSOFT_CLIENT_SECRET</code> com o valor do segredo. A entrada também depende do serviço de e-mail para confirmar o primeiro acesso.</p>
+</section>
+<section>
+<h2><span>3</span> Google Cloud</h2>
+<p>Em <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Clientes do Google Cloud ↗</a>, escolha <b>Aplicativo da Web</b> e dê o nome <b>Alvynera Web</b>. Deixe as origens JavaScript vazias e o agente de IA desmarcado. Cole a URI do Google do passo 1 em <b>URIs de redirecionamento autorizados</b>.</p>
 <p>Ao criar o cliente, guarde o ID e o segredo imediatamente. No Worker de contas, use <code>GOOGLE_CLIENT_ID</code> para o ID e <code>GOOGLE_CLIENT_SECRET</code> para o segredo que o Google mostrou.</p>
 </section>
 <section>
-<h2><span>3</span> Chave interna da Alvynera</h2>
+<h2><span>4</span> Chave interna da Alvynera</h2>
 <p><b>A chave interna da Alvynera já está configurada.</b> Preserve esse valor. Use o gerador apenas em uma nova instalação. Nesse caso, salve o mesmo valor como segredo <code>ALV_GATEWAY_SECRET</code> no Worker e na API.</p>
 <button type="button" id="generate">Gerar chave interna</button>
 <div id="keyArea" hidden>

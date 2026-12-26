@@ -1,6 +1,6 @@
 'use strict';
 // Price units are demo coins. 100 coins are the display equivalent of one real.
-const guestQuota=12;
+const guestQuota=5;
 const plans=[
   ['Grátis',0,60,'UserRound','Chat, arquivos e biblioteca pessoal'],
   ['Bronze',5000,150,'Star','Oficina de histórias'],
@@ -47,8 +47,8 @@ function rateLimit({text='',context='',history='',files=[],model=0,think=0}){
   const factor=[1,1.25,1.75][model]||1, depth=[1,1,1.5,2,3][think]||1;
   return Math.ceil(Math.max(1,textCost+fileCost)*factor*depth)
 }
-function quotaSnapshot(rows,tier,now){
-  let limit=plans[tier].limit,used=0,extra=0,demoChat=0,reset=false;
+function quotaSnapshot(rows,tier,now,base=plans[tier].limit){
+  let limit=base,used=0,extra=0,demoChat=0,reset=false;
   for(const r of rows){
     if(r.expires<=now)continue;
     if(r.kind==='raise')limit+=r.units;

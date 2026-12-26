@@ -187,6 +187,7 @@ async function send(){
   current.context=note;
   current.messages.push({text,context:attached,memIds:activeMemories().map(m=>m.id),at:stamp,files,model:state.model,think:state.think});
   current.at=stamp; files=[]; msg.value='';render();
+  trackQuotaActivity('chat');
   labDraft=null;if(!temporary)await save();
 }
 function go(chat=null,folder='',temp=!state.history){
@@ -463,6 +464,7 @@ function editProfile(){
         const updated=await api('profile',details);
         if(!session.signed||session.vaultId!==identity)return;
         profileRevision++;session.details=updated.details;
+        if(updated.quota){session.wallet.quota=updated.quota;applyPlan()}
       }catch(e){toast(e.message,true);return}
     }
     if(session.access?.display&&session.access.display!==name){
@@ -671,7 +673,7 @@ function start(){
     else if(state.lastDraft&&state.drafts[state.lastDraft]&&spaceBy(state.lastDraft))scope=state.lastDraft;
     restoreDraft();
   }
-  render();openSection();requestTransfer();checkDevice();resumeAgeCheck()
+  render();openSection();requestTransfer();checkDevice()
 }
 (async()=>{
   try{
