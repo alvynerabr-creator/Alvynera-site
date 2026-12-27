@@ -1,5 +1,5 @@
 // This module runs only on the private account origin. Never log bodies or credentials.
-import {deliverCode,changeNotice,emailOK,mailReady} from './mail.mjs';
+import {deliverCode,changeNotice,emailOK,mailReady,mailLanguage} from './mail.mjs';
 export {mailReady};
 import {contactAction,plans,areas,phoneDestination,smsReady} from './contacts.mjs';
 import {matrixForAuthenticator} from './qr.mjs';
@@ -116,6 +116,7 @@ export async function access(c,identity){
   await sql('INSERT OR REPLACE INTO auth_drafts VALUES(?,?,?,?,0)',id,sub,data,t+ms).run();
  };
  const take=(id,sub)=>sql('UPDATE auth_drafts SET tries=tries+1 WHERE id=? AND sub=? AND expires>? AND tries<5 RETURNING payload',id,sub,t).first();
+ const language=mailLanguage(req.headers);
  const sendMail=async(id,sub,email,contact=false)=>{
    if(!mailReady(env))return fail('O envio de e-mails ainda não foi configurado.',503);
    if(!await rate('mail:'+sub,1,60000)||!await rate('mailday:'+sub,8,86400000)||!await rate('mail-all',100,86400000))return fail('Aguarde um minuto ou tente mais tarde.',429);
@@ -124,7 +125,7 @@ export async function access(c,identity){
    const otp=String(sample%1000000).padStart(6,'0');
    const payload=await mac(env,'email:'+id+':'+(contact==='change'?email+':':'')+otp);
    await draft(id,sub,payload,300000);
-   const result=await deliverCode(env,email,otp,contact);
+   const result=await deliverCode(env,email,otp,contact,language);
    if(result!=='sent'){
      await batch([sql('DELETE FROM auth_drafts WHERE id=? AND sub=? AND payload=?',id,sub,payload),record(sub,'mailFailed')]);
      if(result==='testing')return fail('O envio está em modo de teste e ainda não aceita este destinatário. Avise o suporte da Alvynera.',503);
@@ -296,7 +297,7 @@ export async function access(c,identity){
  }
  if(a==='contactSend'||a==='contactCheck'){
    if(!primary)return fail('Use o navegador principal para confirmar seus contatos.',403);
-   return contactAction({env,sql,sidHash,sub,d,u,rate,ip,fail,json,mac,same,draft,take,sendMail,canMail:info.canMail,phone:d.kind==='sms'?await readPhone():null});
+   return contactAction({env,sql,sidHash,sub,d,u,rate,ip,fail,json,mac,same,draft,take,sendMail,language,canMail:info.canMail,phone:d.kind==='sms'?await readPhone():null});
  }
  if(a==='events'){
    const data=await sql('SELECT action,at FROM security_events WHERE sub=? AND at>? ORDER BY at DESC LIMIT 30',sub,t-30*86400000).all();
@@ -374,7 +375,7 @@ export async function access(c,identity){
        sql("DELETE FROM "+table+" WHERE sub=?"+guard,sub,marker,sub))
    ]);
    if(!writes(updated))return fail('O endereço ou a sessão mudou. Recomece a alteração.',409);
-   const notified=u.pending?null:await changeNotice(env,u.email)==='sent';
+   const notified=u.pending?null:await changeNotice(env,u.email,language)==='sent';
    return json({ok:true,notified});
  }
  if(a==='phoneRemove'){
@@ -401,7 +402,7 @@ export async function access(c,identity){
    return json({secret:base32(bytes)});
  }
  if(u.pending&&(a==='issueMail'||a==='mail'))return fail('Confirme primeiro o e-mail em Segurança → Verificar contatos.',409);
- if(a==='issueMail'&&!u.mail)return sendMail(mid,sub,u.email);
+ if(a==='issueMail'&&!u.mail)return sendMail(mid,sub,u.email,'enable');
  if(!['file','totp','mail','disableFile','disableMail','disableTotp','move','receive','password','reset'].includes(a))return fail();
  // Reconfirm a configured authenticator before replacing a factor or moving the billing browser.
  let step=u.last_step;

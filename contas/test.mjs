@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import gateway from './gateway.mjs';
 import {plans,areas,phoneDestination} from './contacts.mjs';
 import {totp} from './access.mjs';
-import {deliverCode,mailReady} from './mail.mjs';
+import {deliverCode,mailReady,mailLanguage} from './mail.mjs';
+import {renderMail} from './mail-design.mjs';
 import {registerHooks} from 'node:module';
 import {generateKeyPairSync,sign,createHash} from 'node:crypto';
 // Node 24 fixture for the Worker-only socket. No external connections.
@@ -32,7 +33,40 @@ globalThis.smtpFixture=(address,options)=>{
  }});
  return {readable,writable,opened:Promise.resolve(),closed:Promise.resolve(),async close(){smtp.closes++}};
 };
-const readMail=()=>Buffer.from(smtp.commands[5].split('\r\n\r\n')[1].split('\r\n.')[0],'base64').toString('utf8');
+const readMail=(kind='plain')=>{
+ const part=smtp.commands[5].split('Content-Type: text/'+kind+'; charset=UTF-8')[1];
+ return Buffer.from(part.split('\r\n\r\n')[1].split('\r\n--')[0],'base64').toString('utf8');
+};
+{
+ assert.equal(mailLanguage(new Headers({'Accept-Language':'es-MX,en;q=0.8'})),'es');
+ assert.equal(mailLanguage(new Headers({'Accept-Language':'fr,en-GB;q=0.8,es;q=0'})),'en');
+ assert.equal(mailLanguage(new Headers({'Accept-Language':'es','x-alv-language':'pt-BR'})),'pt-BR');
+ assert.equal(mailLanguage(new Headers({'x-alv-language':'__proto__'})),'pt-BR');
+ for(const [locale,clue] of [['pt-BR','Válido por 5 minutos'],['es','Válido durante 5 minutos'],['en','Valid for 5 minutes']]){
+   const titles=new Set();
+   for(const purpose of ['contact','login','enable','change','notice']){
+     const {html,text,subject,attachments}=renderMail(purpose,locale,'012345');
+     titles.add(subject);
+     assert(!subject.includes('012345'));
+     assert(html.includes('<html lang="'+locale+'">'));
+     assert.doesNotMatch(html,/<script|onclick|https?:|href=|<form/i);
+     assert.equal(attachments.length,purpose==='notice'?2:3);
+     for(const a of attachments){
+       assert(html.includes('cid:'+a.content_id));
+       assert.equal(Buffer.from(a.content,'base64').toString('hex',0,8),'89504e470d0a1a0a');
+     }
+     if(purpose==='notice')assert(!text.includes('012345')&&!html.includes('012345'));
+     else{
+       assert(text.includes(clue)&&html.includes(clue));
+       assert.equal(html.split('>012345<').length,2);
+       assert.equal(text.split('012345').length,2);
+     }
+   }
+   assert.equal(titles.size,5);
+ }
+ assert.throws(()=>renderMail('contact','en','<html>'));
+ console.log('OK: localized sign-in, email confirmation, second factor, change and notice templates.');
+}
 {
  const fallback={RESEND_API_KEY:'fixture',ALV_EMAIL_FROM:'onboarding@resend.dev'};
  const both={...fallback,...gmail};
@@ -55,7 +89,14 @@ const readMail=()=>Buffer.from(smtp.commands[5].split('\r\n\r\n')[1].split('\r\n
   assert.deepEqual(smtp.commands.slice(2,5),['MAIL FROM:<fixture@gmail.com>\r\n','RCPT TO:<to+tag@example.invalid>\r\n','DATA\r\n']);
   assert.match(smtp.commands[5],/From: Alvynera Support <fixture@gmail.com>/);
   assert.match(smtp.commands[5],/\r\n\.\r\n$/);
-  assert.match(readMail(),/confirmar o e-mail é 012345.*5 minutos/);
+  assert.match(readMail(),/Confirme seu e-mail[\s\S]*012345[\s\S]*5 minutos/);
+  assert.match(smtp.commands[5],/multipart\/alternative/);
+  assert.match(smtp.commands[5],/multipart\/related/);
+  assert.match(smtp.commands[5],/Content-ID: <copy@alvynera>/);
+  assert.match(readMail('html'),/>012345</);
+  assert(smtp.commands[5].split('\r\n').every(line=>line.length<998));
+  assert.equal(await deliverCode(both,'to@example.invalid','012345','enable','es'),'sent');
+  assert.match(readMail('html'),/Activa la verificación por correo/);
   for(const [stage,failure,status] of [[2,'535 private information','auth'],[4,'550 private information','address'],[6,'452 rate','limit'],[6,'EOF','failed'],[6,'bad response','failed']]){
    smtp.rejectAt=stage;smtp.failure=failure;
    assert.equal(await send(),status);assert.equal(smtp.commands.length,stage);
@@ -278,12 +319,12 @@ try{
  // the submit handlers without making network requests or using a real mailbox.
  {
    const {runInNewContext}=await import('node:vm');
-   const screen=async(state,expected)=>{
+   const screen=async(state,expected,language='pt-BR')=>{
      const requests=[],visits=[],card={innerHTML:'',querySelector:()=>null,querySelectorAll:()=>[]};
      const notice={textContent:'',scrollIntoView(){}};
-     const location={href:origin+'/auth/continuar',replace:path=>visits.push(path)};
+     const location={href:origin+'/auth/continuar?lang='+language,replace:path=>visits.push(path)};
      const fetch=async(path,opts)=>{
-       assert.equal(path,'/auth/action');
+       assert.equal(path,'/auth/action');assert.equal(opts.headers['x-alv-language'],language);
        const d=JSON.parse(opts.body);requests.push(d);
        return Response.json(d.action==='state'?state:{next:'/'});
      };
@@ -318,6 +359,8 @@ try{
    assert.deepEqual(signIn,{action:'signin',email,proof:registration.proof,remember:true});
    const protectedLogin=await screen({setup:false,mail:true,totp:true,email},'Confirme sua entrada');
    assert.match(protectedLogin.html,/name="otp"/);assert.match(protectedLogin.html,/name="totp"/);
+   const translated=await screen({setup:false,mail:true,email},'Confirm your sign-in','en');
+   assert.match(translated.html,/Email me a code/);assert.match(translated.html,/Paste code/);
    const returning=await screen({setup:false,email});
    assert.deepEqual(returning.requests.map(d=>d.action),['state','finish']);
    console.log('OK: continuation UI, signup without OTP, password fallback, enabled factors and automatic return.');
@@ -325,28 +368,30 @@ try{
  // Exercise editable contact forms with the exact script served by the Worker.
  {
    const {runInNewContext}=await import('node:vm');
-   const view=async tab=>{
+   const view=async(tab,language='pt-BR',smsReady=false)=>{
      const calls=[],el={},fields={};
+     const clipboard={value:'012345',reads:0,async readText(){this.reads++;return this.value}};
      const getEl=id=>el[id]??={value:'',checked:false,dataset:{},textContent:'',scrollIntoView(){},setAttribute(){},focus(){}};
      for(const key of ['phone','region','addNine'])fields[key]=getEl(key);
      fields.region.value='BR';
      fields.phone.setSelectionRange=function(a,b){this.selectionStart=a;this.selectionEnd=b};
      const card=Object.assign(getEl('card'),{querySelector:()=>({elements:fields}),querySelectorAll:()=>[]});
      const fetch=async(path,opts)=>{
+       assert.equal(opts.headers['x-alv-language'],language);
        const d=JSON.parse(opts.body);calls.push(d);
        if(d.action==='security')return Response.json({primary:true,canMail:true,email:'old@example.invalid',
-         providerEmail:'new@example.invalid',phone:calls.some(x=>x.action==='phoneSave')?{last:'0000',mobile:true}:null});
+         providerEmail:'new@example.invalid',smsReady,phone:smsReady||calls.some(x=>x.action==='phoneSave')?{last:'0000',mobile:true}:null});
        return Response.json({ok:true,sent:true});
      };
-     runInNewContext(js,{location:{href:origin+'/auth/protecao?open='+tab},URL,fetch,crypto,TextEncoder,btoa,
+     runInNewContext(js,{location:{href:origin+'/auth/protecao?open='+tab+'&lang='+language},URL,fetch,crypto,TextEncoder,btoa,navigator:{clipboard},
        document:{getElementById:getEl},window:{innerWidth:360,addEventListener(){},scrollTo(){}},
        FormData:class {constructor(values){return new Map(Object.entries(values))}}});
      const wait=async fn=>{
        for(let i=0;i<150&&!fn()&&!getEl('notice').textContent;i++)await new Promise(resolve=>setTimeout(resolve,10));
        assert.equal(getEl('notice').textContent,'');assert(fn());
      };
-     await wait(()=>!!card.onsubmit);
-     return {card,fields,calls,getEl,submit:async(target,fn)=>{
+     await wait(()=>smsReady?!!getEl('sendSms').onclick:!!card.onsubmit);
+     return {card,fields,calls,getEl,clipboard,submit:async(target,fn)=>{
        card.onsubmit({preventDefault(){},target});await wait(fn);
      }};
    };
@@ -428,9 +473,24 @@ try{
    await phone.submit({},()=>phone.card.innerHTML.includes('•••• 0000'));
    assert.deepEqual(phone.calls[1],{action:'phoneSave',region:'BR',phone:'(21) 99990-000',addNine:true});
    assert(!phone.calls.some(x=>x.action==='contactSend'));
+   const sms=await view('phone','es',true);
+   await sms.getEl('sendSms').onclick();
+   assert.match(sms.card.innerHTML,/Confirma tu celular/);assert.match(sms.card.innerHTML,/Pegar código/);
+   assert.deepEqual(sms.calls[1],{action:'contactSend',kind:'sms'});
+   assert.equal(sms.clipboard.reads,0);
+   await sms.submit({otp:'123456'},()=>sms.card.innerHTML.includes('Celular confirmado'));
+   assert.deepEqual(sms.calls[2],{action:'contactCheck',kind:'sms',otp:'123456'});
    const email=await view('email');
    assert.match(email.card.innerHTML,/new@example.invalid/);
    await email.submit({email:'new@example.invalid',password:'only a local test fixture'},()=>email.card.innerHTML.includes('Confirme o novo e-mail'));
+   const otpField={value:'',isConnected:true,focus(){}};
+   const paste=()=>email.card.onclick({target:{closest:()=>({form:{querySelector:()=>otpField}})}});
+   assert.equal(email.clipboard.reads,0);
+   await paste();assert.equal(otpField.value,'012345');
+   assert.equal(email.calls.length,2);
+   email.clipboard.value='unrelated clipboard data';await paste();
+   assert.equal(otpField.value,'012345');
+   assert(!email.getEl('notice').textContent.includes(email.clipboard.value));
    await email.submit({otp:'000000'},()=>email.card.innerHTML.includes('E-mail atualizado'));
    assert.deepEqual(email.calls.map(x=>x.action),['security','emailStart','emailFinish']);
    assert.equal(email.calls[1].proof,email.calls[2].proof);
@@ -508,18 +568,26 @@ try{
       assert.equal(opts.redirect,'error');
       const data=opts.body;
       if(String(url).endsWith('/Verifications')){
-        assert.equal(data.get('Channel'),'sms');lastSms=data.get('To');smsCalls++;
+        assert.equal(data.get('Channel'),'sms');assert.equal(data.get('Locale'),smsCalls===0?'es':'pt');lastSms=data.get('To');smsCalls++;
         return Response.json({sid,service_sid:env.TWILIO_VERIFY_SERVICE_SID,channel:'sms',to:lastSms,status:'pending'});
       }
       assert(String(url).endsWith('/VerificationCheck'));assert.equal(data.get('VerificationSid'),sid);
       return Response.json({sid,service_sid:env.TWILIO_VERIFY_SERVICE_SID,channel:'sms',
         to:approve?lastSms:'+5521999991111',status:data.get('Code')==='123456'?'approved':'pending'});
     }
-    if(String(url)==='https://api.resend.com/emails')assert.deepEqual(JSON.parse(opts.body).to,['test@example.invalid']);
+    if(String(url)==='https://api.resend.com/emails'){
+      const body=JSON.parse(opts.body);
+      assert.deepEqual(body.to,['test@example.invalid']);
+      assert.equal(body.attachments.length,3);
+      assert(body.html.includes('cid:copy@alvynera'));
+      if(!mailCode)assert(body.subject.includes('Confirm your email'));
+    }
     return regularFetch(url,opts);
    };
    await send('email',{email:'other@example.invalid'},400);
-   await send('email');const oldCode=mailCode;
+   mailCode=null;
+   assert.equal((await target('/auth/action',m,{'x-alv-language':'en',body:JSON.stringify({action:'contactSend',kind:'email'})})).status,200);
+   const oldCode=mailCode;
    await send('email',{},429);
    clock+=300001;await check('email',oldCode,400);
    await send('email');const wrong=mailCode==='111111'?'222222':'111111';
@@ -530,7 +598,8 @@ try{
    await check('email',mailCode,409);await send('email',{},409);
    assert.equal((await get(m,'security')).mail,false);
    await send('sms',{phone:'123'},400);
-   await send('sms',{});assert.equal(lastSms,to);
+   assert.equal((await target('/auth/action',m,{'x-alv-language':'es',body:JSON.stringify({action:'contactSend',kind:'sms'})})).status,200);
+   assert.equal(lastSms,to);
    await send('sms',{},429);assert.equal(smsCalls,1);
    const pending=db.prepare("SELECT payload FROM auth_drafts WHERE id LIKE 'contact:sms:%'").get();
    assert(!pending.payload.includes(to));
@@ -769,7 +838,7 @@ try{
      assert.match(failed.error,/recusou/);assert(!failed.error.includes('sensitive'));
      clock+=61000;smtp.rejectAt=0;await send();
      assert.equal(smtp.commands[3],'RCPT TO:<ms@example.invalid>\r\n');
-     issued=readMail().match(/Seu código para confirmar o e-mail é (\d{6})/)[1];
+     issued=readMail().match(/\b(\d{6})\b/)[1];
      await confirm(issued==='000000'?'123456':'000000',400);
      assert.equal(db.prepare("SELECT count(*) n FROM credentials WHERE email='ms@example.invalid'").get().n,0);
      // Simulate another provider proving the same address while the OTP is in flight.

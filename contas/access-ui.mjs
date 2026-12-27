@@ -66,6 +66,8 @@ summary{cursor:pointer;font-weight:700}summary span{color:#a3e5d3;font-size:13px
 .badge{background:#143634;color:#aaead5;display:inline-block;font-weight:700;letter-spacing:1px;font-size:11px;border-radius:20px;padding:5px 11px;margin-bottom:14px}
 code{display:block;font-size:16px;overflow-wrap:anywhere;background:#07141e;color:#f2da9c;padding:12px;border-radius:10px;user-select:all}
 #send{font-size:14px}
+button.pasteCode{margin:6px auto 0;min-height:42px;width:auto;background:transparent;color:#a4ecde;border:0;padding:6px 14px;font-size:15px}
+button.pasteCode:hover{text-decoration:underline}
 #qr{display:block;width:min(100%,230px);height:auto;background:white;image-rendering:pixelated;margin:12px auto;border-radius:8px}
 .log{padding:10px 0;border-bottom:1px solid #b7deea26;font-size:14px}.log small{margin:1px 0}
 input[autocomplete=one-time-code]{letter-spacing:.27em;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}
@@ -117,6 +119,30 @@ form p{margin:6px 0 10px}svg{width:19px;height:19px;flex-shrink:0}
 export function accessScript(plans,areas,phoneDestination){
  'use strict';
  const card=document.getElementById('card'),note=document.getElementById('notice'),url=new URL(location.href);
+ let preferred=url.searchParams.get('lang');
+ try{
+   if(['en','es','pt-BR'].includes(preferred))localStorage.setItem('alv-ui-lang',preferred);
+   else preferred=localStorage.getItem('alv-ui-lang');
+ }catch{}
+ const language=['en','es','pt-BR'].includes(preferred)?preferred:'pt-BR';
+ const tr=(pt,en,es)=>language==='en'?en:language==='es'?es:pt;
+ const expiry=tr('O código vale por 5 minutos.','The code is valid for 5 minutes.','El código es válido durante 5 minutos.');
+ const resend=tr('Reenviar código','Resend code','Reenviar código');
+ const pasteHint=tr('Selecione o campo e cole os seis dígitos.','Select the field and paste the six digits.','Selecciona el campo y pega los seis dígitos.');
+ const codeButton='<button type="button" class="pasteCode" data-paste>'+tr('Colar código','Paste code','Pegar código')+'</button>';
+ // The clipboard is read only after a user click. Do not submit the form.
+ card.onclick=async event=>{
+   const button=event.target.closest('[data-paste]');
+   if(!button||button.disabled||busy)return;
+   const input=button.form.querySelector('[name=otp]');
+   if(!input)return;
+   try{
+     const value=(await navigator.clipboard.readText()).trim();
+     if(!input.isConnected||busy)return;
+     if(!/^[0-9]{6}$/.test(value))throw Error();
+     input.value=value;note.textContent='';input.focus();
+   }catch{if(input.isConnected){input.focus();note.textContent=pasteHint}}
+ };
  const escaped=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const field=(label,key,attrs)=>`<label>${label}<input required name="${key}" ${attrs}></label>`;
  const current=field('Senha da Alvynera','password','type="password" autocomplete="current-password" maxlength="128"');
@@ -124,13 +150,13 @@ export function accessScript(plans,areas,phoneDestination){
  '<small>Use de 15 a 128 caracteres. Uma frase longa e exclusiva é mais fácil de lembrar.</small>'+
  field('Confirme a nova senha','repeat','type="password" autocomplete="new-password" minlength="15" maxlength="128"');
  const digits='type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"';
- const totp=field('Código do autenticador','totp',digits);
- const mail=field('Código recebido por e-mail','otp',digits);
+ const totp=field(tr('Código do autenticador','Authenticator code','Código del autenticador'),'totp',digits);
+ const mail=field(tr('Código recebido por e-mail','Code from your email','Código del correo'),'otp',digits)+codeButton;
  const fileEntry=label=>field(label,'file','type="text" autocomplete="off" maxlength="24" autocapitalize="characters" spellcheck="false"');
  const button=(s,id='')=>`<button class="primary" type="submit" id="${id}">${s}</button>`;
- const escHref='<a class="link" href="/auth/entrar">Voltar ao login</a>';
+ const escHref='<a class="link" href="/auth/entrar">'+tr('Voltar ao login','Back to sign-in','Volver al inicio de sesión')+'</a>';
  const request=async(action,data={})=>{
-   const r=await fetch('/auth/action',{method:'POST',cache:'no-store',redirect:'error',credentials:'same-origin',headers:{'content-type':'application/json','x-alvynera':'1'},body:JSON.stringify({action,...data})});
+   const r=await fetch('/auth/action',{method:'POST',cache:'no-store',redirect:'error',credentials:'same-origin',headers:{'content-type':'application/json','x-alvynera':'1','x-alv-language':language},body:JSON.stringify({action,...data})});
    const result=await r.json();
    if(!r.ok)throw Error(result.error||'Não foi possível concluir. Tente novamente.');
    return result;
@@ -173,9 +199,7 @@ export function accessScript(plans,areas,phoneDestination){
    const tips={pt:'Desmarque em um aparelho compartilhado.',en:'Uncheck on a shared device.',es:'Desmarca esta opción en un dispositivo compartido.'};
    let keep=true;
    try{keep=localStorage.getItem('alv-remember')!=='0'}catch{}
-   let pref=url.searchParams.get('lang');
-   if(!pref)try{pref=localStorage.getItem('alv-ui-lang')}catch{}
-   chooser.value=['en','es'].includes(pref)?pref:'pt-BR';
+   chooser.value=language;
    const render=()=>{
      const lang=chooser.value,w=words[lang.slice(0,2)];
      document.documentElement.lang=lang;document.title=w[1];
@@ -279,9 +303,9 @@ export function accessScript(plans,areas,phoneDestination){
      return;
    }
    if(!s.setup&&!s.totp&&!s.mail&&!s.file){visit((await request('finish')).next);return}
-   const mailBlock=s.mail?'<button type="button" id="send">Enviar código por e-mail</button><small class="hint" id="mailHint" role="status"></small>'+mail:'';
-   show(`<span class="badge">${s.setup?'PRIMEIRO ACESSO':'CONFIRMAÇÃO DE ACESSO'}</span>
-    <h1>${s.setup?'Crie seu perfil':'Confirme sua entrada'}</h1><p>${escaped(s.email)}</p><form method="post">
+   const mailBlock=s.mail?'<button type="button" id="send">'+tr('Enviar código por e-mail','Email me a code','Enviar código por correo')+'</button><small class="hint" id="mailHint" role="status"></small>'+mail:'';
+   show(`<span class="badge">${s.setup?'PRIMEIRO ACESSO':tr('CONFIRMAÇÃO DE ACESSO','SIGN-IN VERIFICATION','VERIFICACIÓN DE ACCESO')}</span>
+    <h1>${s.setup?'Crie seu perfil':tr('Confirme sua entrada','Confirm your sign-in','Confirma tu acceso')}</h1><p>${escaped(s.email)}</p><form method="post">
     ${mailBlock}
     ${s.setup?field('Nome de perfil','display','type="text" minlength="2" maxlength="36" autocomplete="nickname"')+newPw+
       (s.pending?'<p class="note">Você já pode usar o chat e voltar pela Microsoft. Para entrar também com e-mail e senha, confirme o endereço depois em Segurança → Verificar contatos.</p>':
@@ -289,19 +313,19 @@ export function accessScript(plans,areas,phoneDestination){
       '<small>Use seu aparelho pessoal, fora de uma aba anônima. Este será o navegador principal da conta.</small>':''}
     ${s.totp?totp:''}
     ${s.file?'<p class="note">Navegador novo. Use um dos códigos de entrada ainda não utilizados do seu arquivo .txt. Nunca envie o arquivo.</p>'+fileEntry('Código do arquivo'):''}
-    ${button(s.setup?'Salvar e abrir o chat':'Confirmar e entrar')}</form>${escHref}`);
+    ${button(s.setup?'Salvar e abrir o chat':tr('Confirmar e entrar','Confirm and sign in','Confirmar e iniciar sesión'))}</form>${escHref}`);
    if(s.mail)document.getElementById('send').onclick=()=>run(async()=>{
       const hint=document.getElementById('mailHint');
-      hint.textContent='Enviando…';
+      hint.textContent=tr('Enviando…','Sending…','Enviando…');
       try{await request('send')}catch(e){hint.textContent='';throw e}
-      hint.textContent='Confira a caixa de entrada e o spam. O código vale por 5 minutos.';
+      hint.textContent=tr('Confira a caixa de entrada e o spam.','Check your inbox and spam folder.','Revisa tu bandeja de entrada y el correo no deseado.')+' '+expiry;
       card.querySelector('[name=otp]').focus();
       const btn=document.getElementById('send'),until=Date.now()+60000;
-      btn.dataset.cooldown='1';btn.disabled=true;btn.textContent='Reenviar em 60 s';
+      btn.dataset.cooldown='1';btn.disabled=true;btn.textContent=resend+' · 60 s';
       const job=setInterval(()=>{
        const left=Math.ceil((until-Date.now())/1000);
-       if(left<=0||!btn.isConnected){clearInterval(job);delete btn.dataset.cooldown;btn.disabled=false;btn.textContent='Reenviar código'}
-       else btn.textContent='Reenviar em '+left+' s';
+       if(left<=0||!btn.isConnected){clearInterval(job);delete btn.dataset.cooldown;btn.disabled=false;btn.textContent=resend}
+       else btn.textContent=resend+' · '+left+' s';
       },1000);
    });
    card.onsubmit=e=>{
@@ -349,8 +373,9 @@ export function accessScript(plans,areas,phoneDestination){
      const oldProof=await proof(s.email,d.password);
      await request('emailStart',{email,proof:oldProof});
      const newProof=await proof(email,d.password);
-     contactForm('Confirme o novo e-mail','<p>Digite em até 5 minutos o código enviado para <strong>'+escaped(email)+'</strong>.</p>',
-       mail+again+'<a class="link" href="/auth/protecao?open=email">Trocar endereço ou pedir novo código</a>','Confirmar alteração');
+     contactForm(tr('Confirme o novo e-mail','Confirm your new email','Confirma tu nuevo correo'),
+       '<p>'+tr('Enviamos o código para','We sent the code to','Enviamos el código a')+' <strong>'+escaped(email)+'</strong>. '+expiry+'</p>',
+       mail+again+'<a class="link" href="/auth/protecao?open=email">'+tr('Trocar endereço ou pedir novo código','Change address or get a new code','Cambiar de correo o pedir otro código')+'</a>',tr('Confirmar alteração','Confirm change','Confirmar cambio'));
      onSubmit(async codes=>{
        const r=await request('emailFinish',{email,proof:oldProof,newProof,otp:codes.otp,totp:codes.totp});
        card.onsubmit=null;
@@ -482,9 +507,9 @@ export function accessScript(plans,areas,phoneDestination){
      (verified?'Confirmado':!saved?.mobile?'Fixo':'Não verificado')+'</span></div>';
    const canSend=saved?.mobile&&!verified&&s.smsReady;
    const edit=()=>{
-     const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames('pt-BR',{type:'region'}):null;
+     const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(language,{type:'region'}):null;
      const options=Object.keys(plans).map(iso=>[iso,names?.of(iso)||iso])
-       .sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'))
+       .sort((a,b)=>a[1].localeCompare(b[1],language))
        .map(([iso,name])=>'<option value="'+iso+'"'+(iso==='BR'?' selected':'')+'>'+escaped(name)+' (+'+plans[iso][0]+')</option>').join('');
      const pattern=phoneFormats();
      show(heading(hasPhone?'Alterar telefone':'Adicionar telefone')+
@@ -578,9 +603,11 @@ export function accessScript(plans,areas,phoneDestination){
      });
    };
    if(!hasPhone){edit();return}
-   const hint=verified?'Seu celular está confirmado.':!saved.mobile?'Telefone fixo salvo para contato.':canSend?'Confirme seu número para reduzir o prazo da cota grátis.':'Número salvo. A verificação por SMS ainda não está disponível.';
+   const hint=verified?'Seu celular está confirmado.':!saved.mobile?'Telefone fixo salvo para contato.':canSend?
+     tr('Confirme seu número para reduzir o prazo da cota grátis.','Verify your number to unlock your free quota sooner.','Confirma tu número para aumentar antes tu cuota gratuita.'):
+     tr('Número salvo. A verificação por SMS ainda não está disponível.','Number saved. SMS verification is not available yet.','Número guardado. La verificación por SMS aún no está disponible.');
    show(heading('Seu telefone')+details+'<p>'+hint+'</p>'+
-     (canSend?'<button type="button" class="primary" id="sendSms">Enviar código por SMS</button>':'')+
+     (canSend?'<button type="button" class="primary" id="sendSms">'+tr('Enviar código por SMS','Send code by SMS','Enviar código por SMS')+'</button>':'')+
      (!verified?'<button type="button" id="editPhone">Alterar número</button>':'')+
      '<button type="button" id="removePhone" class="telCancel">Remover telefone</button>'+secondary);
    if(!verified)el('editPhone').onclick=edit;
@@ -593,11 +620,14 @@ export function accessScript(plans,areas,phoneDestination){
    };
    if(canSend)el('sendSms').onclick=()=>run(async()=>{
      await request('contactSend',{kind:'sms'});
-     contactForm('Confirme o celular','<p>Enviamos um código para o número com final '+escaped(saved.last)+'. Ele vale por 5 minutos.</p>',
-       field('Código por SMS','otp',digits)+'<a class="link" href="/auth/protecao?open=phone">Voltar ao telefone</a>','Confirmar celular');
+     contactForm(tr('Confirme o celular','Verify your phone','Confirma tu celular'),
+       '<p>'+tr('Enviamos um código para o número com final','We sent a code to the number ending in','Enviamos un código al número terminado en')+' '+escaped(saved.last)+'. '+expiry+'</p>',
+       field(tr('Código por SMS','SMS code','Código por SMS'),'otp',digits)+codeButton+
+       '<a class="link" href="/auth/protecao?open=phone">'+tr('Voltar ao telefone','Back to phone','Volver al teléfono')+'</a>',
+       tr('Confirmar celular','Verify phone','Confirmar celular'));
      onSubmit(async d=>{
        await request('contactCheck',{kind:'sms',otp:d.otp});
-       show(heading('Celular confirmado')+secondary);
+       show(heading(tr('Celular confirmado','Phone verified','Celular confirmado'))+secondary);
      });
    });
  }
@@ -663,7 +693,7 @@ export function accessScript(plans,areas,phoneDestination){
           ${form('totp','Ativar autenticador',field('Primeiro código do aplicativo','newCode',digits)+again)}${back}`);
          drawAuthenticator(r.secret,s.email);
        }else if(op==='issueMail'){
-         show('<h1>Confira o e-mail</h1><p>Digite o código recebido em até 5 minutos.</p>'+form('mail','Ativar confirmação por e-mail',mail+again)+back);
+         show('<h1>'+tr('Confira o e-mail','Check your email','Revisa tu correo')+'</h1><p>'+expiry+'</p>'+form('mail',tr('Ativar confirmação por e-mail','Enable email verification','Activar verificación por correo'),mail+again)+back);
        }else if(op==='move'){
          show('<h1>Autorizar transferência</h1><p>Digite este código no seu novo aparelho em até 5 minutos. Não compartilhe com outras pessoas.</p><code>'+escaped(r.transfer)+'</code><a href="/auth/protecao" class="link">Voltar</a>');
        }else if(op==='staffConfirm')visit('/#admin');

@@ -1,5 +1,7 @@
 // This module belongs exclusively to the accounts Worker. No browser input
 // selects the sender, SMTP host, credentials, subject or body template.
+import {renderMail} from './mail-design.mjs';
+export {mailLanguage} from './mail-design.mjs';
 const encoder=new TextEncoder();
 const base64=value=>btoa(String.fromCharCode(...encoder.encode(value)));
 const gmailSelected=env=>Boolean(env.ALV_GMAIL_APP_PASSWORD);
@@ -18,20 +20,35 @@ function mailbox(t){
    host.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
 }
 
-function message(from,to,subject,text){
+function message(from,to,{subject,text,html,attachments}){
+ const alt='alt_'+crypto.randomUUID(),related='img_'+crypto.randomUUID();
+ const encode=content=>content.match(/.{1,76}/g).join('\r\n');
+ // Splitting at Unicode boundaries keeps each encoded word within RFC 2047.
+ const title=Array.from(subject).reduce((parts,char)=>{
+   if(encoder.encode(parts.at(-1)+char).length>42)parts.push('');
+   parts[parts.length-1]+=char;
+   return parts;
+ },['']).map(chunk=>'=?UTF-8?B?'+base64(chunk)+'?=').join('\r\n ');
  return [
   'From: Alvynera Support <'+from+'>','To: <'+to+'>',
   'Date: '+new Date().toUTCString().replace('GMT','+0000'),
   'Message-ID: <'+crypto.randomUUID()+'@gmail.com>',
-  'Subject: =?UTF-8?B?'+base64(subject)+'?=','MIME-Version: 1.0',
-  'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',
-  ...base64(text).match(/.{1,76}/g),'.'
+  'Subject: '+title,'MIME-Version: 1.0',
+  'Content-Type: multipart/alternative; boundary="'+alt+'"','',
+  '--'+alt,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',encode(base64(text)),
+  '--'+alt,'Content-Type: multipart/related; type="text/html"; boundary="'+related+'"','',
+  '--'+related,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',encode(base64(html)),
+  ...attachments.flatMap(({content_type,content_id,filename,content})=>[
+   '--'+related,'Content-Type: '+content_type,'Content-ID: <'+content_id+'>',
+   'Content-Disposition: inline; filename="'+filename+'"','Content-Transfer-Encoding: base64','',encode(content)
+  ]),
+  '--'+related+'--','--'+alt+'--','.'
  ].join('\r\n');
 }
 
 // Parse complete replies, including multiline EHLO and fragmented reads.
 // Discard server text so failed authentication never leaks private data.
-async function submit(socket,from,pass,to,subject,text){
+async function submit(socket,from,pass,to,mail){
  const reader=socket.readable.getReader(),writer=socket.writable.getWriter();
  const decoder=new TextDecoder();
  let buffer='';
@@ -60,7 +77,7 @@ async function submit(socket,from,pass,to,subject,text){
   await step('MAIL FROM:<'+from+'>',250);
   await step('RCPT TO:<'+to+'>',250);
   await step('DATA',354);
-  await step(message(from,to,subject,text),250);
+  await step(message(from,to,mail),250);
   // A final 250 is acceptance. A lost QUIT must not cause a second send.
   writer.write(encoder.encode('QUIT\r\n')).catch(()=>{});
   return 'sent';
@@ -69,7 +86,7 @@ async function submit(socket,from,pass,to,subject,text){
  }
 }
 
-async function gmail(env,to,subject,text){
+async function gmail(env,to,mail){
  if(!mailbox(to))return 'address';
  const {connect}=await import('cloudflare:sockets');
  const socket=connect({hostname:'smtp.gmail.com',port:465},{secureTransport:'on'});
@@ -78,7 +95,7 @@ async function gmail(env,to,subject,text){
  let timer;
  try{
   return await Promise.race([
-   submit(socket,env.ALV_GMAIL_USER,password(env),to,subject,text),
+   submit(socket,env.ALV_GMAIL_USER,password(env),to,mail),
    new Promise(resolve=>{timer=setTimeout(()=>resolve('failed'),10000)})
   ]);
  }catch({code}){
@@ -92,26 +109,22 @@ async function gmail(env,to,subject,text){
  }
 }
 
-export async function deliverCode(env,email,otp,contact){
- if(!mailReady(env)||!emailOK(email)||!/^\d{6}$/.test(otp))return 'failed';
- const change=contact==='change';
- const subject=change?'Alteração de e-mail da Alvynera':contact?'Confirme seu e-mail na Alvynera':'Confirmação de acesso à Alvynera';
- const text=(change?'Seu código para alterar o e-mail da Alvynera é ':contact?'Seu código para confirmar o e-mail é ':'Seu código é ')+otp+
-  '. Ele vale por 5 minutos. Não compartilhe. Se não foi você, ignore este e-mail e revise a segurança da sua conta.';
- return deliver(env,email,subject,text);
+export async function deliverCode(env,email,otp,contact,language='pt-BR'){
+ if(!mailReady(env)||!emailOK(email)||typeof otp!=='string'||!/^\d{6}$/.test(otp))return 'failed';
+ const purpose=contact==='change'?'change':contact==='enable'?'enable':contact?'contact':'login';
+ return deliver(env,email,renderMail(purpose,language,otp));
 }
-export async function changeNotice(env,email){
+export async function changeNotice(env,email,language='pt-BR'){
  if(!mailReady(env)||!emailOK(email))return 'failed';
- return deliver(env,email,'O e-mail da sua conta Alvynera foi alterado',
-   'O endereço de acesso da sua conta Alvynera foi alterado. Se não reconhece a mudança, entre pelo provedor original, revise suas sessões e procure o suporte. Nunca compartilhe senhas ou códigos.');
+ return deliver(env,email,renderMail('notice',language));
 }
-async function deliver(env,email,subject,text){
+async function deliver(env,email,mail){
  try{
   // One transport per request, including on timeouts and uncertain delivery.
-  if(gmailSelected(env))return await gmail(env,email,subject,text);
+  if(gmailSelected(env))return await gmail(env,email,mail);
   const r=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(7000),
    headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
-   body:JSON.stringify({from:env.ALV_EMAIL_FROM,to:[email],subject,text})});
+   body:JSON.stringify({from:env.ALV_EMAIL_FROM,to:[email],...mail})});
   if(r.ok)return 'sent';
   if(r.status===403){
    const reason=String((await r.json().catch(()=>null))?.message||'');

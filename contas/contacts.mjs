@@ -119,7 +119,7 @@ async function verifyApi(env,resource,params){
  }catch{return null}
 }
 export async function contactAction(c){
- const {env,sql,sidHash,sub,d,u,rate,ip,fail,json,mac,same,draft,take,sendMail,canMail,phone}=c;
+ const {env,sql,sidHash,sub,d,u,rate,ip,fail,json,mac,same,draft,take,sendMail,language,canMail,phone}=c;
  const kind=d.kind,sms=kind==='sms',send=d.action==='contactSend';
  if(!['email','sms'].includes(kind)||Object.keys(d).some(k=>!['action','kind',send?'kind':'otp'].includes(k)))
    return fail('Revise a solicitação.');
@@ -141,7 +141,8 @@ export async function contactAction(c){
   if(!await rate('sms:'+sub,1,60000)||!await rate('sms-user:'+sub,3,86400000)||
      !await rate('sms-ip:'+ip,6,3600000)||!await rate('sms-phone:'+to,3,86400000)||
      !await rate('sms-all',30,86400000))return fail('Aguarde um minuto ou tente mais tarde.',429);
-  const v=await verifyApi(env,'Verifications',{To:to,Channel:'sms'});
+  const locale=language==='en'||language==='es'?language:'pt';
+  const v=await verifyApi(env,'Verifications',{To:to,Channel:'sms',Locale:locale});
   if(v?.status!=='pending'||v.to!==to)return fail('Não foi possível enviar o SMS. Confira o número e tente mais tarde.',503);
   await draft(id,sub,JSON.stringify({sid:v.sid,target:await mac(env,'contact-phone:'+to)}),300000);
   return json({sent:true});

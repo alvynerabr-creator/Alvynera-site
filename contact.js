@@ -10,7 +10,7 @@ function contactRows(progress){
  const phoneDone=!!(progress?.phone||f.contactPhone);
  const phoneTitle=progress?'Celular':'Telefone';
  const phoneAction=f.contactPhone?'Gerenciar telefone':f.savedPhone?'Ver telefone':'Adicionar telefone';
- const phoneLink=access.primary?`<a class="btn" href="/auth/protecao?open=phone">${t(phoneAction)}</a>`:'';
+ const phoneLink=access.primary?`<a class="btn" href="/auth/protecao?open=phone&amp;lang=${encodeURIComponent(state.lang)}">${t(phoneAction)}</a>`:'';
  return row('email','E-mail da conta',progress?.email||f.contactEmail,f.mailer,'Verificar e-mail')+
    `<div class="row contactRow"><span>${t(phoneTitle)}${progress?' · −5 '+t('dias'):''}</span>
    ${phoneDone?'<b class="done">'+icon('Check')+t(progress?'Concluído':'Confirmado')+'</b>':f.savedPhone?'<small>'+t('Salvo sem verificação')+'</small>':''}
@@ -21,12 +21,12 @@ function contactSettings(){
    <div class="flex">${icon('ShieldCheck','mint')}<h3>${t('Verificar contatos')}</h3></div>
    <p>${t('Verificar o e-mail e o celular é opcional. Cada confirmação reduz em 5 dias o prazo para a cota máxima. O login em duas etapas é configurado separadamente.')}</p>
    ${contactRows()}
-   ${session.access?.primary?'<a class="btn provider" href="/auth/protecao?open=email">'+t('Alterar e-mail')+'</a>':'<p>'+t('Para editar seus contatos, abra o navegador principal ou transfira o acesso em Senha e navegador principal.')+'</p>'}
+   ${session.access?.primary?'<a class="btn provider" href="/auth/protecao?open=email&amp;lang='+encodeURIComponent(state.lang)+'">'+t('Alterar e-mail')+'</a>':'<p>'+t('Para editar seus contatos, abra o navegador principal ou transfira o acesso em Senha e navegador principal.')+'</p>'}
  </section>`;
 }
 async function contactRequest(payload){
  const r=await fetch('/auth/action',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-   headers:{'Content-Type':'application/json','X-Alvynera':'1'},body:JSON.stringify(payload),signal:AbortSignal.timeout(14000)});
+   headers:{'Content-Type':'application/json','X-Alvynera':'1','X-Alv-Language':state.lang},body:JSON.stringify(payload),signal:AbortSignal.timeout(14000)});
  const result=await r.json();
  if(!r.ok)throw Error(result.error||t('Falha na conexão.'));
  return result;
@@ -67,7 +67,20 @@ function openContact(kind){
    };
    form(title,`<p class="contactHelp">${t('Enviamos um código ao e-mail da sua conta.')} ${t('Ele vale por 5 minutos. Não compartilhe o código.')}</p>
     <label>${t('Código de 6 dígitos')}<input id="contactCode" name="otp" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000"></label>
+    <button type="button" class="btn provider" id="contactPaste">${t('Colar código')}</button>
     <button type="button" class="link" id="contactResend" disabled>${t('Reenviar código')}</button>`,'Confirmar código',check);
+   const input=$('#contactCode');
+   $('#contactPaste').onclick=async()=>{
+     if(!active(check)||busy)return;
+     try{
+       const value=(await navigator.clipboard.readText()).trim();
+       if(!active(check)||busy||!input.isConnected)return;
+       if(!/^[0-9]{6}$/.test(value))throw Error();
+       input.value=value;input.focus();
+     }catch{
+       if(active(check)&&input.isConnected){input.focus();toast(t('Selecione o campo e cole os seis dígitos.'),true)}
+     }
+   };
    const resend=$('#contactResend'),until=Date.now()+60000;
    const tick=()=>{
      if(!resend.isConnected||!active(check))return;
@@ -82,6 +95,8 @@ function openContact(kind){
  form(title,`<p>${t('Vamos enviar um código de 6 dígitos ao endereço usado para entrar na Alvynera.')}</p>`,'Enviar código',start);
 }
 Object.assign(translations,{
+ 'Colar código':['Paste code','Pegar código'],
+ 'Selecione o campo e cole os seis dígitos.':['Select the field and paste the six digits.','Selecciona el campo y pega los seis dígitos.'],
  'Para editar seus contatos, abra o navegador principal ou transfira o acesso em Senha e navegador principal.':['To edit your contact details, use the primary browser or transfer access under Password and primary browser.','Para editar tus contactos, usa el navegador principal o transfiere el acceso en Contraseña y navegador principal.'],
  'Telefone':['Phone','Teléfono'],
  'Salvo sem verificação':['Saved, unverified','Guardado sin verificar'],
