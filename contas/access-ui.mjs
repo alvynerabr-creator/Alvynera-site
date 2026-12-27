@@ -31,7 +31,12 @@ input{font-size:16px;font-weight:400;margin-top:5px;background:#081620;min-width
 .telMark svg{width:29px;height:29px}
 .telLine{display:flex;align-items:center;margin-top:8px;background:#071929;border:1px solid #a6ccd74d;border-radius:14px;min-height:56px;padding:0 15px}
 .telLine:focus-within{border-color:#85ddcc;box-shadow:0 0 0 3px #85ddcc1c}
-#dial{color:#b0e4dc;border-right:1px solid #92afbf47;padding-right:12px;margin-right:12px;font-weight:700}
+.countryLine{position:relative;padding:0;min-height:50px}
+.countryLine svg{pointer-events:none;position:absolute;left:14px;width:20px;height:20px;color:#9fe6da}
+.countryLine svg:last-child{left:auto;right:14px;width:18px;color:#bed6df}
+#phoneCountry{appearance:none;width:100%;min-width:0;font:inherit;font-size:1rem;min-height:50px;cursor:pointer;outline:none;background:transparent;color:inherit;border:0;padding:0 42px;text-overflow:ellipsis}
+#phoneCountry option{background:#071929;color:#edf5f7}
+#phoneForm label{margin-top:16px}
 #phoneNumber{font-size:clamp(1rem,4.6vw,1.15rem);padding:0;border:0;background:none;outline:none;margin:0;letter-spacing:.01em;font-variant-numeric:tabular-nums}
 #phoneNumber::placeholder{color:#90a9bc}
 #phoneHint,#preview{font-size:.875rem;margin:8px 0 0;line-height:1.45;color:#b4c9da}
@@ -50,7 +55,7 @@ input{font-size:16px;font-weight:400;margin-top:5px;background:#081620;min-width
 .phonePage #removePhone{color:#ffb6ac}
 .phonePage .telCancel:hover{text-decoration:underline}
 .phonePage main>.back{display:none}
-@media(max-width:480px){body.phonePage{align-items:safe center;padding-inline:12px}.telLine{padding-inline:12px}}
+@media(max-width:480px){body.phonePage{align-items:safe center;padding-inline:12px}.telLine:not(.countryLine){padding-inline:12px}}
 .check{display:flex;align-items:center;gap:10px;font-weight:400;color:#c3d6db}
 .check input{margin:0;width:18px;height:18px;min-height:0;accent-color:#86d9c6}
 .back,.link{display:block;text-align:center;font-size:14px;margin:18px auto 0}
@@ -354,6 +359,117 @@ export function accessScript(plans,areas,phoneDestination){
      });
    });
  }
+ // Mobile grouping from the example numbers and formats in the same
+ // libphonenumber metadata as plans. Masks only insert punctuation. The
+ // destination parser owns lengths and never receives a truncated number.
+ function phoneFormats(){
+   const patterns={
+     '####':'TA TK',
+     '## ###':'AC CK FK SH',
+     '# #####':'NF',
+     '## ####':'TV',
+     '### ###':'AD',
+     '## ## ##':'FO GL PM WF',
+     '## #####':'SB WS',
+     '##.##.##':'NC',
+     '### ####':'AW BN BQ FJ FM GM GY IO IS NR NU PW ST TO VU',
+     '###-####':'BZ MH MV SR',
+     '########':'BO',
+     '# ### ###':'ER SC',
+     '# #######':'CU SO',
+     '## ######':'AM CY SL TM',
+     '### ## ##':'CV KM',
+     '### #####':'KW LT',
+     '#### ####':'BH CR EE GI GT HK KI LS MN MO MT MU NI OM PG QA SG SV SZ TL',
+     '####-####':'HN PA',
+     '# ### ####':'CW MM',
+     '# ########':'NL',
+     '## ## ####':'HT',
+     '## ### ###':'BA BG BW KH LB LV ME MK SI TN UY XK',
+     '## #######':'AX FI RS ZM',
+     '##-#######':'LY',
+     '### ## ###':'MD',
+     '### ######':'AT KE PY UG',
+     '# #### ####':'CL JO',
+     '## ## ## ##':'BF BI BT CF DJ DK GA ML MR NE NO PF SJ SM TD TG',
+     '## ### ####':'AE AF AL CG EC ET GH HR HU IE LK LR MZ NA NZ SA SD TH TJ UA ZA ZW',
+     '## ########':'EG',
+     '##-### ####':'MY',
+     '##-###-####':'IL',
+     '### ### ###':'AO AU CC CD CX CZ GQ GW KG LI LU PE PL PS PT RO RW SK SS SY TW TZ VN YE',
+     '### #######':'CO PK',
+     '###-###-###':'ID',
+     '###-#######':'NP VE',
+     '#### ######':'GB GG IM JE',
+     '####-######':'BD',
+     '##### #####':'IN',
+     '## ## ### ##':'MG',
+     '## ### ## ##':'AZ CH SE SN UZ',
+     '## ###-##-##':'BY',
+     '##-####-####':'JP KR',
+     '### ## ## ##':'BE BL DZ ES GE GF GN GP MF MQ MW RE YT',
+     '### ### ####':'GR IQ IR IT KP KZ MX NG PH VA',
+     '#### #######':'DE',
+     '# ## ## ## ##':'CM EH FR MA MC',
+     '## ## ## ####':'CI',
+     '## ## ### ###':'LA',
+     '### ### ## ##':'TR',
+     '### ###-##-##':'RU',
+     '### #### ####':'CN',
+     '(###) ###-####':'AG AI AS BB BM BS CA DM DO GD GU JM KN KY LC MP MS PR SX TC TT US VC VG VI',
+     '# ## ####-####':'AR',
+     '## ## ## ## ##':'BJ',
+     '(##) #####-####':'BR'
+   };
+   const byRegion={};
+   for(const [pattern,regions] of Object.entries(patterns))
+     for(const iso of regions.split(' '))byRegion[iso]=pattern;
+   return (iso,number)=>{
+     if(iso==='BR'&&/^[0-9]{2}[2-8]/.test(number))return '(##) ####-####';
+     if(iso==='DE'&&/^1[67]/.test(number))return '### #######';
+     if(iso==='AR'&&number&&number[0]!=='9')return '## ####-####';
+     if(iso==='MX'&&/^(33|55|56|81)/.test(number))return '## #### ####';
+     if(iso==='GB'&&number.startsWith('20'))return '## #### ####';
+     if(iso==='PA'&&number.length===7)return '###-####';
+     return byRegion[iso];
+   };
+ }
+ function formatNumber(pattern,number){
+   let i=0,display='';
+   for(const char of pattern){
+     if(i===number.length)break;
+     display+=char==='#'?number[i++]:char;
+   }
+   return display+number.slice(i);
+ }
+ // Some calling codes have multiple countries. Keep an explicit matching
+ // selection and use the area prefix for pasted North American contacts.
+ function regionFromInternational(digits,selected){
+   const primary={"1":"US","7":"RU","39":"IT","44":"GB","47":"NO","61":"AU","212":"MA","262":"RE","290":"SH","358":"FI","590":"GP","599":"CW"};
+   const found=Object.keys(plans).find(iso=>digits.startsWith(plans[iso][0]));
+   if(!found)return null;
+   const ddi=plans[found][0],national=digits.slice(ddi.length);
+   // Wait for the first group before moving a hand-typed prefix into the picker.
+   if(!national||(ddi==='1'&&national.length<3))return null;
+   if(ddi==='1'){
+     const area={
+       204:'CA',226:'CA',236:'CA',242:'BS',246:'BB',249:'CA',250:'CA',257:'CA',
+       263:'CA',264:'AI',268:'AG',273:'CA',284:'VG',289:'CA',306:'CA',340:'VI',
+       343:'CA',345:'KY',354:'CA',365:'CA',367:'CA',368:'CA',382:'CA',403:'CA',
+       416:'CA',418:'CA',428:'CA',431:'CA',437:'CA',438:'CA',441:'BM',450:'CA',
+       468:'CA',473:'GD',474:'CA',506:'CA',514:'CA',519:'CA',548:'CA',579:'CA',
+       581:'CA',584:'CA',587:'CA',604:'CA',613:'CA',639:'CA',647:'CA',649:'TC',
+       658:'JM',664:'MS',670:'MP',671:'GU',672:'CA',683:'CA',684:'AS',705:'CA',
+       709:'CA',721:'SX',742:'CA',753:'CA',758:'LC',767:'DM',778:'CA',780:'CA',
+       782:'CA',784:'VC',787:'PR',807:'CA',809:'DO',819:'CA',825:'CA',829:'DO',
+       849:'DO',867:'CA',868:'TT',869:'KN',873:'CA',876:'JM',879:'CA',902:'CA',
+       905:'CA',939:'PR',942:'CA',
+     };
+     if(national.length>=3)return area[national.slice(0,3)]||'US';
+   }
+   if(ddi==='7'&&national.startsWith('7'))return 'KZ';
+   return plans[selected][0]===ddi?selected:primary[ddi]||found;
+ }
  function phoneSettings(s,again){
    const saved=s.phone,verified=s.phoneVerified,hasPhone=!!saved||verified;
    const el=id=>document.getElementById(id);
@@ -366,44 +482,94 @@ export function accessScript(plans,areas,phoneDestination){
      (verified?'Confirmado':!saved?.mobile?'Fixo':'Não verificado')+'</span></div>';
    const canSend=saved?.mobile&&!verified&&s.smsReady;
    const edit=()=>{
+     const names=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames('pt-BR',{type:'region'}):null;
+     const options=Object.keys(plans).map(iso=>[iso,names?.of(iso)||iso])
+       .sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'))
+       .map(([iso,name])=>'<option value="'+iso+'"'+(iso==='BR'?' selected':'')+'>'+escaped(name)+' (+'+plans[iso][0]+')</option>').join('');
+     const pattern=phoneFormats();
      show(heading(hasPhone?'Alterar telefone':'Adicionar telefone')+
-      '<form method="post" id="phoneForm"><label for="phoneNumber">Número com DDD</label>'+
-      '<div class="telLine"><span id="dial" aria-hidden="true">+55</span>'+
-      '<input type="tel" inputmode="tel" id="phoneNumber" name="phone" autocomplete="tel" placeholder="(21) 98765-4321" maxlength="40" aria-describedby="phoneHint preview" required></div>'+
-      '<p id="phoneHint">Para outro país, comece com + e o código do país.</p>'+
+      '<form method="post" id="phoneForm"><label for="phoneCountry">País ou região</label>'+
+      '<div class="telLine countryLine">'+svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 4-5 14 0 18 5-4 5-14 0-18Z"/>')+
+      '<select id="phoneCountry" name="region" autocomplete="country">'+options+'</select>'+
+      svg('<path d="m6 9 6 6 6-6"/>')+'</div>'+
+      '<label id="numberLabel" for="phoneNumber">Número com DDD</label>'+
+      '<div class="telLine"><input type="tel" inputmode="tel" id="phoneNumber" name="phone" autocomplete="tel" maxlength="40" aria-describedby="phoneHint preview" required></div>'+
+      '<p id="phoneHint"></p>'+
       '<label class="check" id="nine" hidden><input name="addNine" type="checkbox">Incluir o 9 no início deste celular</label>'+
       '<div id="preview" role="status" aria-live="polite"></div>'+
       button('Salvar telefone')+'</form>'+
       '<div class="telPrivacy">'+lock+'<span>Seu número é privado. Salvar não envia SMS.</span></div>'+
       (hasPhone?'<button type="button" class="telCancel" id="cancelEdit">Cancelar</button>':secondary));
-     const fields=card.querySelector('form').elements,input=fields.phone;
+     const fields=card.querySelector('form').elements,input=fields.phone,country=fields.region;
      if(hasPhone)el('cancelEdit').onclick=()=>{note.textContent='';phoneSettings(s,again)};
-     const data=()=>({phone:input.value,addNine:fields.addNine.checked});
-     const displayBR=n=>'('+n.slice(0,2)+') '+n.slice(2,-4)+'-'+n.slice(-4);
+     const data=()=>({region:country.value,phone:input.value,addNine:fields.addNine.checked});
      let touched=false;
+     function describe(){
+       const iso=country.value,[ddi,lengths]=plans[iso];
+       el('numberLabel').textContent=iso==='BR'?'Número com DDD':'Número de telefone';
+       input.placeholder=iso==='BR'?'(21) 98765-4321':ddi==='1'?'(201) 555-0123':pattern(iso,'').replaceAll('#','X');
+       const sizes=lengths.length>2&&lengths.at(-1)-lengths[0]===lengths.length-1?
+         lengths[0]+' a '+lengths.at(-1):lengths.join(' ou ');
+       el('phoneHint').textContent=iso==='BR'?'Digite o DDD e o número ou cole o telefone completo.':
+         !lengths.length?'Cadastro de celular indisponível nesta região.':
+         sizes+' dígitos, sem repetir o +'+ddi+'.';
+     }
      function refresh(){
-       const raw=input.value.trim(),result=phoneDestination(plans,areas,data());
-       const prefixed=raw.startsWith('+')||/^55\d{10,11}$/.test(raw.replace(/[\s()\-.]/g,''));
-       el('dial').hidden=prefixed;
-       el('nine').hidden=!(result.needsNine||fields.addNine.checked);
-       const warning=touched&&raw&&!result.to&&!result.needsNine;
+       const iso=country.value,result=phoneDestination(plans,areas,data());
+       el('nine').hidden=!(result.needsNine&&touched||fields.addNine.checked);
+       const warning=touched&&input.value&&!result.to&&!result.needsNine;
        const preview=el('preview');
        preview.dataset.state=warning?'warning':result.to?'ready':'';
        input.setAttribute('aria-invalid',warning?'true':'false');
-       preview.textContent=warning?result.error:result.to?
-         result.to.startsWith('+55')?(result.mobile?'Celular':'Fixo')+' · '+areas[result.to.slice(3,5)]+' · +55 '+displayBR(result.to.slice(3)):result.to:'';
+       el('phoneHint').hidden=!!(warning||result.to);
+       const prefix='+'+plans[iso][0];
+       if(result.to){
+         const national=result.to.slice(prefix.length);
+         const info=iso==='BR'?(result.mobile?'Celular':'Fixo')+' · '+areas[national.slice(0,2)]+' · ':'';
+         preview.textContent=info+prefix+' '+formatNumber(pattern(iso,national),national);
+       }else preview.textContent=warning?result.error:'';
        return result;
      }
-     input.oninput=()=>{
+     function format(event){
        fields.addNine.checked=false;touched=false;note.textContent='';
-       const r=refresh();
-       // Format a complete local number without moving the cursor during edits.
-       if(r.to?.startsWith('+55')&&!el('dial').hidden&&!r.needsNine&&input.selectionStart===input.value.length)
-         input.value=displayBR(r.to.slice(3));
-     };
+       const raw=input.value,caret=input.selectionStart??raw.length;
+       let national=raw.replace(/[\s()\-.]/g,'');
+       if(!/^\+?\d*$/.test(national))return refresh();
+       let count=raw.slice(0,caret).replace(/\D/g,'').length;
+       if(national.startsWith('+')){
+         const iso=regionFromInternational(national.slice(1),country.value);
+         if(!iso)return refresh();
+         country.value=iso;describe();
+         national=national.slice(1+plans[iso][0].length);
+         count-=plans[iso][0].length;
+       }else if(country.value==='BR'&&/^55\d{10,11}$/.test(national)){
+         national=national.slice(2);count-=2;
+       }else if((country.value==='BR'&&/^0\d{10,11}$/.test(national))||
+                (plans[country.value][0]==='1'&&/^1\d{10}$/.test(national))){
+         national=national.slice(1);count--;
+       }
+       const lengths=plans[country.value][1];
+       // An optional domestic trunk zero is not part of these mobile numbers.
+       if(['FR','GB','AU','JP','NZ','DE','CH','NL','IE','BE','ZA','AT'].includes(country.value)&&
+         /^0[1-9]/.test(national)&&lengths.includes(national.length-1)){
+         national=national.slice(1);count--;
+       }
+       const display=formatNumber(pattern(country.value,national),national);
+       if(raw!==display){
+         input.value=display;
+         // Track digits rather than punctuation so edits in the middle stay in place.
+         let pos=0;
+         while(pos<display.length&&count>0)if(/\d/.test(display[pos++]))count--;
+         if(event?.inputType!=='deleteContentBackward')while(pos<display.length&&/\D/.test(display[pos]))pos++;
+         input.setSelectionRange(pos,pos);
+       }
+       refresh();
+     }
+     country.onchange=()=>{describe();format()};
+     input.oninput=format;
      input.onblur=()=>{touched=true;refresh()};
      fields.addNine.onchange=refresh;
-     refresh();
+     describe();refresh();
      onSubmit(async()=>{
        touched=true;
        if(!refresh().to){input.focus();return}

@@ -328,7 +328,9 @@ try{
    const view=async tab=>{
      const calls=[],el={},fields={};
      const getEl=id=>el[id]??={value:'',checked:false,dataset:{},textContent:'',scrollIntoView(){},setAttribute(){},focus(){}};
-     for(const key of ['phone','addNine'])fields[key]=getEl(key);
+     for(const key of ['phone','region','addNine'])fields[key]=getEl(key);
+     fields.region.value='BR';
+     fields.phone.setSelectionRange=function(a,b){this.selectionStart=a;this.selectionEnd=b};
      const card=Object.assign(getEl('card'),{querySelector:()=>({elements:fields}),querySelectorAll:()=>[]});
      const fetch=async(path,opts)=>{
        const d=JSON.parse(opts.body);calls.push(d);
@@ -349,19 +351,82 @@ try{
      }};
    };
    const phone=await view('phone'),{fields}=phone;
-   assert.doesNotMatch(phone.card.innerHTML,/<select|name="area"|name="region"/);
+   assert.equal(phone.card.innerHTML.match(/<select\b/g).length,1);
+   assert.match(phone.card.innerHTML,/<select[^>]*name="region"/);
+   assert.match(phone.card.innerHTML,/<option value="BR" selected>Brasil \(\+55\)/);
+   assert.match(phone.card.innerHTML,/<option value="US">Estados Unidos \(\+1\)/);
+   assert.equal(phone.card.innerHTML.match(/<option\b/g).length,Object.keys(plans).length);
+   assert.doesNotMatch(phone.card.innerHTML,/name="area"|tel-area-code/);
    assert.match(phone.card.innerHTML,/Número com DDD/);
-   const type=value=>{fields.phone.value=value;fields.phone.selectionStart=value.length;fields.phone.oninput()};
-   type('+65 8123 4567');assert(phone.getEl('dial').hidden);
-   assert.equal(phone.getEl('preview').textContent,'+6581234567');
-   type('21999990000');assert.equal(fields.phone.value,'(21) 99999-0000');
-   assert(!phone.getEl('dial').hidden);
+   const change=iso=>{fields.region.value=iso;fields.region.onchange()};
+   const type=(value,pos=value.length,inputType='insertText')=>{
+     fields.phone.value=value;fields.phone.selectionStart=pos;fields.phone.oninput({inputType});
+     return fields.phone.value;
+   };
+   const digitSequence=str=>{
+     type('');
+     return [...str].map(d=>type(fields.phone.value+d));
+   };
+   const preview=phone.getEl('preview');
+   assert.deepEqual(digitSequence('21999990000'),['(2','(21','(21) 9','(21) 99','(21) 999',
+     '(21) 9999','(21) 99999','(21) 99999-0','(21) 99999-00','(21) 99999-000','(21) 99999-0000']);
+   assert.match(preview.textContent,/RJ · \+55 \(21\) 99999-0000/);
+   assert.equal(type('(21) 999990000',10,'deleteContentBackward'),'(21) 99999-0000');
+   assert.equal(fields.phone.selectionStart,10);
+   assert.equal(type('(21) 99899-0000',8),'(21) 99899-0000');
+   assert.equal(fields.phone.selectionStart,8);
+   assert.equal(type('2132220000'),'(21) 3222-0000');
+   assert.match(preview.textContent,/Fixo/);
+   change('US');
+   assert.equal(fields.phone.value,'(213) 222-0000');
+   assert.equal(digitSequence('5550109999').at(-1),'(555) 010-9999');
+   fields.phone.onblur();assert.equal(preview.dataset.state,'warning');
+   assert.match(preview.textContent,/2 a 9/);
+   assert.equal(type('12015550123'),'(201) 555-0123');
+   assert.equal(preview.textContent,'+1 (201) 555-0123');
+   assert.equal(type('+1 (416) 555-0123'),'(416) 555-0123');
+   assert.equal(fields.region.value,'CA');
+   change('BR');
+   assert.equal(digitSequence('+14165550123').at(-1),'(416) 555-0123');
+   assert.equal(fields.region.value,'CA');
+   assert.equal(type('+1 201 555 0123'),'(201) 555-0123');
+   assert.equal(fields.region.value,'US');
+   assert.equal(type('+65 8123 4567'),'8123 4567');
+   assert.equal(fields.region.value,'SG');
+   assert.equal(preview.textContent,'+65 8123 4567');
+   assert.equal(type('+351912345678'),'912 345 678');
+   assert.equal(fields.region.value,'PT');
+   assert.equal(type('9123456789'),'912 345 6789');
+   fields.phone.onblur();assert.equal(preview.dataset.state,'warning');
+   assert.equal(type('+33 6 12 34 56 78'),'6 12 34 56 78');
+   assert.equal(type('+81 90 1234 5678'),'90-1234-5678');
+   assert.equal(type('+44 7400 123456'),'7400 123456');
+   assert.equal(type('07400123456'),'7400 123456');
+   assert.equal(preview.textContent,'+44 7400 123456');
+   assert.equal(type('+12345abc'),'+12345abc');
+   fields.phone.onblur();assert.equal(preview.dataset.state,'warning');
+   for(const [region,[ddi,lengths]] of Object.entries(plans)){
+     type('');change(region);
+     for(const length of lengths){
+       const n=region==='BR'?(length===10?'2132220000':'21999990000'):'8'.repeat(length);
+       assert.equal(type(n).replace(/\D/g,''),n,region);
+       assert(preview.textContent.includes('+'+ddi+' '),region);
+     }
+   }
+   assert.equal(type('+5521999990000'),'(21) 99999-0000');
+   assert.equal(fields.region.value,'BR');
+   assert.equal(type('5521999990000'),'(21) 99999-0000');
+   assert.equal(type('55999990000'),'(55) 99999-0000');
+   assert.equal(type('021999990000'),'(21) 99999-0000');
+   assert.equal(digitSequence('+5521999990000').at(-1),'(21) 99999-0000');
    type('2199990000');
+   assert(phone.getEl('nine').hidden);
+   fields.phone.onblur();
    assert(!phone.getEl('nine').hidden);
    fields.addNine.checked=true;fields.addNine.onchange();
    assert.match(phone.getEl('preview').textContent,/RJ · \+55 \(21\) 99999-0000/);
    await phone.submit({},()=>phone.card.innerHTML.includes('•••• 0000'));
-   assert.deepEqual(phone.calls[1],{action:'phoneSave',phone:'2199990000',addNine:true});
+   assert.deepEqual(phone.calls[1],{action:'phoneSave',region:'BR',phone:'(21) 99990-000',addNine:true});
    assert(!phone.calls.some(x=>x.action==='contactSend'));
    const email=await view('email');
    assert.match(email.card.innerHTML,/new@example.invalid/);
@@ -398,6 +463,7 @@ try{
    const br={region:'BR',area:'21',phone:'99999-0000'};
    for(const area of Object.keys(areas)){
      assert.equal(phoneDestination(plans,areas,{...br,area}).to,'+55'+area+'999990000');
+     assert.equal(phoneDestination(plans,areas,{region:'BR',phone:area+'999990000'}).to,'+55'+area+'999990000');
      assert.equal(phoneDestination(plans,areas,{phone:area+'999990000'}).to,'+55'+area+'999990000');
    }
    for(const v of ['(21) 99999-0000','+55 (21) 99999-0000','5521999990000','021999990000'])
@@ -405,6 +471,14 @@ try{
    for(const v of ['+000021999990000','99990000','+55 00 99999-0000','+1 12345','21ERROR999990000','++55 21999990000'])
      assert(phoneDestination(plans,areas,{phone:v}).error);
    assert.equal(phoneDestination(plans,areas,{phone:'+1 415 555-1234'}).to,'+14155551234');
+   assert.equal(phoneDestination(plans,areas,{region:'BR',phone:'(21) 99999-0000'}).to,'+5521999990000');
+   assert.equal(phoneDestination(plans,areas,{region:'US',phone:'(201) 555-0123'}).to,'+12015550123');
+   assert.equal(phoneDestination(plans,areas,{region:'PT',phone:'912 345 678'}).to,'+351912345678');
+   assert(phoneDestination(plans,areas,{region:'US',phone:'201555012'}).error);
+   assert(phoneDestination(plans,areas,{region:'US',phone:'5550109999'}).error);
+   assert(phoneDestination(plans,areas,{phone:'+15550109999'}).error);
+   assert(phoneDestination(plans,areas,{region:'PT',phone:'9123456789'}).error);
+   assert(phoneDestination(plans,areas,{region:'XXX',phone:'21999990000'}).error);
    assert.equal(phoneDestination(plans,areas,{phone:'(21) 3222-0000'}).mobile,false);
    assert(phoneDestination(plans,areas,{phone:'(21) 8888-0000'}).needsNine);
    assert.equal(phoneDestination(plans,areas,{phone:'(21) 8888-0000',addNine:true}).to,'+5521988880000');
@@ -421,7 +495,7 @@ try{
    assert(!(await get(m,'security')).phone.mobile);
    await get(m,'phoneSave',{phone:'+65 81234567'});
    assert.equal((await get(m,'security')).phone.last,'4567');
-   await get(m,'phoneSave',br);
+   await get(m,'phoneSave',{region:'BR',phone:'(21) 99999-0000'});
    const saved=await get(m,'security');
    assert(saved.phone.mobile&&!saved.smsReady&&!saved.phoneVerified);
    assert(!db.prepare('SELECT box FROM saved_phones').get().box.includes(to));

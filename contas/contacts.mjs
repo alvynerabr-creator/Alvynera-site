@@ -58,12 +58,28 @@ export function phoneDestination(plans,areas,{region,area,phone,addNine}){
  if(typeof phone!=='string'||phone.length>40)return {error:'Confira o número.'};
  let digits=phone.trim().replace(/[\s()\-.]/g,'');
  const invalid={error:'Use somente números e o sinal + no início do DDI.'};
- // Accept the previous form until all open tabs have refreshed.
+ const international=to=>{
+   // NANP numbers consist of two NXX groups and four digits, with N from 2 to 9.
+   if(to.startsWith('+1')&&!/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(to))
+     return {error:'No +1, o código de área e o grupo seguinte começam com um dígito de 2 a 9.'};
+   return {to,mobile:true};
+ };
+ // A selected country receives the entire national number, including area code.
+ // Keep accepting the older split DDD and the international single-field form.
  if(region!==undefined){
    if(typeof region!=='string'||!Object.hasOwn(plans,region)||!/^\d+$/.test(digits))return invalid;
-   if(region==='BR'&&(typeof area!=='string'||!Object.hasOwn(areas,area)))return {error:'Confira o DDD.'};
-   if(region!=='BR'&&!plans[region][1].includes(digits.length))return {error:'Confira o número e o código de área.'};
-   digits='+'+plans[region][0]+(region==='BR'?area:'')+digits;
+   if(region!=='BR'){
+     const [ddi,lengths]=plans[region];
+     if(!lengths.length)return {error:'Não há formato de celular disponível para esta região.'};
+     if(ddi==='1'&&/^1\d{10}$/.test(digits))digits=digits.slice(1);
+     if(ddi.length+digits.length>15||!lengths.includes(digits.length))
+       return {error:'Confira o número e o código de área.'};
+     return international('+'+ddi+digits);
+   }
+   if(area!==undefined){
+     if(typeof area!=='string'||!Object.hasOwn(areas,area)||!/^\d{8,9}$/.test(digits))return {error:'Confira o DDD e o número.'};
+     digits=area+digits;
+   }
  }
  if(!/^\+?\d+$/.test(digits))return invalid;
  if(digits.startsWith('+')&&!digits.startsWith('+55')){
@@ -71,7 +87,7 @@ export function phoneDestination(plans,areas,{region,area,phone,addNine}){
    if(!matches.length)return {error:'Confira o código do país após o sinal +.'};
    if(digits.length>16||!matches.some(([ddi,lengths])=>lengths.includes(digits.length-1-ddi.length)))
      return {error:'Confira o número com o código de área.'};
-   return {to:digits,mobile:true};
+   return international(digits);
  }
  if(digits.startsWith('+55'))digits=digits.slice(3);
  else if(/^55\d{10,11}$/.test(digits))digits=digits.slice(2);
