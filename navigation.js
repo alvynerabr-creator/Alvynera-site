@@ -1,8 +1,8 @@
 'use strict';
 // Both navigation and direct links use the same list of public destinations.
-const publicPages = new Set(['login','plans','pulse','explore']);
+const publicPages = new Set(['login','explore']);
 const publicActions = new Set([
-  'backChat','explore','plans','pulse','account','login','sync',
+  'backChat','explore','account','login','sync',
   'close','dismiss','new','start','send','copy','editMessage','revision','reuse','guestInfo'
 ]);
 const collectionPages = ['achievements','badges','titles'];
@@ -38,7 +38,6 @@ function guestInfo(){
     <p>Com uma conta, aumente o limite em até 30 dias de uso ativo.</p>
     <p>A cota renova à meia-noite de Brasília. Modelos offline não descontam mensagens.</p>
     <p>O custo estimado inclui o texto e até oito mensagens desta conversa.</p>
-    <div class="toolActions">${actionBtn('plans','Planos','Crown')}${actionBtn('pulse','Apoiar o ALV Pulse','Heart')}</div>
   </div>`);
 }
 function requestOverQuota(){
@@ -89,7 +88,7 @@ function explorePage(){
   const support=['pulse','Heart','Apoiar o ALV Pulse','c4'];
   const plansLink=['plans','Crown','Planos','c0'];
   const title='<div class="marketTitle"><h1>Explorar</h1></div>';
-  if(isGuest())return title+group('Alvynera',[plansLink,support,['guestInfo','Gauge','Cota de uso','c3']]);
+  if(isGuest())return title+group('Alvynera',[['guestInfo','Gauge','Cota de uso','c3']]);
   return title+group('Comunidade',[
     ...(hasChar()?[['characters','MessageCircle','Personagens','c2']]:[]),
     ['forum','MessageSquare','Fórum','c1'],support

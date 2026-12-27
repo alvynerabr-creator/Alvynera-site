@@ -120,7 +120,7 @@ export async function access(c,identity){
    const result=await deliverCode(env,email,otp,contact);
    if(result!=='sent'){
      await batch([sql('DELETE FROM auth_drafts WHERE id=? AND sub=? AND payload=?',id,sub,payload),record(sub,'mailFailed')]);
-     if(result==='testing')return fail('O envio está em modo de teste. A Alvynera precisa verificar um domínio para enviar códigos a este endereço.',503);
+     if(result==='testing')return fail('O envio está em modo de teste e ainda não aceita este destinatário. Avise o suporte da Alvynera.',503);
      if(result==='sender')return fail('O domínio de envio da Alvynera ainda não foi verificado. O código não foi enviado.',503);
      if(result==='address')return fail('O serviço recusou o endereço de destino. Confira seu e-mail ou fale com o suporte.',503);
      if(result==='auth')return fail('O serviço de e-mail recusou o envio da Alvynera. Avise o suporte.',503);
@@ -150,7 +150,10 @@ export async function access(c,identity){
    if(!await rate('social:'+sub,16))return redirect('/auth/entrar?erro=limit');
    const u=await sql('SELECT revision,email FROM credentials WHERE sub=?',sub).first();
    const email=method==='microsoft'&&u?u.email:typeof identity.email==='string'?identity.email.trim().toLowerCase():'';
-   if(!emailOK(email))return redirect('/auth/entrar?erro=email');
+   if(!emailOK(email)){
+     if(method==='microsoft'&&!u)return begin(sub,'',method,remember,0);
+     return redirect('/auth/entrar?erro=email&provider='+method);
+   }
    if(u&&method==='google'&&email!==u.email)return redirect('/auth/entrar?erro=changed');
    return begin(sub,u?.email||email,method,remember,u?.revision||0);
  }
@@ -171,7 +174,7 @@ export async function access(c,identity){
    }
    return begin(u.sub,u.email,'password',d.remember===true,u.revision);
  }
- if(['state','send','finish'].includes(a)){
+ if(['state','setEmail','send','finish'].includes(a)){
    const f=await sql('SELECT * FROM challenges WHERE id=? AND device=? AND expires>? AND tries<5',flowId,device,t).first();
    if(!f)return fail(expired,409);
    const u=await sql('SELECT * FROM credentials WHERE sub=?',f.sub).first();
@@ -179,8 +182,24 @@ export async function access(c,identity){
    const primary=device===u?.owner;
    const needsCode=!!u?.codes&&!primary&&!await sql('SELECT 1 FROM known_browsers WHERE sub=? AND device=? AND until_ms>?',f.sub,device,t).first();
    const needsMail=u?!!u.mail:f.method==='microsoft',mid='mail:'+flowId;
+   // Only a new Microsoft identity without an address can choose a mailbox.
+   // Bind it once, before an OTP is issued. Never replace a stored address.
+   if(!u&&f.method==='microsoft'&&!f.email){
+     if(a==='state')return json({needsEmail:true});
+     if(a!=='setEmail')return fail('Informe seu e-mail para continuar.');
+     const email=typeof d.email==='string'?d.email.trim().toLowerCase():'';
+     if(!emailOK(email))return fail('Confira o endereço de e-mail.');
+     if(!await rate('ms-address:'+ip,12))return fail(pause,429);
+     const updated=await sql("UPDATE challenges SET email=? WHERE id=? AND device=? AND expires>? AND method='microsoft' AND revision=0 AND email=''",email,flowId,device,t).run();
+     return writes(updated)?json({ok:true}):fail(expired,409);
+   }
+   if(a==='setEmail')return fail('O e-mail desta etapa já foi definido.',409);
    if(a==='state')return json({setup:!u,email:f.email,totp:!!u?.totp,mail:needsMail,file:needsCode});
-   if(a==='send')return needsMail?sendMail(mid,f.sub,f.email):fail();
+   if(a==='send'){
+     if(!needsMail)return fail();
+     if(!u&&f.method==='microsoft'&&!await rate('ms-recipient:'+f.email,5,3600000))return fail(pause,429);
+     return sendMail(mid,f.sub,f.email);
+   }
    if(!await rate('step:'+f.sub,16))return fail(pause,429);
    if(!writes(await sql('UPDATE challenges SET tries=tries+1 WHERE id=? AND expires>? AND tries<5',flowId,t).run()))return fail(expired,409);
    const denied=async message=>{await record(f.sub,'rejected').run();return fail(message)};

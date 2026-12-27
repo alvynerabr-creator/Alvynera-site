@@ -178,6 +178,7 @@ function limitPage(){
     <small>Com 7.000 bytes de texto, sem anexos ou histórico, o Pulse usa 5 pontos com Faísca e 15 com Eclipse.</small></div>`;
 }
 function pulsePage(){
+  if(isGuest())return accountPanel();
   const pct=Math.min(100,100*pulse.total/pulseGoal);
   return `<div class="marketTitle"><div><h1>ALV Pulse <em>0.0</em></h1><p>Primeira meta para pesquisar e testar um modelo próprio da Alvynera.</p></div></div>
    <div class="surface progressPulse"><div class="row"><b>${reais(pulse.total)} de ${reais(pulseGoal)}</b><b class="mint">${pct.toLocaleString('pt-BR',{maximumFractionDigits:2})}%</b></div>

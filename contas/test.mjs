@@ -359,12 +359,14 @@ try{
    const msTarget=(path,cookie='',payload)=>gateway.fetch(new Request(origin+path,{method:payload?'POST':'GET',
      headers:{origin,cookie,'sec-fetch-site':payload?'same-origin':'cross-site','x-alvynera':'1','content-type':'application/json'},
      body:payload?JSON.stringify(payload):undefined}),options);
-   let key,patch,start,tokenAlg,issued,clock=Date.now();
+   let key,patch,start,tokenAlg,issued,clock=Date.now(),tokenError=0;
    Date.now=()=>clock;
    globalThis.fetch=async(url,req)=>{
      assert.equal(req.redirect,'manual');
      if(url==='https://login.microsoftonline.com/consumers/discovery/v2.0/keys')return Response.json({keys:[key]});
      if(url==='https://login.microsoftonline.com/consumers/oauth2/v2.0/token'){
+       assert.equal(req.headers['content-type'],'application/x-www-form-urlencoded');
+       if(tokenError)return Response.json({error:'invalid_client',error_codes:[tokenError],error_description:'private error'}, {status:401});
        assert.equal(req.body.get('client_id'),options.MICROSOFT_CLIENT_ID);
        assert.equal(req.body.get('client_secret'),options.MICROSOFT_CLIENT_SECRET);
        assert.equal(req.body.get('redirect_uri'),origin+'/auth/microsoft/return');
@@ -388,6 +390,9 @@ try{
        start=new URL(init.headers.get('location')).searchParams;
        assert.equal(start.get('scope'),'openid email profile');
        const path='/auth/microsoft/return?code=test&state='+start.get('state');
+       const old=await msTarget(path+'x',cookies(init));
+       assert.match(old.headers.get('location'),/reason=expired/);
+       assert.equal(old.headers.get('set-cookie'),null);
        const response=await msTarget(path,cookies(init));
        assert.match((await msTarget(path,cookies(init))).headers.get('location'),/reason=expired/);
        return response;
@@ -395,7 +400,35 @@ try{
      for(const args of [[{tid:'wrong'}],[{iss:'https://untrusted.invalid'}],[{nonce:'invalid'}],[{aud:'invalid'}],
        [{}, {...msKey,alg:'RS512'}],[{}, {...msKey,issuer:'wrong'}],[{}, {...msKey,use:'enc'}],[{},msKey,'HS256']])
        assert.match((await callback(...args)).headers.get('location'),/reason=validation/);
-     assert.match((await callback({email:null,preferred_username:'no-mail'})).headers.get('location'),/erro=email/);
+     assert.equal((await msTarget('/api/pulse')).status,403);
+     assert.equal((await target('/api/pulse')).status,401);
+     for(const [code,reason] of [[7000215,'secretInvalid'],[7000222,'secretExpired'],[999,'configuration']]){
+       tokenError=code;
+       const failure=await callback();
+       assert(failure.headers.get('location').endsWith('reason='+reason));
+       const event=db.prepare('SELECT sub,action FROM security_events WHERE action=?').get('ms:'+reason);
+       assert.equal(event.sub,'');
+     }
+     tokenError=0;
+     for(const sub of ['','x'.repeat(256),'user\nname'])assert.match((await callback({sub})).headers.get('location'),/reason=validation/);
+     const missing=await callback({sub:'personal/+='.repeat(14),email:null,preferred_username:'no-mail'});
+     assert.equal(missing.headers.get('location'),'/auth/continuar');
+     const missingAction=(action,fields={})=>msTarget('/auth/action',cookies(missing),{action,...fields});
+     assert.deepEqual(await (await missingAction('state')).json(),{needsEmail:true});
+     for(const a of ['send','finish','setEmail'])assert.equal((await missingAction(a,{email:'no-mail'})).status,400);
+     assert.equal((await missingAction('setEmail',{email:'Test2@example.invalid'})).status,200);
+     assert.equal((await missingAction('setEmail',{email:'changed@example.invalid'})).status,409);
+     const selected=await (await missingAction('state')).json();
+     assert(selected.setup&&selected.mail);assert.equal(selected.email,'test2@example.invalid');
+     assert.equal((await missingAction('finish',{display:'Demo',proof})).status,400);
+     Object.assign(options,gmail);
+     assert.equal((await missingAction('send',{email:'elsewhere@example.invalid'})).status,200);
+     assert.equal(smtp.commands[3],'RCPT TO:<test2@example.invalid>\r\n');
+     const selectedOtp=readMail().match(/Seu código é (\d{6})/)[1];
+     assert.equal((await missingAction('finish',{display:'Demo',proof,otp:selectedOtp})).status,200);
+     assert.equal((await missingAction('finish',{display:'Demo',proof,otp:selectedOtp})).status,409);
+     for(const k of Object.keys(gmail))delete options[k];
+     console.log('OK: private campaign, Microsoft callback errors, opaque subject, missing email, fixed destination and mandatory OTP.');
      const ret=await callback({email:null,preferred_username:'MS@example.invalid'},{...msKey,issuer:issuer.replace(tenant,'{tenantid}')});
      assert.equal(ret.headers.get('location'),'/auth/continuar');
      const step=cookies(ret);
@@ -404,6 +437,7 @@ try{
        assert.equal(r.status,status);return r;
      };
      const info=await (await action('state')).json();assert(info.setup&&info.mail);
+     await action('setEmail',{email:'changed@example.invalid'},409);
      const form={display:'Microsoft test',proof};
      await action('finish',form,400);
      const denied=await (await action('send',{},503)).json();

@@ -47,6 +47,13 @@ assert.equal(entry.get('#starts').innerHTML,'');
 assert.equal(entry.run('activeQuota().left'),5);
 assert.equal(entry.run('activeQuota().limit'),5);
 assert.doesNotMatch(entry.get('#top').innerHTML,/data-do="(explore|backChat)"/);
+assert(!entry.requests.includes('pulse'));
+for(const route of ['#planos','#apoio']){
+  const guest=await openPage(host+'/'+route);
+  assert.equal(guest.run('shopTab'),'login');
+  assert(!guest.requests.includes('pulse'));
+  assert.doesNotMatch(guest.get('#market').innerHTML,/Apoiar|Assinaturas|class="plansGrid"|progressPulse/);
+}
 await entry.click('login');
 assert.equal(entry.changes.at(-1),host+'/#entrar');
 assert.deepEqual([...storage.entries()],[['alv-use-account','1']]);
@@ -78,7 +85,7 @@ assert.doesNotMatch(get('#top').innerHTML,/Dawn|Zenith|quota/);
 assert.match(get('#side').innerHTML,/Procurar chat[\s\S]*Biblioteca[\s\S]*Explorar[\s\S]*id="quota"/);
 assert.doesNotMatch(get('#side').innerHTML,/data-do="(finance|forum|pulse|market|characters)"/);
 await click('explore');
-for(const action of ['forum','pulse','finance','market','characters','frames'])assert(get('#market').innerHTML.includes('data-do="'+action+'"'));
+for(const action of ['forum','pulse','plans','finance','market','characters','frames'])assert(get('#market').innerHTML.includes('data-do="'+action+'"'));
 await click('profile');
 assert.match(get('#market').innerHTML,/Editar perfil/);
 assert.doesNotMatch(get('#market').innerHTML,/Comprar|Pagamento|R\$|data-do="(market|finance|wallet|plans|buyFrame)"/);

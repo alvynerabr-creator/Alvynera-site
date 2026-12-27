@@ -120,7 +120,6 @@ async function refreshStore(alreadyChecked=false){
   const run=++refreshCount,runPrivacy=privacyRevision,runProfile=profileRevision;
   await Promise.all([
     refreshConfig(run),
-    api('pulse').then(r=>{pulse=r;pulseError=false}).catch(()=>{pulseError=true}),
     onSite&&!alreadyChecked?api('me').then(v=>{
       if(run!==refreshCount)return;
       if(v.signed&&!vaultUser){location.reload();return}
@@ -132,6 +131,13 @@ async function refreshStore(alreadyChecked=false){
   ]);
   if(run!==refreshCount)return;
   if(alreadyChecked&&session.signed)frameTimer();
+  if(session.signed&&!accountError){
+    try{
+      const board=await api('pulse');
+      if(run!==refreshCount||!session.signed)return;
+      pulse=board;pulseError=false;
+    }catch{if(run!==refreshCount)return;pulseError=true}
+  }else{pulse={total:0,ranking:[]};pulseError=false}
   community=[];catalogError=false;
   if(onSite&&communityAccess()&&!accountError){
     try{
@@ -294,8 +300,9 @@ function detailsOf(p){
   };
 }
 function planPage(){
-  const active=session.signed?planId():-1;
-  return `<div class="marketTitle"><div><h1>Assinaturas</h1><p>${isGuest()?'Compare os benefícios das contas grátis e dos planos de 30 dias.':'30 dias de acesso. Escolha uma forma de pagamento, sem misturar saldos.'}</p></div></div>
+  if(isGuest())return accountPanel();
+  const active=planId();
+  return `<div class="marketTitle"><div><h1>Assinaturas</h1><p>30 dias de acesso. Escolha uma forma de pagamento, sem misturar saldos.</p></div></div>
     <div class="notice">${icon('Info')}<span>Os modelos estão offline. As cotas são simuladas. Recomendamos continuar no plano gratuito por enquanto.</span></div>
     ${session.signed?`<div class="notice"><span>${!session.access?.primary?'A assinatura só pode ser alterada no navegador principal.':session.access.until>Date.now()?'Este navegador está autorizado até '+new Date(session.access.until).toLocaleTimeString(state.lang)+'.':'Confirme sua senha para autorizar alterações por 10 minutos.'}</span> <a class="link" href="/auth/protecao?plan=1">${session.access?.primary?'Confirmar acesso':'Ver segurança'}</a></div>`:''}
     <div class="plansGrid">${plans.map((p,i)=>`<div class="planBox level${i} ${active===i?'currentPlan':''}">
@@ -306,12 +313,12 @@ function planPage(){
      <small class="planModels">${planModels(i)}</small>
 
      <div class="spacer"></div>
-     ${isGuest()?'':i===active?`<b class="mint">Plano atual</b>${active?`<small>${t('Até')} ${dateString(wallet().expires)}</small>`:''}`:
+     ${i===active?`<b class="mint">Plano atual</b>${active?`<small>${t('Até')} ${dateString(wallet().expires)}</small>`:''}`:
      i===0?'<button data-do="cancelPlan" class="btn">Voltar ao gratuito</button>':
      i<active?'<small>Disponível após o plano atual</small>':
      `<button class="primary" data-do="tryPlan" data-v="${i}">Escolher pagamento</button>`}
      </div>`).join('')}</div>
-     <p class="storeNote">${isGuest()?'Consulta pública. Compras e resgates exigem uma conta.':'Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.'}</p>
+     <p class="storeNote">Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.</p>
      <p class="storeNote">A cota renova à meia-noite de Brasília. Itens de criadores e exclusivos em moedas são vendidos à parte. Sem renovação automática.</p>`;
 }
 function missionDone(id){

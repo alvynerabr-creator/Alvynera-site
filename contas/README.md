@@ -1,6 +1,6 @@
 # Configuração da conta Alvynera
 
-Visitantes podem usar o chat temporário offline, consultar os planos e ver a campanha do ALV Pulse. A loja e o fórum exigem conta com idade verificada a partir de 13 anos. O GitHub Pages publica a interface. A API comercial usa o servidor da Alvynera. O serviço desta pasta oferece uma origem HTTPS própria para entrar pelo Google e navegar com a sessão ativa. Ele também entrega a mesma interface nessa origem e encaminha apenas os pedidos necessários à API. O domínio de entrada deve permanecer o mesmo nos retornos de verificação e de pagamento.
+Visitantes podem usar o chat temporário offline e ver os limites de uso. Os planos, a campanha de apoio e o ranking do ALV Pulse exigem uma sessão ativa. A loja e o fórum exigem conta com idade verificada a partir de 13 anos. O GitHub Pages publica a interface. A API comercial usa o servidor da Alvynera. O serviço desta pasta oferece uma origem HTTPS própria para entrar pelo Google e navegar com a sessão ativa. Ele também entrega a mesma interface nessa origem e encaminha apenas os pedidos necessários à API. O domínio de entrada deve permanecer o mesmo nos retornos de verificação e de pagamento.
 
 ## Serviço de contas publicado
 
@@ -170,7 +170,7 @@ O servidor calcula o progresso de moedas ganhas, missões resgatadas, presença,
 
 ## Versão 0.10
 
-A área pública oferece chat temporário com texto, comparação de planos e ranking do ALV Pulse. A opção Entrar e os links privados levam a #entrar quando a sessão está ausente. O login real depende da configuração do provedor Google. O visitante pode guardar o idioma e um código de indicação. A aplicação não abre o banco de conversas nem salva rascunhos ou personalização nesse modo. Dados legados de visitantes ficam intactos e não são associados a uma conta.
+A área pública oferece chat temporário com texto e informações da cota. Os links de planos e apoio exigem login. A opção Entrar e os links privados levam a #entrar quando a sessão está ausente. O login real depende da configuração do provedor Google. O visitante pode guardar o idioma e um código de indicação. A aplicação não abre o banco de conversas nem salva rascunhos ou personalização nesse modo. Dados legados de visitantes ficam intactos e não são associados a uma conta.
 
 A simulação limita o visitante a pedidos de até 12 pontos no Pulse. O plano grátis com conta mantém 60 pontos diários. As mensagens offline não geram débito. Antes de conectar a IA, o servidor de inferência deve calcular o custo e controlar a cota diária acumulada também para visitantes. A estimativa no navegador serve apenas para orientar o uso.
 

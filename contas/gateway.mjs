@@ -63,19 +63,21 @@ async function identity(jwt,client,nonce,ms=false){
  const jwk=(await response.json()).keys.find(k=>k.kid===h.kid&&k.kty==='RSA'&&k.use==='sig'&&
    (k.alg==='RS256'||(ms&&k.alg===undefined)));
  if(!jwk)throw Error();
- const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+ const publicKey=ms?{kty:'RSA',alg:'RS256',n:jwk.n,e:jwk.e,use:'sig'}:jwk;
+ const key=await crypto.subtle.importKey('jwk',publicKey,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,un64(parts[2]),encoder.encode(parts[0]+'.'+parts[1])))throw Error();
  const c=decode(parts[1]),now=Math.floor(Date.now()/1000);
  const issuer=ms?c.tid===personal&&c.iss==='https://login.microsoftonline.com/'+personal+'/v2.0'&&(!jwk.issuer||jwk.issuer.replace('{tenantid}',personal)===c.iss):
    ['accounts.google.com','https://accounts.google.com'].includes(c.iss);
  if(!issuer||c.aud!==client||(c.azp&&c.azp!==client)||c.nonce!==nonce||
     !Number.isInteger(c.exp)||c.exp<=now||!Number.isInteger(c.iat)||c.iat>now+60||c.iat<now-600||
-    typeof c.sub!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(c.sub))throw Error();
+    typeof c.sub!=='string'||!(ms?/^[\x20-\x7e]{1,255}$/:/^[a-zA-Z0-9_-]{1,128}$/).test(c.sub))throw Error();
  if(ms){
+   // OIDC subjects are opaque. Only the issuer-bound digest becomes a local ID.
    c.sub='ms_'+await digest(c.iss+'|'+c.sub);
    // A suggested address is only a delivery target. A new account must
    // prove ownership by code. Existing accounts use their stored address.
-   if(!c.email)c.email=c.preferred_username;
+   if(typeof c.email!=='string'||!c.email.includes('@'))c.email=c.preferred_username;
  }else if(c.sub.startsWith('ms_')||c.email_verified!==true||typeof c.email!=='string'||!/^[^\s@]+@[^\s@]+$/.test(c.email))throw Error();
  return c;
 }
@@ -113,24 +115,41 @@ async function handle(req,env){
  const sid=value(req,'session'),sidHash=sid&&browser?await digest(sid+'.'+browser):'';
  const ctx={env,req,path,sql,sidHash,base,value,cookie,redirect};
  if(get&&path==='/auth/'+provider+'/return'){
-   const reset=cookie('state','',0),failed=(reason='expired')=>redirect('/auth/entrar?login=failed&provider='+provider+'&reason='+reason,reset);
+   const reset=cookie('state','',0);
+   const failed=(reason='expired',clear=true)=>redirect('/auth/entrar?login=failed&provider='+provider+'&reason='+reason,...(clear?[reset]:[]));
    const state=value(req,'state');
-   if(params.getAll('state').length!==1||!state||state!==params.get('state'))return failed();
-   if(params.has('error'))return failed(params.get('error')==='access_denied'?'cancelled':'provider');
-   if(params.getAll('code').length!==1||!params.get('code')||params.get('code').length>4096)return failed();
+   // Returning from an older tab must not clear the current attempt.
+   if(params.getAll('state').length!==1||!state||state!==params.get('state'))return failed('expired',false);
+   if(!params.has('error')&&(params.getAll('code').length!==1||!params.get('code')||params.get('code').length>8192))return failed();
    const a=await sql('DELETE FROM attempts WHERE id=? AND expires>? RETURNING *',await digest(provider+'.'+state),now).first();
    if(!a)return failed();
+   // Only fixed diagnostic categories for a consumed attempt. Never store an
+   // authorization code, token, user address, return URL or provider message.
+   const rejected=async reason=>{
+     if(ms)try{
+       await sql("INSERT INTO security_events VALUES(?,'',?,?)",crypto.randomUUID(),'ms:'+reason,now).run();
+     }catch{}
+     return failed(reason);
+   };
+   if(params.has('error'))return rejected(params.get('error')==='access_denied'?'cancelled':'provider');
+   let stage='provider';
    try{
      const body=new URLSearchParams({code:params.get('code'),client_id:client,client_secret:ms?env.MICROSOFT_CLIENT_SECRET:env.GOOGLE_CLIENT_SECRET,
        redirect_uri:callback,grant_type:'authorization_code',code_verifier:a.verifier});
-     const res=await directFetch(ms?microsoft+'token':'https://oauth2.googleapis.com/token',{method:'POST',body});
+     const res=await directFetch(ms?microsoft+'token':'https://oauth2.googleapis.com/token',{
+       method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body,signal:AbortSignal.timeout(10000)});
      if(!res.ok){
        const detail=await res.json().catch(()=>({}));
-       return failed(detail?.error==='invalid_client'?'configuration':detail?.error==='invalid_grant'?'expired':'provider');
+       const codes=Array.isArray(detail?.error_codes)?detail.error_codes:[];
+       if(ms&&codes.includes(7000222))return rejected('secretExpired');
+       if(ms&&codes.includes(7000215))return rejected('secretInvalid');
+       return rejected(detail?.error==='invalid_client'?'configuration':detail?.error==='invalid_grant'?'expired':'provider');
      }
+     stage='validation';
      const who=await identity((await res.json()).id_token,client,a.nonce,ms);
+     stage='account';
      return await access(ctx,{sub:who.sub,email:who.email,method:provider,remember:a.remember});
-   }catch{return failed('validation')}
+   }catch{return rejected(stage)}
  }
  const auth=path.startsWith('/auth/');
  const api=path.startsWith('/api/');
@@ -161,7 +180,7 @@ async function handle(req,env){
    else if(account)await sql('DELETE FROM logins WHERE id=?',sidHash).run();
    return Response.json({ok:true},{headers:{...base,'Set-Cookie':cookie('session','',0)}});
  }
- if(post&&!account)return error(401);
+ if((post||path==='/api/pulse')&&!account)return error(401);
  const headers=new Headers();
  if(post){
    headers.set('origin',origin);headers.set('x-alvynera','1');headers.set('content-type',req.headers.get('content-type')||'application/json');

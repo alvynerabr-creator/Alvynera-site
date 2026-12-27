@@ -7,6 +7,12 @@
 3. Ao tocar em **Salvar e abrir o chat**, o site abre o chat. O navegador em que concluir o cadastro passa a ser o principal. A proteção extra pode ser configurada depois. Depois, você pode entrar com e-mail e senha ou com o provedor original. Para usar as ferramentas internas da equipe, entre pelo Google. O servidor ainda precisa autorizar cada ferramenta.
 4. A senha local do histórico, se houver, continua separada. Alterar a senha da conta não recupera o histórico local bloqueado.
 
+### Entrar pela Microsoft
+
+Use uma conta pessoal da Microsoft. Se ela não fornecer um e-mail, informe o endereço no primeiro acesso. Toque em **Continuar** e **Enviar código por e-mail**. Confirme o código na mesma aba. Esse endereço não vincula uma conta existente de outro provedor. Para corrigir o destinatário antes de concluir, volte ao login e recomece.
+
+Se aparecer **MS-215**, a equipe deve conferir o valor do segredo do cliente no Entra. **MS-222** indica que o segredo venceu. O usuário deve informar apenas a mensagem curta de erro. Nunca peça o endereço completo da página de retorno, a senha ou o código de verificação.
+
 ## Foto de perfil
 
 Em **Minha conta → Editar perfil → Alterar foto**, escolha uma imagem de até 5 MB. Arraste para posicionar e use dois dedos para ampliar ou reduzir. No computador, use as setas e a barra de zoom. Toque em **Usar foto** e depois em **Salvar alterações**. A foto fica neste navegador. O nome e a descrição são salvos na conta.

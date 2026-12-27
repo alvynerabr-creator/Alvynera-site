@@ -184,13 +184,16 @@ export function accessScript(){
    const errors={
      expired:'A tentativa expirou ou foi aberta em outro navegador. Comece de novo neste navegador.',
      cancelled:'Entrada cancelada. Você pode escolher outra forma de entrar.',
-     configuration:'O provedor recusou a configuração da Alvynera. Avise o suporte.',
+     configuration:provider==='Microsoft'?'A Microsoft recusou a configuração de login da Alvynera. Informe MS-CONFIG ao suporte.':'O Google recusou a configuração da Alvynera. Avise o suporte.',
+     secretInvalid:'A Microsoft recusou a credencial da Alvynera. Avise o suporte e informe MS-215.',
+     secretExpired:'A credencial da Alvynera na Microsoft venceu. Avise o suporte e informe MS-222.',
+     account:'A entrada pelo provedor foi validada, mas não foi possível iniciar a sessão na Alvynera. Tente novamente.',
      validation:'Não foi possível validar a resposta de '+provider+'. Tente entrar novamente. Nenhum código foi enviado.',
-     provider:'O provedor não concluiu a entrada. Tente novamente em alguns minutos.',
+     provider:provider==='Microsoft'?'A Microsoft não concluiu a entrada. Tente de novo com uma conta pessoal. Se continuar, informe MS-LOGIN ao suporte.':'O Google não concluiu a entrada. Tente novamente em alguns minutos.',
      ms:'O login com Microsoft está em configuração.',
      limit:'Muitas tentativas. Aguarde antes de entrar novamente.',
      changed:'O endereço de e-mail mudou. Entre em contato com o suporte.',
-     email:'O provedor não informou um endereço válido. Use uma conta com e-mail cadastrado.'
+     email:provider+' não informou um endereço válido. Use uma conta com e-mail cadastrado.'
    };
    if(reason||url.searchParams.has('login')){
      note.textContent=Object.hasOwn(errors,reason)?errors[reason]:errors.provider;
@@ -201,6 +204,18 @@ export function accessScript(){
  };
  async function finish(){
    const s=await request('state');
+   if(s.needsEmail){
+     show(`<h1>Qual é seu e-mail?</h1>
+       <p>A Microsoft confirmou sua entrada sem informar o e-mail. Escolha onde receber o código para criar a conta.</p>
+       <form method="post">${field('E-mail','email','type="email" inputmode="email" autocomplete="email" maxlength="254"')}
+       ${button('Continuar')}</form>${escHref}`);
+     card.onsubmit=e=>{
+       e.preventDefault();
+       const email=new FormData(e.target).get('email');
+       run(async()=>{await request('setEmail',{email});await finish()});
+     };
+     return;
+   }
    if(!s.setup&&!s.totp&&!s.mail&&!s.file){visit((await request('finish')).next);return}
    const mailBlock=s.mail?'<button type="button" id="send">Enviar código por e-mail</button><small class="hint" id="mailHint" role="status"></small>'+mail:'';
    show(`<span class="badge">${s.setup?'PRIMEIRO ACESSO':'CONFIRMAÇÃO DE ACESSO'}</span>

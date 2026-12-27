@@ -4,7 +4,7 @@
 
 **Procurar chat** e **Biblioteca** ficam no menu lateral. **[Explorar](https://alvynerabr-creator.github.io/Alvynera-site/#explorar)** reúne a comunidade, a coleção, a loja e os pagamentos. A cota fica acima do perfil. No modo visitante, toque em Pulse para ver os limites. Configurações abre em tela cheia e mantém o rascunho ao voltar.
 
-O visitante usa o ALV Pulse 0.0 em modo temporário, somente por texto. A simulação limita cada pedido a 5 pontos. As áreas pessoais, compras, publicações, carteira e histórico exigem login. Uma conta gratuita nova começa em 5/5 e avança até 60/60 em 30 dias de atividade, ou em 10 com as quatro etapas opcionais concluídas. Veja o progresso em **Cota de uso**. O Pulse permanece offline e os testes não geram cobrança.
+O visitante usa o ALV Pulse 0.0 em modo temporário, somente por texto. A simulação limita cada pedido a 5 pontos. As áreas pessoais, os planos, o apoio ao Pulse, as compras, as publicações, a carteira e o histórico exigem login. Uma conta gratuita nova começa em 5/5 e avança até 60/60 em 30 dias de atividade, ou em 10 com as quatro etapas opcionais concluídas. Veja o progresso em **Cota de uso**. O Pulse permanece offline e os testes não geram cobrança.
 
 O [configurador de login](https://alvynerabr-creator.github.io/Alvynera-site/contas/configurar.html) monta os retornos Web do Google e da Microsoft. O [guia atual de idade](contas/IDADE.md) substitui as instruções antigas de ativação do verificador externo. Novas verificações de idade estão indisponíveis. As restrições de acesso permanecem em vigor.
 
