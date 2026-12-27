@@ -40,9 +40,9 @@
 <details><summary>O login mostra <code>unauthorized_client</code> ou <code>not enabled for consumers</code>?</summary>
 <p>Em <b>Registros de aplicativos → Alvynera → Visão geral</b>, confira se o ID do aplicativo corresponde a <code>MICROSOFT_CLIENT_ID</code> no Worker. Os IDs do diretório, do objeto e do segredo não servem para esse campo.</p>
 <p>A Alvynera usa o login de contas pessoais da Microsoft. Em <b>Tipos de conta com suporte</b>, confira se o registro aceita contas pessoais. Se aparecer “Somente locatário único”, siga o <a href="https://learn.microsoft.com/pt-br/entra/identity-platform/howto-modify-supported-accounts" target="_blank" rel="noopener noreferrer">guia da Microsoft para alterar o registro</a>. Para um registro exclusivo da Alvynera, a opção de contas pessoais corresponde a <code>PersonalMicrosoftAccount</code> em <b>Manifesto → signInAudience</b>.</p>
-<p>Salve as alterações e inicie uma nova tentativa na Alvynera. A confirmação por e-mail só começa depois que a Microsoft autoriza a entrada.</p>
+<p>Salve as alterações e inicie uma nova tentativa na Alvynera. Após entrar pela Microsoft, quem ainda não tem uma conta pode criar o perfil e abrir o chat.</p>
 </details>
-<p>O primeiro acesso pela Microsoft também exige confirmação por e-mail. O remetente de teste do Resend só permite a entrega ao endereço cadastrado no Resend.</p>
+<p>A confirmação do endereço é opcional e fica em <b>Segurança → Verificar contatos</b>. O remetente de teste do Resend só permite a entrega ao endereço cadastrado no Resend.</p>
 </section>
 <section>
 <h2 id="codigos"><span>3</span> Códigos de confirmação</h2>

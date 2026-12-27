@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS credentials(
  totp TEXT, last_step INTEGER NOT NULL DEFAULT -1, mail INTEGER NOT NULL DEFAULT 0,
  codes TEXT, created INTEGER NOT NULL
 );
+-- An address suggested by Microsoft is not a password login or a unique claim.
+CREATE TABLE IF NOT EXISTS pending_emails(
+ sub TEXT PRIMARY KEY REFERENCES credentials(sub) ON DELETE CASCADE,
+ email TEXT NOT NULL COLLATE NOCASE
+);
 CREATE TABLE IF NOT EXISTS challenges(
  id TEXT PRIMARY KEY, sub TEXT NOT NULL, email TEXT NOT NULL, device TEXT NOT NULL,
  method TEXT NOT NULL, revision INTEGER NOT NULL, remember INTEGER NOT NULL,

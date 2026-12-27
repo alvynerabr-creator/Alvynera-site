@@ -22,7 +22,7 @@ const nameOK=t=>typeof t==='string'&&t.trim().length>=2&&t.length<=36&&!/[\p{Cc}
 // The client ID is public in the redirect. Never forward a misplaced credential.
 const appId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const msReady=e=>typeof e.MICROSOFT_CLIENT_ID==='string'&&appId.test(e.MICROSOFT_CLIENT_ID)&&
- !!e.MICROSOFT_CLIENT_SECRET&&e.MICROSOFT_CLIENT_ID!==e.MICROSOFT_CLIENT_SECRET&&mailReady(e);
+ !!e.MICROSOFT_CLIENT_SECRET&&e.MICROSOFT_CLIENT_ID!==e.MICROSOFT_CLIENT_SECRET;
 async function mac(env,t){
  const k=await crypto.subtle.importKey('raw',str(env.ALV_AUTH_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  return b64(await crypto.subtle.sign('HMAC',k,str(t)));
@@ -91,6 +91,13 @@ export async function access(c,identity){
  const json=(obj,status=200,extras=[])=>{let h=new Headers(base);for(let s of extras)h.append('set-cookie',s);return Response.json(obj,{status,headers:h})};
  const fail=(text=msg,status=400)=>json({error:text},status);
  const batch=list=>env.AUTH.batch(list);
+ // Only a provider subject can resolve a provisional mailbox. The public
+ // password lookup below only ever matches a unique, confirmed address.
+ const bySubject=async sub=>{
+   const u=await sql(`SELECT c.*,p.email AS pending FROM credentials c
+     LEFT JOIN pending_emails p ON p.sub=c.sub WHERE c.sub=?`,sub).first();
+   return u&&{...u,loginEmail:u.email,email:u.pending||u.email};
+ };
  const alive=cookie('browser',browser,180*86400);
  const flow=value(req,'step'),flowId=flow?await hash(flow+'.'+browser):'';
  const info={microsoft:msReady(env),canMail:mailReady(env)};
@@ -148,7 +155,7 @@ export async function access(c,identity){
  if(identity){
    const {sub,method,remember}=identity;
    if(!await rate('social:'+sub,16))return redirect('/auth/entrar?erro=limit');
-   const u=await sql('SELECT revision,email FROM credentials WHERE sub=?',sub).first();
+   const u=await bySubject(sub);
    const email=method==='microsoft'&&u?u.email:typeof identity.email==='string'?identity.email.trim().toLowerCase():'';
    if(!emailOK(email)){
      if(method==='microsoft'&&!u)return begin(sub,'',method,remember,0);
@@ -177,13 +184,13 @@ export async function access(c,identity){
  if(['state','setEmail','send','finish'].includes(a)){
    const f=await sql('SELECT * FROM challenges WHERE id=? AND device=? AND expires>? AND tries<5',flowId,device,t).first();
    if(!f)return fail(expired,409);
-   const u=await sql('SELECT * FROM credentials WHERE sub=?',f.sub).first();
+   const u=await bySubject(f.sub);
    if((u?.revision||0)!==f.revision||(!u&&f.method==='password'))return fail(expired,409);
    const primary=device===u?.owner;
    const needsCode=!!u?.codes&&!primary&&!await sql('SELECT 1 FROM known_browsers WHERE sub=? AND device=? AND until_ms>?',f.sub,device,t).first();
-   const needsMail=u?!!u.mail:f.method==='microsoft',mid='mail:'+flowId;
+   const needsMail=!!u?.mail,mid='mail:'+flowId;
    // Only a new Microsoft identity without an address can choose a mailbox.
-   // Bind it once, before an OTP is issued. Never replace a stored address.
+   // Bind it once to this flow. Never replace a stored address.
    if(!u&&f.method==='microsoft'&&!f.email){
      if(a==='state')return json({needsEmail:true});
      if(a!=='setEmail')return fail('Informe seu e-mail para continuar.');
@@ -194,10 +201,14 @@ export async function access(c,identity){
      return writes(updated)?json({ok:true}):fail(expired,409);
    }
    if(a==='setEmail')return fail('O e-mail desta etapa já foi definido.',409);
-   if(a==='state')return json({setup:!u,email:f.email,totp:!!u?.totp,mail:needsMail,file:needsCode});
+   // A matching address is a hint to sign in, never proof of the other identity.
+   if(!u&&await sql('SELECT 1 FROM credentials WHERE email=?',f.email).first()){
+     if(a==='state')return json({existing:true,email:f.email,remember:!!f.remember,method:f.method});
+     return fail('Já existe uma conta com este e-mail. Entre com sua senha da Alvynera ou pelo provedor original.',409);
+   }
+   if(a==='state')return json({setup:!u,email:f.email,totp:!!u?.totp,mail:needsMail,file:needsCode,pending:!u&&f.method==='microsoft'});
    if(a==='send'){
      if(!needsMail)return fail();
-     if(!u&&f.method==='microsoft'&&!await rate('ms-recipient:'+f.email,5,3600000))return fail(pause,429);
      return sendMail(mid,f.sub,f.email);
    }
    if(!await rate('step:'+f.sub,16))return fail(pause,429);
@@ -223,8 +234,10 @@ export async function access(c,identity){
      if(!nameOK(d.display)||!valid(d.proof))return fail('Confira o nome e a senha.');
      const root={sub:f.sub,salt:token()};
      ops.push(sql(`INSERT OR IGNORE INTO credentials(sub,email,display,salt,verifier,owner,created)
-      SELECT sub,email,?,?,?,?,? FROM challenges WHERE id=? AND revision=0 AND expires>?`+mailTest,
-      d.display.trim(),root.salt,await verifier(root,d.proof),device,t,flowId,now(),...mailArgs));
+      SELECT sub,CASE WHEN method='microsoft' THEN 'pending:'||sub ELSE email END,?,?,?,?,?
+      FROM challenges WHERE id=? AND revision=0 AND expires>?
+      AND NOT EXISTS(SELECT 1 FROM credentials c WHERE c.email=challenges.email)`,
+      d.display.trim(),root.salt,await verifier(root,d.proof),device,t,flowId,now()));
    }else{
      ops.push(sql(`UPDATE credentials SET last_step=?,codes=? WHERE sub=? AND revision=? AND last_step=? AND codes IS ?
         AND EXISTS(SELECT 1 FROM challenges WHERE id=? AND expires>?)`+mailTest,step,left,u.sub,u.revision,u.last_step,u.codes,flowId,now(),...mailArgs));
@@ -238,20 +251,18 @@ export async function access(c,identity){
     sql('INSERT INTO security_events SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),f.sub,needsCode?'fileLogin':f.method==='password'?'passwordLogin':'socialLogin',t),
     sql('DELETE FROM auth_drafts WHERE id=? AND changes()=1',mid),
     sql('DELETE FROM login_activity WHERE created<?',t-90*86400000));
-   // Credit the same verified contact exactly once, only if this transaction
-   // created the new Microsoft account AND issued its session.
-   if(!u&&f.method==='microsoft'&&needsMail)ops.push(sql(
-     "INSERT OR IGNORE INTO contact_proofs(sub,kind,verified_at) SELECT sub,'email',? FROM logins WHERE id=? AND sub=? AND email=?",
-     t,sessionId,f.sub,f.email));
+   if(!u&&f.method==='microsoft')ops.push(sql(
+     'INSERT INTO pending_emails(sub,email) SELECT sub,email FROM logins WHERE id=? AND sub=?',
+     sessionId,f.sub));
    const result=await batch(ops);
-   if(!writes(result[2]))return fail(u?expired:'Cadastro não concluído. Se já possui uma conta, use o provedor original.',409);
+   if(!writes(result[2]))return fail(u?expired:'O cadastro mudou em outra aba. Volte ao login para entrar na sua conta.',409);
    const invite=value(req,'invite');
    return json({next:invite?'/?ref='+invite:'/'},200,
     [cookie('step','',0),cookie('invite','',0),alive,cookie('session',key,f.remember?ttl:undefined)]);
  }
 
- if(!account||!account.method)return fail('Entre pelo Google para configurar a conta.',401);
- const u=await sql('SELECT * FROM credentials WHERE sub=?',account.sub).first();
+ if(!account||!account.method)return fail('Entre para configurar sua conta.',401);
+ const u=await bySubject(account.sub);
  if(!u)return fail(expired,409);
  const primary=device===u.owner,sub=u.sub,method=account.method;
  const mid='enable:'+sidHash,fileId='file:'+sidHash,totpId='totp:'+sidHash,moveId='move:'+sub;
@@ -264,7 +275,7 @@ export async function access(c,identity){
    const data=await sql('SELECT action,at FROM security_events WHERE sub=? AND at>? ORDER BY at DESC LIMIT 30',sub,t-30*86400000).all();
    return json({events:data.results});
  }
- if(a==='security')return json({...info,primary,method,display:u.display,email:u.email,totp:!!u.totp,
+ if(a==='security')return json({...info,primary,method,display:u.display,email:u.email,pending:!!u.pending,totp:!!u.totp,
      mail:!!u.mail,file:!!u.codes,remaining:u.codes?JSON.parse(u.codes).length:0,reset:freshProvider&&primary,confirmed:account.confirmed+600000>t});
  if(a==='name'){
     if(!nameOK(d.display)||!await rate('name:'+sub,30))return fail('Escolha um nome entre 2 e 36 caracteres.');
@@ -305,6 +316,7 @@ export async function access(c,identity){
    const bytes=rand(20);await draft(totpId,sub,await secret(env,sub,bytes));
    return json({secret:base32(bytes)});
  }
+ if(u.pending&&(a==='issueMail'||a==='mail'))return fail('Confirme primeiro o e-mail em Segurança → Verificar contatos.',409);
  if(a==='issueMail'&&!u.mail)return sendMail(mid,sub,u.email);
  if(!['file','totp','mail','disableFile','disableMail','disableTotp','move','receive','password','reset'].includes(a))return fail();
  // Reconfirm a configured authenticator before replacing a factor or moving the billing browser.

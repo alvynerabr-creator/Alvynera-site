@@ -13,7 +13,7 @@ function contactRows(progress){
 function contactSettings(){
  return `<section class="surface contactSettings">
    <div class="flex">${icon('ShieldCheck','mint')}<h3>${t('Verificar contatos')}</h3></div>
-   <p>${t('Confirme cada contato com um código. Isso não ativa o login em duas etapas nem confirma a idade.')}</p>
+   <p>${t('Verificar o e-mail e o celular é opcional. Cada confirmação reduz em 5 dias o prazo para a cota máxima. O login em duas etapas é configurado separadamente.')}</p>
    ${contactRows()}
  </section>`;
 }
@@ -89,7 +89,7 @@ Object.assign(translations,{
  'Verificar e-mail':['Verify email','Verificar correo'],
  'Use o navegador principal':['Use your primary browser','Usa tu navegador principal'],
  'Envio em configuração':['Delivery not set up yet','Envío en configuración'],
- 'Confirme cada contato com um código. Isso não ativa o login em duas etapas nem confirma a idade.':['Confirm each contact with a code. This does not turn on two-step sign-in or verify your age.','Confirma cada contacto con un código. Esto no activa el acceso en dos pasos ni verifica tu edad.'],
+ 'Verificar o e-mail e o celular é opcional. Cada confirmação reduz em 5 dias o prazo para a cota máxima. O login em duas etapas é configurado separadamente.':['Verifying your email and phone is optional. Each confirmation brings you 5 days closer to the maximum quota. Two-step sign-in is set up separately.','Verificar el correo y el celular es opcional. Cada confirmación reduce en 5 días el plazo para alcanzar la cuota máxima. El inicio de sesión en dos pasos se configura por separado.'],
  'Reduza a meta em até 20 dias':['Shorten your goal by up to 20 days','Reduce la meta hasta en 20 días'],
  'Digite os seis algarismos do código.':['Enter all six digits.','Escribe los seis dígitos.'],
  'Celular confirmado.':['Mobile number confirmed.','Celular confirmado.'],

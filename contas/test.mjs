@@ -144,6 +144,7 @@ try{
  }
  assert.equal((await (await setup('/auth/ready',{...msConfig,MICROSOFT_CLIENT_SECRET:msConfig.MICROSOFT_CLIENT_ID})).json()).microsoft,false);
  assert.equal((await (await setup('/auth/ready',msConfig)).json()).microsoft,true);
+ assert.equal((await (await setup('/auth/ready',{...msConfig,RESEND_API_KEY:undefined})).json()).microsoft,true);
  const microsoftUrl=new URL((await setup('/auth/microsoft',msConfig)).headers.get('location'));
  assert.equal(microsoftUrl.origin+microsoftUrl.pathname,'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize');
  assert.equal(microsoftUrl.searchParams.get('redirect_uri'),origin+'/auth/microsoft/return');
@@ -198,6 +199,54 @@ try{
  assert.equal(await totp(new TextEncoder().encode('12345678901234567890'),1),'287082');
  assert.equal((await target('/auth/entrar')).status,200);
  const js=await (await target('/auth/ui.js')).text();assert(js.includes('600000'));new Function(js);
+ // Execute the real continuation screen against synthetic API states. Exercise
+ // the submit handlers without making network requests or using a real mailbox.
+ {
+   const {runInNewContext}=await import('node:vm');
+   const screen=async(state,expected)=>{
+     const requests=[],visits=[],card={innerHTML:'',querySelector:()=>null,querySelectorAll:()=>[]};
+     const notice={textContent:'',scrollIntoView(){}};
+     const location={href:origin+'/auth/continuar',replace:path=>visits.push(path)};
+     const fetch=async(path,opts)=>{
+       assert.equal(path,'/auth/action');
+       const d=JSON.parse(opts.body);requests.push(d);
+       return Response.json(d.action==='state'?state:{next:'/'});
+     };
+     const window={innerWidth:360,addEventListener(){},scrollTo(){}};
+     runInNewContext(js,{window,location,URL,fetch,crypto,TextEncoder,btoa,
+       document:{getElementById:name=>name==='card'?card:notice},
+       FormData:class {constructor(fields){return new Map(Object.entries(fields))}}});
+     const settled=async test=>{
+       for(let i=0;i<150&&!test()&&!notice.textContent;i++)await new Promise(resolve=>setTimeout(resolve,10));
+       assert.equal(notice.textContent,'');assert(test());
+     };
+     await settled(()=>expected?card.innerHTML.includes(expected):visits.length===1);
+     const submit=async target=>{
+       card.onsubmit({preventDefault(){},target});
+       await settled(()=>visits.length===1);
+       assert.equal(visits[0],'/');
+       return requests.at(-1);
+     };
+     return {html:card.innerHTML,requests,submit};
+   };
+   const email='local@example.invalid',password='synthetic local passphrase';
+   const fresh=await screen({setup:true,pending:true,email},'Crie seu perfil');
+   assert.doesNotMatch(fresh.html,/name="otp"|id="send"/);
+   const registration=await fresh.submit({display:'Demo',newPassword:password,repeat:password});
+   assert.equal(registration.action,'finish');assert.equal(registration.proof.length,43);
+   assert(!('otp' in registration||'newPassword' in registration));
+   const existing=await screen({existing:true,method:'microsoft',remember:true,email},'Entre na sua conta');
+   assert.doesNotMatch(existing.html,/name="display"|name="newPassword"|name="otp"/);
+   assert.match(existing.html,/Entrar com Google/);
+   assert.deepEqual(existing.requests.map(d=>d.action),['state']);
+   const signIn=await existing.submit({password});
+   assert.deepEqual(signIn,{action:'signin',email,proof:registration.proof,remember:true});
+   const protectedLogin=await screen({setup:false,mail:true,totp:true,email},'Confirme sua entrada');
+   assert.match(protectedLogin.html,/name="otp"/);assert.match(protectedLogin.html,/name="totp"/);
+   const returning=await screen({setup:false,email});
+   assert.deepEqual(returning.requests.map(d=>d.action),['state','finish']);
+   console.log('OK: continuation UI, signup without OTP, password fallback, enabled factors and automatic return.');
+ }
  const matrix=new Function(js.split(';(' + 'function accessScript')[0]+';return matrixForAuthenticator')()('otpauth://totp/Alvynera?secret=ABCDEFGHIJKLMNOP');
  assert(matrix.length>=21&&matrix.every(row=>row.length===matrix.length&&row.every(bit=>typeof bit==='boolean')));
  assert.equal((await target('/auth/microsoft')).status,303);
@@ -419,46 +468,90 @@ try{
      assert.equal((await missingAction('setEmail',{email:'Test2@example.invalid'})).status,200);
      assert.equal((await missingAction('setEmail',{email:'changed@example.invalid'})).status,409);
      const selected=await (await missingAction('state')).json();
-     assert(selected.setup&&selected.mail);assert.equal(selected.email,'test2@example.invalid');
-     assert.equal((await missingAction('finish',{display:'Demo',proof})).status,400);
-     Object.assign(options,gmail);
-     assert.equal((await missingAction('send',{email:'elsewhere@example.invalid'})).status,200);
-     assert.equal(smtp.commands[3],'RCPT TO:<test2@example.invalid>\r\n');
-     const selectedOtp=readMail().match(/Seu código é (\d{6})/)[1];
-     assert.equal((await missingAction('finish',{display:'Demo',proof,otp:selectedOtp})).status,200);
-     assert.equal((await missingAction('finish',{display:'Demo',proof,otp:selectedOtp})).status,409);
-     for(const k of Object.keys(gmail))delete options[k];
-     console.log('OK: private campaign, Microsoft callback errors, opaque subject, missing email, fixed destination and mandatory OTP.');
+     assert(selected.setup&&selected.pending&&!selected.mail);assert.equal(selected.email,'test2@example.invalid');
+     assert.equal((await missingAction('send')).status,400);
+     delete options.RESEND_API_KEY;
+     const created=await missingAction('finish',{display:'Demo',proof});
+     assert.equal(created.status,200);
+     assert.equal((await missingAction('finish',{display:'Demo',proof})).status,409);
+     const check=async(key,action,fields={},status=200)=>{
+       const r=await msTarget('/auth/action',key,{action,...fields});
+       assert.equal(r.status,status,action+' returned '+r.status);return r;
+     };
+     const firstLogin=sessionCookies(created);
+     assert((await (await check(firstLogin,'security')).json()).pending);
+     await check(firstLogin,'contactSend',{kind:'email'},503);
+     const again=await callback({sub:'personal/+='.repeat(14),email:null});
+     const resumed=await (await check(cookies(again),'state')).json();
+     assert(!resumed.setup&&!resumed.mail);assert.equal(resumed.email,selected.email);
+     await check(cookies(again),'finish');
+     options.RESEND_API_KEY=msConfig.RESEND_API_KEY;
+     // An existing Google address needs its own proof. A different provider
+     // cannot create another profile or bypass the owner's active factors.
+     const conflict=cookies(await callback({sub:'unlinked',email:'TEST@example.invalid'}));
+     const existing=await (await check(conflict,'state')).json();
+     assert.deepEqual(existing,{existing:true,email:'test@example.invalid',remember:true,method:'microsoft'});
+     await check(conflict,'send',{},409);
+     await check(conflict,'finish',{display:'Other',proof},409);
+     await check(conflict,'security',{},401);
+     await check(conflict,'signin',{email:existing.email,proof},403);
+     const original=cookies(await check(conflict,'signin',{email:existing.email,proof:'z'.repeat(43),remember:true}));
+     const factors=await (await check(original,'state')).json();
+     assert(factors.file&&factors.mail&&factors.totp&&!factors.setup);
+     await check(original,'finish',{},400);
+     assert.equal(db.prepare("SELECT sub FROM credentials WHERE email='test@example.invalid'").get().sub,'fixture');
+     assert.equal(db.prepare("SELECT COUNT(*) n FROM credentials WHERE display='Other'").get().n,0);
+     console.log('OK: Microsoft without mail delivery, missing claim, profile setup, existing account sign-in and factors preserved.');
      const ret=await callback({email:null,preferred_username:'MS@example.invalid'},{...msKey,issuer:issuer.replace(tenant,'{tenantid}')});
      assert.equal(ret.headers.get('location'),'/auth/continuar');
      const step=cookies(ret);
-     const action=async(action,extra={},status=200)=>{
-       const r=await msTarget('/auth/action',step,{action,...extra});
-       assert.equal(r.status,status);return r;
-     };
-     const info=await (await action('state')).json();assert(info.setup&&info.mail);
-     await action('setEmail',{email:'changed@example.invalid'},409);
+     const info=await (await check(step,'state')).json();assert(info.setup&&info.pending&&!info.mail);
+     await check(step,'setEmail',{email:'changed@example.invalid'},409);
+     await check(step,'send',{},400);
      const form={display:'Microsoft test',proof};
-     await action('finish',form,400);
-     const denied=await (await action('send',{},503)).json();
-     assert.match(denied.error,/modo de teste/);assert(!denied.error.includes('@'));
-     await action('finish',{...form,otp:issued},400);
-     clock+=61000;Object.assign(options,gmail);smtp.rejectAt=2;smtp.failure='535 sensitive';
-     const failed=await (await action('send',{},503)).json();
-     assert.match(failed.error,/recusou/);assert(!failed.error.includes('sensitive'));
-     clock+=61000;smtp.rejectAt=0;await action('send');
-     assert.equal(smtp.commands[3],'RCPT TO:<ms@example.invalid>\r\n');
-     issued=readMail().match(/Seu código é (\d{6})/)[1];
-     await action('finish',{...form,otp:issued==='000000'?'123456':'000000'},400);
-     assert.equal(db.prepare("SELECT count(*) n FROM credentials WHERE email='ms@example.invalid'").get().n,0);
-     const done=await action('finish',{...form,otp:issued});
+     const done=await check(step,'finish',form);
      assert.match(done.headers.get('set-cookie'),/Max-Age=2592000/);
-     await action('finish',{...form,otp:issued},409);
+     await check(step,'finish',form,409);
+     const session=sessionCookies(done);
+     const user=db.prepare("SELECT sub,email FROM credentials WHERE display='Microsoft test'").get();
+     assert.equal(user.email,'pending:'+user.sub);
+     assert.equal(db.prepare("SELECT count(*) n FROM contact_proofs WHERE sub=?").get(user.sub).n,0);
+     await check('','signin',{email:info.email,proof},403);
+     await check(session,'issueMail',{proof},409);
+     await check(session,'mail',{proof,otp:'000000'},409);
+     assert((await (await check(session,'issueTotp',{proof})).json()).secret);
+     const send=async(status=200)=>check(session,'contactSend',{kind:'email'},status);
+     const confirm=(otp,status=200)=>check(session,'contactCheck',{kind:'email',otp},status);
+     const denied=await (await send(503)).json();
+     assert.match(denied.error,/modo de teste/);assert(!denied.error.includes('@'));
+     await confirm(issued,400);
+     clock+=61000;Object.assign(options,gmail);smtp.rejectAt=2;smtp.failure='535 sensitive';
+     const failed=await (await send(503)).json();
+     assert.match(failed.error,/recusou/);assert(!failed.error.includes('sensitive'));
+     clock+=61000;smtp.rejectAt=0;await send();
+     assert.equal(smtp.commands[3],'RCPT TO:<ms@example.invalid>\r\n');
+     issued=readMail().match(/Seu código para confirmar o e-mail é (\d{6})/)[1];
+     await confirm(issued==='000000'?'123456':'000000',400);
+     assert.equal(db.prepare("SELECT count(*) n FROM credentials WHERE email='ms@example.invalid'").get().n,0);
+     // Simulate another provider proving the same address while the OTP is in flight.
+     db.prepare("INSERT INTO credentials(sub,email,display,salt,verifier,owner,created) VALUES('other',?,'test','x','y','z',?)").run(info.email,clock);
+     await confirm(issued,409);
+     assert.equal(db.prepare("SELECT count(*) n FROM contact_proofs WHERE sub=?").get(user.sub).n,0);
+     assert.equal(db.prepare("SELECT sub FROM credentials WHERE email=?").get(info.email).sub,'other');
+     db.exec("DELETE FROM credentials WHERE sub='other'");
+     assert((await (await confirm(issued)).json()).verified);
+     await confirm(issued,409);
+     assert.equal(db.prepare("SELECT count(*) n FROM pending_emails WHERE sub=?").get(user.sub).n,0);
      assert.equal(db.prepare("SELECT count(*) n FROM contact_proofs JOIN credentials USING(sub) WHERE email='ms@example.invalid' AND kind='email'").get().n,1);
+     const security=await (await check(session,'security')).json();
+     assert(!security.pending&&!security.mail);assert.equal(security.email,info.email);
+     const byMail=cookies(await check('','signin',{email:info.email,proof}));
+     await check(byMail,'finish');
      const returning=await callback({email:'different@example.invalid'});
-     const state=await (await msTarget('/auth/action',cookies(returning),{action:'state'})).json();
+     const state=await (await check(cookies(returning),'state')).json();
      assert(!state.setup&&!state.mail);assert.equal(state.email,'ms@example.invalid');
-     console.log('OK: Microsoft callback, pinned signature and issuer, test sender, mandatory OTP, one-time use, contact proof and returning account.');
+     await check(cookies(returning),'finish');
+     console.log('OK: optional contact verification, delivery errors, address collision, one-use proof, password login and returning Microsoft account.');
    }finally{Date.now=oldTime;globalThis.fetch=baseFetch}
  }
 }finally{globalThis.fetch=originalFetch;smtpHooks.deregister();delete globalThis.smtpFixture}

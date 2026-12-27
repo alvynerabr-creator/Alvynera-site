@@ -1,4 +1,4 @@
-// Contact confirmation never grants login, recovery, age or billing rights.
+// Contact confirmation never issues a session or grants age or billing rights.
 export const smsReady=e=>/^AC[0-9a-f]{32}$/i.test(e.TWILIO_ACCOUNT_SID||'')&&
  /^VA[0-9a-f]{32}$/i.test(e.TWILIO_VERIFY_SERVICE_SID||'')&&!!e.TWILIO_AUTH_TOKEN;
 function numberForSms(input){
@@ -30,7 +30,13 @@ export async function contactAction(c){
  if(await sql('SELECT 1 FROM contact_proofs WHERE sub=? AND kind=?',sub,kind).first())
    return fail('Este contato já foi confirmado.',409);
  const id='contact:'+kind+':'+sidHash;
+ const collision=()=>fail('Este endereço já pertence a outra conta. Entre nela com a senha da Alvynera ou pelo provedor original.',409);
  if(send){
+  if(!sms&&u.pending){
+   if(await sql('SELECT 1 FROM credentials WHERE email=?',u.email).first())return collision();
+   if(!await rate('ms-recipient:'+u.email,5,3600000)||!await rate('ms-sender:'+ip,12,3600000))
+     return fail('Aguarde antes de pedir outro código.',429);
+  }
   if(!sms)return sendMail(id,sub,u.email,true);
   const to=numberForSms(d.phone);
   if(!to)return fail('Use o DDD e o celular ou inclua o código do país.');
@@ -56,13 +62,26 @@ export async function contactAction(c){
  }
  // Recheck expiry, login and exact challenge when consuming it. Only one request can win.
  const now=Date.now();
- const [proof]=await env.AUTH.batch([
+ const promote=!sms&&!!u.pending;
+ const ops=[];
+ // Do not reserve an unconfirmed mailbox. Make it a password login only
+ // while consuming this session's OTP, without taking over any other account.
+ if(promote)ops.push(sql(`UPDATE OR IGNORE credentials SET email=?
+   WHERE sub=? AND email=? AND revision=? AND owner=?
+   AND EXISTS(SELECT 1 FROM pending_emails WHERE sub=? AND email=?)
+   AND EXISTS(SELECT 1 FROM auth_drafts WHERE id=? AND sub=? AND payload=? AND expires>?)
+   AND EXISTS(SELECT 1 FROM logins WHERE id=? AND sub=? AND expires>?)`,
+   u.email,sub,u.loginEmail,u.revision,u.owner,sub,u.email,id,sub,saved.payload,now,sidHash,sub,now));
+ ops.push(
   sql(`INSERT OR IGNORE INTO contact_proofs(sub,kind,verified_at)
     SELECT sub,?,? FROM auth_drafts WHERE id=? AND sub=? AND payload=? AND expires>?
     AND EXISTS(SELECT 1 FROM logins l JOIN credentials c ON c.sub=l.sub
-      WHERE l.id=? AND l.sub=? AND l.expires>? AND c.revision=? AND c.email=?)`,
-    kind,now,id,sub,saved.payload,now,sidHash,sub,now,u.revision,u.email),
+      WHERE l.id=? AND l.sub=? AND l.expires>? AND c.revision=? AND c.email=?)`+(promote?' AND changes()=1':''),
+    kind,now,id,sub,saved.payload,now,sidHash,sub,now,u.revision,promote?u.email:u.loginEmail),
   sql('DELETE FROM auth_drafts WHERE id=? AND sub=? AND payload=? AND changes()=1',id,sub,saved.payload)
- ]);
+ );
+ if(promote)ops.push(sql('DELETE FROM pending_emails WHERE sub=? AND changes()=1',sub));
+ const results=await env.AUTH.batch(ops),proof=results[promote?1:0];
+ if(promote&&!(proof.meta?.changes??proof.changes)&&await sql('SELECT 1 FROM credentials WHERE email=? AND sub<>?',u.email,sub).first())return collision();
  return (proof.meta?.changes??proof.changes)===1?json({verified:true,kind}):invalid();
 }

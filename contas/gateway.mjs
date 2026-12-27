@@ -154,7 +154,7 @@ async function handle(req,env){
  const auth=path.startsWith('/auth/');
  const api=path.startsWith('/api/');
  if(!auth&&!api&&(!get||!(path==='/'||/^\/[\w-]+\.(html|css|js)$/.test(path)||/^\/assets\/[\w.-]+$/.test(path))))return error(404);
- const account=(api||path==='/auth/action')&&sidHash?await sql(`SELECT l.sub,l.email,l.created,l.expires,s.method,s.confirmed,c.display,c.owner,s.device,c.mail,c.totp IS NOT NULL AS mfa,c.codes IS NOT NULL AS file,
+ const account=(api||path==='/auth/action')&&sidHash?await sql(`SELECT l.sub,COALESCE(c.email,l.email) AS email,l.created,l.expires,s.method,s.confirmed,c.display,c.owner,s.device,c.mail,c.totp IS NOT NULL AS mfa,c.codes IS NOT NULL AS file,
      EXISTS(SELECT 1 FROM contact_proofs p WHERE p.sub=l.sub AND kind='email') AS confirmed_email,
      EXISTS(SELECT 1 FROM contact_proofs p WHERE p.sub=l.sub AND kind='sms') AS confirmed_phone,
      (SELECT expires FROM auth_drafts d WHERE d.id='staff:'||l.id AND d.sub=l.sub AND d.payload='approved') AS staff_until

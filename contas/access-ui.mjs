@@ -206,7 +206,7 @@ export function accessScript(){
    const s=await request('state');
    if(s.needsEmail){
      show(`<h1>Qual é seu e-mail?</h1>
-       <p>A Microsoft confirmou sua entrada sem informar o e-mail. Escolha onde receber o código para criar a conta.</p>
+       <p>A Microsoft confirmou sua entrada sem informar o e-mail. Digite seu endereço para continuar. A verificação é opcional.</p>
        <form method="post">${field('E-mail','email','type="email" inputmode="email" autocomplete="email" maxlength="254"')}
        ${button('Continuar')}</form>${escHref}`);
      card.onsubmit=e=>{
@@ -216,12 +216,33 @@ export function accessScript(){
      };
      return;
    }
+   if(s.existing){
+     show(`<span class="badge">CONTA EXISTENTE</span><h1>Entre na sua conta</h1>
+       <p>Você já tem um perfil com <strong>${escaped(s.email)}</strong>. Use a senha da Alvynera ou entre pelo provedor original para abrir suas conversas.</p>
+       <form method="post">
+         <input type="hidden" autocomplete="username" name="email" value="${escaped(s.email)}">
+         ${current}${button('Entrar com senha')}
+       </form>
+       ${s.method==='microsoft'?'<div class="signInOptions"><button type="button" data-provider="google">'+signInMarks.google+'<span>Entrar com Google</span></button></div>':''}
+       <a class="link" href="/auth/entrar">Outras formas de entrar</a>`);
+     const google=card.querySelector('[data-provider=google]');
+     if(google)google.onclick=()=>location.assign('/auth/google'+(s.remember?'?remember=1':''));
+     card.onsubmit=e=>{
+       e.preventDefault();
+       const password=new FormData(e.target).get('password');
+       run(async()=>{const r=await request('signin',{email:s.email,proof:await proof(s.email,password),remember:s.remember});visit(r.next)});
+     };
+     return;
+   }
    if(!s.setup&&!s.totp&&!s.mail&&!s.file){visit((await request('finish')).next);return}
    const mailBlock=s.mail?'<button type="button" id="send">Enviar código por e-mail</button><small class="hint" id="mailHint" role="status"></small>'+mail:'';
    show(`<span class="badge">${s.setup?'PRIMEIRO ACESSO':'CONFIRMAÇÃO DE ACESSO'}</span>
     <h1>${s.setup?'Crie seu perfil':'Confirme sua entrada'}</h1><p>${escaped(s.email)}</p><form method="post">
     ${mailBlock}
-    ${s.setup?field('Nome de perfil','display','type="text" minlength="2" maxlength="36" autocomplete="nickname"')+newPw+'<p class="note">Depois de salvar, você já pode usar o chat. Para ativar a proteção extra depois, abra a engrenagem ao lado do seu nome e escolha Segurança.</p><p class="note">Este navegador será o principal para mudar sua assinatura. Use seu aparelho pessoal, fora de uma aba anônima. Apagar os cookies faz o navegador perder essa autorização.</p>':''}
+    ${s.setup?field('Nome de perfil','display','type="text" minlength="2" maxlength="36" autocomplete="nickname"')+newPw+
+      (s.pending?'<p class="note">Você já pode usar o chat e voltar pela Microsoft. Para entrar também com e-mail e senha, confirme o endereço depois em Segurança → Verificar contatos.</p>':
+      '<p class="note">Depois de salvar, você já pode usar o chat. As verificações extras são opcionais e ficam em Segurança.</p>')+
+      '<small>Use seu aparelho pessoal, fora de uma aba anônima. Este será o navegador principal da conta.</small>':''}
     ${s.totp?totp:''}
     ${s.file?'<p class="note">Navegador novo. Use um dos códigos de entrada ainda não utilizados do seu arquivo .txt. Nunca envie o arquivo.</p>'+fileEntry('Código do arquivo'):''}
     ${button(s.setup?'Salvar e abrir o chat':'Confirmar e entrar')}</form>${escHref}`);
@@ -272,7 +293,8 @@ export function accessScript(){
    const link='<a class="link" href="/#seguranca">Segurança e sessões</a>';
    const reauth='Use um código ainda não usado do seu autenticador.';
    show(`<span class="badge">${s.primary?'NAVEGADOR PRINCIPAL':'OUTRO NAVEGADOR'}</span>
-    <h1>Proteção da conta</h1><p>${escaped(s.display)} · ${escaped(s.email)}<br>E-mail confirmado no cadastro</p>
+    <h1>Proteção da conta</h1><p>${escaped(s.display)} · ${escaped(s.email)}</p>
+    ${s.pending?'<p>Você pode continuar entrando pela Microsoft. Para usar e-mail e senha, <a href="/#seguranca">confirme o endereço em Verificar contatos</a>.</p>':''}
     ${s.primary?`
       ${staff?section('Ações da equipe','5 min',s.method!=='google'?'<p>Entre pelo Google para confirmar o acesso.</p>':s.totp?
        '<p>Autorize alterações por cinco minutos. Só as ferramentas do seu cargo serão liberadas.</p>'+form('staffConfirm','Confirmar e abrir meu painel',totp):'<p>Configure o aplicativo autenticador abaixo. Depois, volte aqui para confirmar o acesso.</p>',true):''}
@@ -281,10 +303,10 @@ export function accessScript(){
        form('issueFile',s.file?'Gerar novo arquivo':'Preparar meu arquivo')+
        (s.file?form('disableFile','Desativar arquivo',again):''),tab==='file')}
       ${section('Aplicativo autenticador',s.totp?'Ativo':'Opcional',
-       '<p>Use um aplicativo de códigos de 6 dígitos, como Google Authenticator. Guarde a chave em local seguro antes de ativar.</p>'+
+       '<p>Use um aplicativo autenticador com códigos baseados no tempo (TOTP). Depois de ativar, você precisará dos seis dígitos do aplicativo ao entrar.</p>'+
        (s.totp?form('disableTotp','Desativar autenticador',again):form('issueTotp','Configurar autenticador')),tab==='totp'||(staff&&!s.totp))}
       ${section('Código por e-mail',s.mail?'Ativo':s.canMail?'Opcional':'Indisponível',
-       s.mail?form('disableMail','Desativar e-mail',again):s.canMail?'<p>Enviaremos seis dígitos para seu endereço. Após a confirmação, pediremos um código novo em cada entrada.</p>'+form('issueMail','Enviar código para meu e-mail'):'<p>O remetente da Alvynera ainda não está configurado. Seu e-mail de cadastro já está confirmado.</p>',tab==='mail')}
+       s.mail?form('disableMail','Desativar e-mail',again):s.pending?'<p>Para pedir um código em cada entrada, primeiro <a href="/#seguranca">verifique seu e-mail em Segurança</a>.</p>':s.canMail?'<p>Enviaremos seis dígitos para seu endereço. Após a confirmação, pediremos um código novo em cada entrada.</p>'+form('issueMail','Enviar código para meu e-mail'):'<p>O envio de códigos está indisponível.</p>',tab==='mail')}
       ${section('Senha da conta','',form('password','Alterar senha',newPw+again)+(s.reset?'<p>Se esqueceu a senha anterior, seu login recente com o provedor permite criar uma nova.</p>'+form('reset','Redefinir senha',newPw+again,false):''))}
       ${section('Assinaturas e aparelho',s.confirmed?'Confirmado':'Confirmar',
        '<p>Você precisa usar este navegador e ter confirmado o acesso nos últimos 10 minutos para alterar assinaturas. Após confirmar, volte aos planos.</p>'+
@@ -308,9 +330,10 @@ export function accessScript(){
          show(`<h1>Salve seus códigos</h1><p>O arquivo contém uma chave de ativação e dez códigos de entrada. Confirme a chave em até 10 minutos. Só então o arquivo anterior deixará de valer.</p>
            <a class="btn" href="${fileURL}" download="Alvynera-codigos.txt">Baixar Alvynera-codigos.txt</a>${form('file','Ativar arquivo',fileEntry('Código de ativação')+again)}${back}`);
        }else if(op==='issueTotp'){
-         show(`<h1>Configure o autenticador</h1><p>Escaneie este QR Code com o aplicativo autenticador. Ele é gerado neste navegador. Guarde sua chave em um lugar privado.</p>
+         show(`<h1>Configure o autenticador</h1><p>No app Autenticador, adicione uma conta e leia o QR Code. Guarde a chave em local seguro. Nunca compartilhe o QR Code nem a chave.</p>
           <canvas id="qr" aria-label="QR Code privado do autenticador"></canvas>
-          <details><summary>Estou no mesmo celular</summary><p>Adicione uma chave manual baseada no tempo e use o nome Alvynera.</p><code>${escaped(r.secret)}</code></details>
+          <details><summary>Estou no mesmo celular</summary><p>Adicione a chave abaixo manualmente no app. Use o nome Alvynera e selecione a opção baseada no tempo (TOTP), com 6 dígitos a cada 30 segundos.</p><code>${escaped(r.secret)}</code></details>
+          <p>Volte aqui e digite os seis dígitos que o app mostra para a Alvynera.</p>
           ${form('totp','Ativar autenticador',field('Primeiro código do aplicativo','newCode',digits)+again)}${back}`);
          drawAuthenticator(r.secret,s.email);
        }else if(op==='issueMail'){
