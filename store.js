@@ -7,7 +7,7 @@ const siteOrigin=onSite?location.origin:publicAPI;
 const publicEntry=onGithub||location.origin===publicAPI;
 const initialSection=location.hash;
 const online=onSite||onGithub;
-let sessionTimer,refreshCount=0,sessionCheck;
+let sessionTimer,refreshCount=0,sessionCheck,serverOffset=0;
 // The public page cannot read the account domain's HttpOnly cookie. On return,
 // reopen the app there before asking Google for another sign-in.
 function resumeAtAccount(signIn=false){
@@ -16,10 +16,12 @@ function resumeAtAccount(signIn=false){
   if(next.protocol!=='https:'||next.origin===location.origin||next.origin===publicAPI)return false;
   let ref='';
   try{
-    if(!signIn&&localStorage.getItem('alv-use-account')!=='1')return false;
+    // Both public chat shortcuts can be opened before local storage knows
+    // about a login made directly on the private account origin.
+    if(!signIn&&initialSection&&localStorage.getItem('alv-use-account')!=='1')return false;
     if(signIn)localStorage.setItem('alv-use-account','1');
     ref=signIn?localStorage.getItem('alvynera-invite')||'':new URLSearchParams(location.search).get('ref')||'';
-  }catch{if(!signIn)return false}
+  }catch{if(!signIn&&initialSection)return false}
   if(/^[a-f0-9]{16}$/.test(ref))next.searchParams.set('ref',ref);
   // Keep private deep links when the account service already has a valid session.
   const initialPage=Object.keys(shopLinks).find(key=>shopLinks[key]===initialSection);
@@ -34,7 +36,10 @@ function confirmSession(){
   const owner=vaultUser;
   sessionCheck=api('me').then(v=>{
     if(!session.signed||vaultUser!==owner)return;
-    if(!v.signed||v.vaultId!==owner)forgetSession();
+    if(!v.signed||v.vaultId!==owner){forgetSession();return}
+    accountError=false;
+    session.expires=v.expires;session.sessionStart=v.sessionStart;
+    armSessionTimer();
   }).catch(()=>{accountError=true}).finally(()=>{sessionCheck=null});
   return sessionCheck;
 }
@@ -42,7 +47,7 @@ function confirmSession(){
 function armSessionTimer(){
   clearTimeout(sessionTimer);
   if(!session.signed)return;
-  const ttl=session.expires-Date.now();
+  const ttl=session.expires-(Date.now()+serverOffset);
   if(ttl>0){sessionTimer=setTimeout(armSessionTimer,Math.min(2147483000,ttl));return}
   if(vaultUser){forgetSession();return}session={signed:false};
   if(!unlocking){modal.close();side();enterShop('account');toast('Sessão expirada. Entre novamente.',true)}
@@ -96,8 +101,29 @@ async function api(path,data){
     (value?.signed!==true||!value.vaultId||!value.wallet||!Number.isFinite(value.expires))){
     throw Error('Falha ao carregar a conta.');
   }
+  if(path==='me'&&value?.signed){
+    const serverTime=Number(res.headers.get('x-alv-server-time'));
+    serverOffset=Number.isSafeInteger(serverTime)&&serverTime>0?serverTime-Date.now():0;
+  }
   return value;
 }
+// A browser may freeze the app while switching networks or apps. Revalidate
+// with the server before treating the resumed tab as a new guest session.
+let lastSessionCheck=0;
+function resumeSession(force=false){
+  if(!onSite||publicEntry||document.hidden||(!session.signed&&openingLogin)||unlocking)return;
+  if(session.signed){
+    if(!force&&!accountError&&Date.now()-lastSessionCheck<60000)return;
+    lastSessionCheck=Date.now();return confirmSession();
+  }
+  if(accountError&&!current&&!msg.value&&!modal.open&&!sessionCheck){
+    sessionCheck=refreshStore().finally(()=>{sessionCheck=null});
+    return sessionCheck;
+  }
+}
+window.addEventListener('online',()=>resumeSession(true));
+window.addEventListener('pageshow',e=>{if(e.persisted)resumeSession(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeSession()});
 let checkingGoogle=false,privacyRevision=0,profileRevision=0;
 async function refreshConfig(run){
   checkingGoogle=!config.host;

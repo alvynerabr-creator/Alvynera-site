@@ -1,5 +1,11 @@
 # Login e proteção da conta
 
+## Login automático neste navegador
+
+Ao entrar, **Manter o login por 30 dias** vem marcado por padrão. Desmarque em aparelhos compartilhados. A opção é lembrada neste navegador. A sessão temporária dura até 12 horas e pode terminar ao fechar o navegador. Para substituir uma sessão temporária, abra **Segurança → Ativar login automático** e entre com a opção marcada.
+
+A Alvynera reabre o chat quando encontra a sessão válida neste navegador. O identificador de navegador sozinho não abre uma conta. Apagar cookies, usar uma aba anônima, mudar de navegador ou encerrar a sessão exige entrar outra vez. O prazo de 30 dias começa na autenticação e não é reiniciado a cada visita.
+
 ## Primeiro acesso
 
 1. Abra a [entrada da Alvynera](https://alvynera-contas.alvynera-br.workers.dev/auth/entrar) no seu navegador pessoal, em janela normal. Se já estiver conectado pela versão anterior, use **Minha conta → Entrar novamente**.
@@ -22,7 +28,7 @@ Se aparecer **MS-215**, a equipe deve conferir o valor do segredo do cliente no 
 Entre pelo navegador principal e abra **Configurações → Segurança → Verificar contatos**.
 
 - **Alterar e-mail** — Confira o endereço sugerido pelo provedor ou digite outro. Use a senha da Alvynera e confirme o código recebido no endereço novo em até 5 minutos. Se o autenticador estiver ativo, informe também o código do aplicativo. A senha continua a mesma e as demais sessões são encerradas. O sistema tenta avisar o endereço anterior quando ele já estava confirmado.
-- **Adicionar telefone** — Selecione o país e, no Brasil, o DDD. O campo de número aceita celular com nove dígitos e telefone fixo com oito. Se o celular estiver no formato antigo, confira o número completo antes de aceitar a inclusão do 9. Em outros países, inclua o código de área quando necessário, sem repetir o DDI.
+- **Adicionar telefone** — No Brasil, digite o DDD e o telefone no mesmo campo. Cole o número com ou sem +55. O campo aceita celular com nove dígitos e telefone fixo com oito. Se o celular estiver no formato antigo, confira o número completo antes de aceitar a inclusão do 9. Em outros países, comece com +, seguido do código do país e do número com o código de área quando necessário.
 - **Verificar o celular** — Salvar guarda o contato cifrado e mantém a verificação pendente. Para verificar, solicite o código por SMS quando o serviço estiver disponível. O bônus de cota exige a confirmação. Um telefone fixo fica apenas como contato. Para remover um número, confirme sua senha e o autenticador, se estiver ativo.
 - **Nome de exibição** — Use **Perfil → Editar perfil**. O nome é independente do endereço de login e não é sobrescrito pelo Google nem pela Microsoft.
 

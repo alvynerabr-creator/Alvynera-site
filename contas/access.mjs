@@ -73,7 +73,7 @@ const deviceName=req=>{
  const ua=req.headers.get('user-agent')||'';
  return (/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Windows/.test(ua)?'Windows':/Macintosh/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'Dispositivo')+' · '+(/SamsungBrowser/.test(ua)?'Samsung Internet':/Edg/.test(ua)?'Edge':/Firefox|FxiOS/.test(ua)?'Firefox':/OPR\//.test(ua)?'Opera':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Navegador');
 };
-function page(path,base){
+function page(path,base,phone){
  const headers={...base,'content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'",'permissions-policy':'camera=(), microphone=(), geolocation=()'};
  if(path==='/auth/ui.js')return new Response(matrixForAuthenticator.toString()+';('+accessScript.toString()+')('+JSON.stringify(plans)+','+JSON.stringify(areas)+','+phoneDestination.toString()+')',{headers:{...headers,'content-type':'application/javascript; charset=utf-8'}});
  if(path==='/auth/ui.css')return new Response(accessCss,{headers:{...headers,'content-type':'text/css; charset=utf-8'}});
@@ -83,7 +83,7 @@ function page(path,base){
    ${path==='/auth/entrar'?'<select id="language" aria-label="Idioma"><option value="pt-BR">PT</option><option value="en">EN</option><option value="es">ES</option></select>':''}</header>
    <main><span class="mark"><img src="/assets/logo.png" alt="Alvynera"></span>${notice}${card}</main>`:
    `<main><a class="brand" href="/"><img src="/assets/logo.png" alt="">Alvynera</a>${card}${notice}<a class="back" href="/">Voltar para a Alvynera</a></main>`;
- return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alvynera · Conta</title><link rel="stylesheet" href="/auth/ui.css"><script defer src="/auth/ui.js"></script><body class="${entry?'entry':'security'}">${screen}</body></html>`,{headers:{...headers,'content-type':'text/html; charset=utf-8'}});
+ return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alvynera · Conta</title><link rel="stylesheet" href="/auth/ui.css"><script defer src="/auth/ui.js"></script><body class="${entry?'entry':phone?'security phonePage':'security'}">${screen}</body></html>`,{headers:{...headers,'content-type':'text/html; charset=utf-8'}});
 }
 export async function access(c,identity){
  const {env,req,path,sql,sidHash,account,base,value,cookie,redirect}=c;
@@ -101,7 +101,7 @@ export async function access(c,identity){
  const alive=cookie('browser',browser,180*86400);
  const flow=value(req,'step'),flowId=flow?await hash(flow+'.'+browser):'';
  const info={microsoft:msReady(env),canMail:mailReady(env)};
- if(!identity&&req.method==='GET'&&['/auth/entrar','/auth/continuar','/auth/protecao','/auth/ui.css','/auth/ui.js'].includes(path))return page(path,base);
+ if(!identity&&req.method==='GET'&&['/auth/entrar','/auth/continuar','/auth/protecao','/auth/ui.css','/auth/ui.js'].includes(path))return page(path,base,path==='/auth/protecao'&&new URL(req.url).searchParams.get('open')==='phone');
  if(!env.ALV_AUTH_KEY||env.ALV_AUTH_KEY.length<43)return fail('Acesso em configuração.',503);
  const record=(sub,action)=>sql('INSERT INTO security_events VALUES(?,?,?,?)',crypto.randomUUID(),sub,action,now());
  const ip=req.headers.get('cf-connecting-ip')||'local';
@@ -145,11 +145,12 @@ export async function access(c,identity){
     sql('DELETE FROM auth_drafts WHERE expires<=?',t),
     sql('DELETE FROM auth_rate WHERE until_ms<=?',t),
     sql('DELETE FROM security_events WHERE at<=?',t-30*86400000),
-    sql('DELETE FROM logins WHERE expires<=? OR id=?',t,sidHash),
+    sql('DELETE FROM logins WHERE expires<=?',t),
     sql('DELETE FROM known_browsers WHERE until_ms<=?',t),
     sql('INSERT INTO challenges(id,sub,email,device,method,revision,remember,expires) VALUES(?,?,?,?,?,?,?,?)',id,sub,email,device,method,revision,Number(remember),t+600000)
    ]);
-   const cookies=[alive,cookie('session','',0),cookie('step',ticket,600),cookie('state','',0)];
+   // Leave an existing session intact while the next login is pending.
+   const cookies=[alive,cookie('step',ticket,600),cookie('state','',0)];
    return method==='password'?json({next:'/auth/continuar'},200,cookies):redirect('/auth/continuar',...cookies);
  }
  if(identity){
@@ -257,6 +258,8 @@ export async function access(c,identity){
    if(!u&&f.method==='microsoft')ops.push(sql(
      'INSERT INTO pending_emails(sub,email) SELECT sub,email FROM logins WHERE id=? AND sub=?',
      sessionId,f.sub));
+   if(sidHash)ops.push(sql('DELETE FROM logins WHERE id=? AND EXISTS(SELECT 1 FROM logins WHERE id=? AND sub=?)',
+     sidHash,sessionId,f.sub));
    const result=await batch(ops);
    if(!writes(result[2]))return fail(u?expired:'O cadastro mudou em outra aba. Volte ao login para entrar na sua conta.',409);
    const invite=value(req,'invite');
@@ -303,6 +306,7 @@ export async function access(c,identity){
    const saved=primary?await readPhone():null;
    const reported=primary?account.provider_email:'';
    return json({...info,primary,method,display:u.display,email:u.email,pending:!!u.pending,totp:!!u.totp,
+     remembered:account.expires-account.created===2592000000,
      providerEmail:reported&&reported!==u.email?reported:'',smsReady:smsReady(env),phoneVerified:!!account.confirmed_phone,
      phone:saved?{last:saved.to.slice(-4),mobile:saved.mobile}:null,
      mail:!!u.mail,file:!!u.codes,remaining:u.codes?JSON.parse(u.codes).length:0,reset:freshProvider&&primary,confirmed:account.confirmed+600000>t});

@@ -37,11 +37,13 @@ async function openPage(url,storage=new Map()){
   const click=(action,value='')=>events.click({target:{closest:()=>({dataset:{do:action,v:value}})}});
   await run(source);
   await new Promise(resolve=>setImmediate(resolve));
-  return {run,get,changes,requests,mock,click};
+  return {run,get,changes,requests,mock,click,events};
 }
 const storage=new Map();
 const entry=await openPage(pages,storage);
-assert.deepEqual(entry.changes,[]);
+assert.deepEqual(entry.changes,[host+'/']); // Always land on the first-party chat, never a forced sign-in.
+const published=await openPage('https://alvynera-aurora.duskybard1024.chatgpt.site/');
+assert.deepEqual(published.changes,[host+'/']);
 assert(entry.get('#starts').hidden);
 assert.equal(entry.get('#starts').innerHTML,'');
 assert.equal(entry.run('activeQuota().left'),5);
@@ -104,6 +106,18 @@ for(const reply of [member,Error('offline'),{}]){
   assert(run('session.signed'));
   assert.deepEqual(changes,[]);
 }
+mock.me=member;
+await run('resumeSession(true)');
+assert(!run('accountError'));
+assert(run('session.signed'));
+const pending=await openPage(host+'/');
+pending.mock.me=member;
+await pending.run('accountError=true;resumeSession(true)');
+assert.equal(pending.changes.pop(),'reload');
+run('session.sessionStart=session.expires-43200000;session.access={method:"google",primary:true}');
+assert.match(run('extraSecurity()'),/Ativar login automático/);
+run('session.sessionStart=session.expires-2592000000');
+assert.match(run('extraSecurity()'),/Login automático ativo/);
 run('session.access={primary:true,method:"google",factors:{mailer:true,smsReady:false}}');
 assert.match(run('contactSettings()'),/Adicionar telefone/);
 assert.match(run('contactSettings()'),/open=email/);

@@ -114,6 +114,18 @@ async function handle(req,env){
  const browser=value(req,'browser');
  const sid=value(req,'session'),sidHash=sid&&browser?await digest(sid+'.'+browser):'';
  const ctx={env,req,path,sql,sidHash,base,value,cookie,redirect};
+ // Bookmarks and old login tabs should open the chat when the server still
+ // recognizes this exact session. The browser identifier is never sufficient.
+ const entry=path==='/auth/entrar'||(path==='/auth/continuar'&&!value(req,'step'));
+ if(get&&entry&&sidHash&&!['reauth','erro','reason','login'].some(k=>params.has(k))){
+   const active=await sql(`SELECT 1 FROM logins l JOIN auth_sessions s ON l.id=s.id
+     JOIN credentials c ON l.sub=c.sub WHERE l.id=? AND s.device=? AND l.expires>?`,
+     sidHash,await digest('browser.'+browser),now).first();
+   if(active){
+     const ref=params.get('ref');
+     return redirect(ref&&/^[a-f0-9]{16}$/.test(ref)?'/?ref='+ref:'/');
+   }
+ }
  if(get&&path==='/auth/'+provider+'/return'){
    const reset=cookie('state','',0);
    const failed=(reason='expired',clear=true)=>redirect('/auth/entrar?login=failed&provider='+provider+'&reason='+reason,...(clear?[reset]:[]));
@@ -178,9 +190,16 @@ async function handle(req,env){
  }
  if(path==='/api/logout'||path==='/api/logout-all'){
    if(!post)return error(405);
-   if(account&&path==='/api/logout-all')await env.AUTH.batch(['logins','known_browsers','challenges','auth_drafts'].map(table=>sql('DELETE FROM '+table+' WHERE sub=?',account.sub)));
-   else if(account)await sql('DELETE FROM logins WHERE id=?',sidHash).run();
-   return Response.json({ok:true},{headers:{...base,'Set-Cookie':cookie('session','',0)}});
+   const ops=[];
+   if(account&&path==='/api/logout-all')ops.push(...['logins','known_browsers','challenges','auth_drafts'].map(table=>sql('DELETE FROM '+table+' WHERE sub=?',account.sub)));
+   else if(account)ops.push(sql('DELETE FROM logins WHERE id=?',sidHash));
+   const step=value(req,'step'),state=value(req,'state');
+   if(step&&browser)ops.push(sql('DELETE FROM challenges WHERE id=?',await digest(step+'.'+browser)));
+   if(state)ops.push(sql('DELETE FROM attempts WHERE id IN (?,?)',await digest('google.'+state),await digest('microsoft.'+state)));
+   if(ops.length)await env.AUTH.batch(ops);
+   const headers=new Headers(base);
+   for(const name of ['session','step','state'])headers.append('Set-Cookie',cookie(name,'',0));
+   return Response.json({ok:true},{headers});
  }
  if((post||path==='/api/pulse')&&!account)return error(401);
  const headers=new Headers();
@@ -226,6 +245,7 @@ async function handle(req,env){
    return Response.json({ok:true},{headers:{...base,'Set-Cookie':cookie('session','',0)}});
  }
  const safe=new Headers();
+ if(path==='/api/me')safe.set('x-alv-server-time',String(Date.now()));
  for(const h of ['content-type','content-disposition','referrer-policy','permissions-policy','content-security-policy','x-content-type-options','cache-control','x-frame-options'])if(result.headers.has(h))safe.set(h,result.headers.get(h));
  if(api){
    safe.set('cache-control','private,no-store');

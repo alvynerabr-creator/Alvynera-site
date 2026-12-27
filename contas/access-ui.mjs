@@ -12,7 +12,7 @@ section{border:1px solid #acdfde30;border-radius:24px;padding:clamp(18px,5vw,30p
 section:empty{display:none}h1{font:30px/1.2 Lora,serif;margin:0 0 10px;letter-spacing:-.6px}
 p,small,.muted{display:block;color:#aac2ca;font-size:14px;margin:6px 0 18px;overflow-wrap:anywhere}
 small{font-size:13px;margin:6px 0}a{color:#a8ead8}
-button,input,.btn,.security select{font:inherit;width:100%;border:1px solid #abcbd43d;border-radius:12px;padding:12px 14px;min-height:46px;color:inherit;background:#172a39;text-decoration:none}
+button,input,.btn{font:inherit;width:100%;border:1px solid #abcbd43d;border-radius:12px;padding:12px 14px;min-height:46px;color:inherit;background:#172a39;text-decoration:none}
 button,.btn{display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;font-weight:700;margin:10px 0;font-size:15px;text-align:center}
 button:hover,.btn:hover{background:#233d4e}button:disabled{cursor:default;color:#9eb0b8;background:#14232f}
 button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #91e3cd;outline-offset:3px}
@@ -20,16 +20,37 @@ button.primary,.btn.primary{color:#071b1b;background:#a3e5d3;border-color:transp
 button.primary:hover,.btn.primary:hover{background:#c1f4e8}button:disabled.primary{opacity:.65}
 label{display:block;font-size:14px;margin-top:13px;font-weight:700}
 input{font-size:16px;font-weight:400;margin-top:5px;background:#081620;min-width:0}
-.security select{display:block;margin-top:5px;appearance:none;background:#081620;min-width:0;font-weight:400;font-size:16px;padding-right:30px;text-overflow:ellipsis}
-.security label:has(> select){position:relative}
-.security label:has(> select)::after{content:"";position:absolute;bottom:22px;right:14px;border:solid #a3e5d3;border-width:0 2px 2px 0;transform:rotate(45deg);width:6px;height:6px;pointer-events:none}
-.security select:focus-visible{outline:3px solid #91e3cd;outline-offset:3px}
-.phoneFields{display:flex;gap:10px;align-items:end}
-.phoneFields label{flex:1;min-width:0}
-.phoneFields #areaField{flex:0 0 40%;max-width:132px}
 .security .note{margin:14px 0}
-#preview{font-variant-numeric:tabular-nums}
+.phonePage{padding:22px 16px max(24px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#021224d9,#05162586 54%,#061622b5),url(/assets/aurora.webp) center/cover fixed}
+.phonePage main{width:min(100%,426px);min-width:0}
+.phonePage section{background:linear-gradient(150deg,#132f42fa,#0b1b2efa);border:1px solid #addae534;box-shadow:0 18px 60px #01081750;padding:clamp(20px,6vw,34px)}
+.phonePage .brand{font-size:23px;color:#f7e6b5}
+.phonePage h1{font-size:clamp(1.55rem,7.2vw,2rem);letter-spacing:-.035em;text-align:center;margin:0 0 24px}
+.phonePage p{line-height:1.5;font-size:1rem;color:#c5d7e4}
+.telMark{display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#255352,#103241);border:1px solid #a8ffe735;width:54px;height:54px;margin:0 auto 16px;color:#a3f4dc}
+.telMark svg{width:29px;height:29px}
+.telLine{display:flex;align-items:center;margin-top:8px;background:#071929;border:1px solid #a6ccd74d;border-radius:14px;min-height:56px;padding:0 15px}
+.telLine:focus-within{border-color:#85ddcc;box-shadow:0 0 0 3px #85ddcc1c}
+#dial{color:#b0e4dc;border-right:1px solid #92afbf47;padding-right:12px;margin-right:12px;font-weight:700}
+#phoneNumber{font-size:clamp(1rem,4.6vw,1.15rem);padding:0;border:0;background:none;outline:none;margin:0;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+#phoneNumber::placeholder{color:#90a9bc}
+#phoneHint,#preview{font-size:.875rem;margin:8px 0 0;line-height:1.45;color:#b4c9da}
+#preview:empty{display:none}
+#preview[data-state=ready]{color:#a7ecdb}
+#preview[data-state=warning]{color:#ffd196}
 #nine input{flex:0 0 18px}
+#phoneForm button.primary,.phonePage .primary{background:#94e5d4;color:#052123;min-height:48px;font-size:1rem;border-radius:14px;margin-top:22px}
+.phonePage .primary:hover{background:#b2f1e6}
+.telPrivacy{display:flex;gap:8px;justify-content:center;color:#bdd0dc;font-size:.875rem;margin:16px 0}
+.telPrivacy svg{height:17px;width:17px;margin-top:2px}
+.telSaved{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between;padding:16px 0;border-block:1px solid #b4d8eb28;margin-bottom:16px}
+.telSaved b{font-size:1.16rem;letter-spacing:.04em}
+.telSaved span{font-size:.875rem;color:#b2dfde}
+.phonePage .telCancel{display:flex;justify-content:center;align-items:center;min-height:44px;width:100%;margin:6px auto 0;padding:5px 0;color:#a9ecdc;font-size:.94rem;font-weight:400;text-decoration:none;border:0;background:transparent}
+.phonePage #removePhone{color:#ffb6ac}
+.phonePage .telCancel:hover{text-decoration:underline}
+.phonePage main>.back{display:none}
+@media(max-width:480px){body.phonePage{align-items:safe center;padding-inline:12px}.telLine{padding-inline:12px}}
 .check{display:flex;align-items:center;gap:10px;font-weight:400;color:#c3d6db}
 .check input{margin:0;width:18px;height:18px;min-height:0;accent-color:#86d9c6}
 .back,.link{display:block;text-align:center;font-size:14px;margin:18px auto 0}
@@ -59,6 +80,7 @@ form p{margin:6px 0 10px}svg{width:19px;height:19px;flex-shrink:0}
 .entry p{font-size:.94rem;line-height:1.55;color:#c4d3e4}
 .entry form,.entry details{text-align:left}
 .entry .check{margin-top:18px;font-size:.87rem;cursor:pointer;color:#e3edf4}
+.entry .check small{margin:2px 0 0;color:#b9d0df;font-size:.84rem}
 .entry .check input{flex:0 0 18px;padding:0}
 .entry input:not([type=checkbox]){min-height:48px;background:#081728;border-color:#b6d9fa38}
 .entry .providerHint{display:block;margin:22px 0 0;padding-top:18px;border-top:1px solid #ffffff20;text-align:center;color:#b6c6d7}
@@ -139,10 +161,13 @@ export function accessScript(plans,areas,phoneDestination){
    const chooser=document.getElementById('language');
    const back=document.getElementById('backChat');
    const words={
-     pt:['Voltar ao chat','Entrar na Alvynera','Guarde suas conversas, use arquivos e personalize seu perfil.','Manter a sessão por até 30 dias neste aparelho','Entrar com Google','Entrar com Microsoft','Entrar com e-mail','Use sua conta pessoal para entrar. A senha do provedor fica com ele.','E-mail','Senha da Alvynera','Outras formas de entrar','Esqueci minha senha','Entre com o provedor original no navegador principal. Em Segurança, abra a proteção da conta e escolha Redefinir senha.','No primeiro acesso, use Google ou Microsoft para criar sua senha da Alvynera.','Idioma'],
-     en:['Back to chat','Sign in to Alvynera','Save your chats, use files and personalize your profile.','Stay signed in for up to 30 days on this device','Sign in with Google','Sign in with Microsoft','Sign in with email','Use your personal account. Your provider keeps your password.','Email','Alvynera password','Other ways to sign in','Forgot your password?','Use the original provider in your main browser. In Security, open account protection and select Reset password.','First time here? Use Google or Microsoft to create your Alvynera password.','Language'],
-     es:['Volver al chat','Entrar en Alvynera','Guarda tus chats, usa archivos y personaliza tu perfil.','Mantener la sesión hasta 30 días en este dispositivo','Iniciar sesión con Google','Iniciar sesión con Microsoft','Iniciar sesión con correo','Usa tu cuenta personal. Tu contraseña se queda con el proveedor.','Correo electrónico','Contraseña de Alvynera','Otras formas de entrar','Olvidé mi contraseña','Usa el proveedor original en tu navegador principal. En Seguridad, abre la protección de la cuenta y selecciona Restablecer contraseña.','Si es tu primera vez, usa Google o Microsoft para crear tu contraseña de Alvynera.','Idioma']
+     pt:['Voltar ao chat','Entrar na Alvynera','Guarde suas conversas, use arquivos e personalize seu perfil.','Manter o login por 30 dias','Entrar com Google','Entrar com Microsoft','Entrar com e-mail','Use sua conta pessoal para entrar. A senha do provedor fica com ele.','E-mail','Senha da Alvynera','Outras formas de entrar','Esqueci minha senha','Entre com o provedor original no navegador principal. Em Segurança, abra a proteção da conta e escolha Redefinir senha.','No primeiro acesso, use Google ou Microsoft para criar sua senha da Alvynera.','Idioma'],
+     en:['Back to chat','Sign in to Alvynera','Save your chats, use files and personalize your profile.','Stay signed in for 30 days','Sign in with Google','Sign in with Microsoft','Sign in with email','Use your personal account. Your provider keeps your password.','Email','Alvynera password','Other ways to sign in','Forgot your password?','Use the original provider in your main browser. In Security, open account protection and select Reset password.','First time here? Use Google or Microsoft to create your Alvynera password.','Language'],
+     es:['Volver al chat','Entrar en Alvynera','Guarda tus chats, usa archivos y personaliza tu perfil.','Mantener la sesión por 30 días','Iniciar sesión con Google','Iniciar sesión con Microsoft','Iniciar sesión con correo','Usa tu cuenta personal. Tu contraseña se queda con el proveedor.','Correo electrónico','Contraseña de Alvynera','Otras formas de entrar','Olvidé mi contraseña','Usa el proveedor original en tu navegador principal. En Seguridad, abre la protección de la cuenta y selecciona Restablecer contraseña.','Si es tu primera vez, usa Google o Microsoft para crear tu contraseña de Alvynera.','Idioma']
    };
+   const tips={pt:'Desmarque em um aparelho compartilhado.',en:'Uncheck on a shared device.',es:'Desmarca esta opción en un dispositivo compartido.'};
+   let keep=true;
+   try{keep=localStorage.getItem('alv-remember')!=='0'}catch{}
    let pref=url.searchParams.get('lang');
    if(!pref)try{pref=localStorage.getItem('alv-ui-lang')}catch{}
    chooser.value=['en','es'].includes(pref)?pref:'pt-BR';
@@ -150,14 +175,14 @@ export function accessScript(plans,areas,phoneDestination){
      const lang=chooser.value,w=words[lang.slice(0,2)];
      document.documentElement.lang=lang;document.title=w[1];
      back.textContent=w[0];chooser.setAttribute('aria-label',w[14]);
-     const remembered=card.querySelector('#rememberMe')?.checked;
+     const remembered=card.querySelector('#rememberMe')?.checked??keep;
      const email=card.querySelector('[name=email]')?.value||'';
      const byMail=location.hash==='#email';
      show(`<h1>${byMail?w[6]:w[1]}</h1><p>${byMail?w[13]:w[2]}</p>
        <form method="post">
        ${byMail?field(w[8],'email','type="email" inputmode="email" autocomplete="username" maxlength="254" placeholder="voce@exemplo.com"')+
          field(w[9],'password','type="password" autocomplete="current-password" maxlength="128"') : ''}
-       <label class="check"><input type="checkbox" id="rememberMe" name="remember" ${remembered?'checked':''}><span>${w[3]}</span></label>
+       <label class="check"><input type="checkbox" id="rememberMe" name="remember" ${remembered?'checked':''}><span>${w[3]}<small>${tips[lang.slice(0,2)]}</small></span></label>
        ${byMail?button(w[6])+`<details><summary>${w[11]}</summary><small>${w[12]}</small></details>
         <button type="button" class="other" id="other">${w[10]}</button>`:`
        <div class="signInOptions">
@@ -166,6 +191,10 @@ export function accessScript(plans,areas,phoneDestination){
         <button type="button" id="byEmail">${signInMarks.email}<span>${w[6]}</span></button>
        </div><small class="providerHint">${w[7]}</small>`}
        </form>`);
+     card.querySelector('#rememberMe').onchange=e=>{
+       keep=e.target.checked;
+       try{localStorage.setItem('alv-remember',keep?'1':'0')}catch{}
+     };
      if(byMail){
        const input=card.querySelector('[name=email]');input.value=email;
        card.querySelector('#other').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);note.textContent='';render()};
@@ -234,7 +263,7 @@ export function accessScript(plans,areas,phoneDestination){
          ${current}${button('Entrar com senha')}
        </form>
        ${s.method==='microsoft'?'<div class="signInOptions"><button type="button" data-provider="google">'+signInMarks.google+'<span>Entrar com Google</span></button></div>':''}
-       <a class="link" href="/auth/entrar">Outras formas de entrar</a>`);
+       <a class="link" href="/auth/entrar?reauth=1">Outras formas de entrar</a>`);
      const google=card.querySelector('[data-provider=google]');
      if(google)google.onclick=()=>location.assign('/auth/google'+(s.remember?'?remember=1':''));
      card.onsubmit=e=>{
@@ -327,70 +356,82 @@ export function accessScript(plans,areas,phoneDestination){
  }
  function phoneSettings(s,again){
    const saved=s.phone,verified=s.phoneVerified,hasPhone=!!saved||verified;
-   const summary=saved?'Final '+escaped(saved.last):'Telefone já confirmado';
-   const details=hasPhone?'<div class="note"><strong>'+summary+'</strong> · '+(verified?'Confirmado':!saved.mobile?'Fixo · somente contato':'Salvo, sem verificação')+'</div>':'';
+   const el=id=>document.getElementById(id);
+   const svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+   const icon=svg('<rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 5h4m-3 14h2"/>');
+   const lock=svg('<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>');
+   const heading=title=>'<div class="telMark">'+icon+'</div><h1>'+title+'</h1>';
+   const secondary='<a class="telCancel" href="/#seguranca">Voltar para Segurança</a>';
+   const details='<div class="telSaved"><b>'+(saved?'•••• '+escaped(saved.last):'Telefone')+'</b><span>'+
+     (verified?'Confirmado':!saved?.mobile?'Fixo':'Não verificado')+'</span></div>';
    const canSend=saved?.mobile&&!verified&&s.smsReady;
-   const hint=saved?.mobile&&!verified&&!s.smsReady?'O número foi salvo. O envio de SMS ainda não está disponível.':'';
-   const intro=hasPhone?details+(hint?'<p>'+hint+'</p>':''):'<p>Salve seu número para contato. A confirmação por SMS é opcional e vale apenas para celulares.</p>';
-   show('<h1>Telefone</h1>'+intro+
-     (canSend?'<button type="button" class="primary" id="sendSms">Enviar código por SMS</button>':'')+
-     (!verified?'<button type="button" id="editPhone" class="'+(hasPhone?'':'primary')+'">'+(hasPhone?'Alterar número':'Adicionar telefone')+'</button>':'')+
-     (hasPhone?'<button type="button" id="removePhone">Remover telefone</button>':'')+securityBack);
    const edit=()=>{
-     const names=new Intl.DisplayNames(['pt-BR'],{type:'region'});
-     const list=Object.keys(plans).map(iso=>[iso,names.of(iso)||iso]).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
-     const countries=list.map(([iso,name])=>'<option value="'+iso+'" '+(iso==='BR'?'selected':'')+'>'+escaped(name)+' (+'+plans[iso][0]+')</option>').join('');
-     const codes=Object.entries(areas).map(([n,state])=>'<option value="'+n+'">'+n+' · '+state+'</option>').join('');
-     contactForm(hasPhone?'Alterar telefone':'Adicionar telefone','',
-       '<label>País ou região (DDI)<select name="region" autocomplete="tel-country-code">'+countries+'</select></label>'+
-       '<div class="phoneFields"><label id="areaField">DDD<select name="area" required autocomplete="tel-area-code"><option value="">DDD</option>'+codes+'</select></label>'+
-       '<label><span id="numberLabel">Número</span><input required type="tel" inputmode="numeric" name="phone" maxlength="32" autocomplete="tel-local" placeholder="9XXXX-XXXX"></label></div>'+
-       '<small id="phoneHint"></small><label class="check" id="nine" hidden><input name="addNine" type="checkbox">Adicionar o 9 antes dos oito dígitos do meu celular</label>'+
-       '<p class="note" id="preview" role="status"></p><small>O número fica protegido na conta. Salvar não envia um SMS.</small>','Salvar telefone');
-     const fields=card.querySelector('form').elements,el=id=>document.getElementById(id);
-     const data=()=>({region:fields.region.value,area:fields.area.value,phone:fields.phone.value,addNine:fields.addNine.checked});
-     const refresh=()=>{
-       const br=fields.region.value==='BR';
-       el('areaField').hidden=fields.area.disabled=!br;
-       el('numberLabel').textContent=br?'Número':'Número com código de área';
-       fields.phone.placeholder=br?'9XXXX-XXXX':'Sem o DDI';
-       fields.phone.autocomplete=br?'tel-local':'tel-national';
-       el('phoneHint').textContent=br?'Celular com 9 dígitos ou fixo com 8.':'Inclua o código de área quando houver. Não repita o código do país.';
-       const parsed=phoneDestination(plans,areas,{...data(),addNine:false});
-       el('nine').hidden=!parsed.needsNine;
-       if(!parsed.needsNine)fields.addNine.checked=false;
-       const result=phoneDestination(plans,areas,data());
-       el('preview').textContent=result.to?result.to+(result.mobile?'':' · Fixo, sem SMS'):
-         fields.phone.value?result.error:'+'+plans[fields.region.value][0]+' · Confira o número antes de salvar';
+     show(heading(hasPhone?'Alterar telefone':'Adicionar telefone')+
+      '<form method="post" id="phoneForm"><label for="phoneNumber">Número com DDD</label>'+
+      '<div class="telLine"><span id="dial" aria-hidden="true">+55</span>'+
+      '<input type="tel" inputmode="tel" id="phoneNumber" name="phone" autocomplete="tel" placeholder="(21) 98765-4321" maxlength="40" aria-describedby="phoneHint preview" required></div>'+
+      '<p id="phoneHint">Para outro país, comece com + e o código do país.</p>'+
+      '<label class="check" id="nine" hidden><input name="addNine" type="checkbox">Incluir o 9 no início deste celular</label>'+
+      '<div id="preview" role="status" aria-live="polite"></div>'+
+      button('Salvar telefone')+'</form>'+
+      '<div class="telPrivacy">'+lock+'<span>Seu número é privado. Salvar não envia SMS.</span></div>'+
+      (hasPhone?'<button type="button" class="telCancel" id="cancelEdit">Cancelar</button>':secondary));
+     const fields=card.querySelector('form').elements,input=fields.phone;
+     if(hasPhone)el('cancelEdit').onclick=()=>{note.textContent='';phoneSettings(s,again)};
+     const data=()=>({phone:input.value,addNine:fields.addNine.checked});
+     const displayBR=n=>'('+n.slice(0,2)+') '+n.slice(2,-4)+'-'+n.slice(-4);
+     let touched=false;
+     function refresh(){
+       const raw=input.value.trim(),result=phoneDestination(plans,areas,data());
+       const prefixed=raw.startsWith('+')||/^55\d{10,11}$/.test(raw.replace(/[\s()\-.]/g,''));
+       el('dial').hidden=prefixed;
+       el('nine').hidden=!(result.needsNine||fields.addNine.checked);
+       const warning=touched&&raw&&!result.to&&!result.needsNine;
+       const preview=el('preview');
+       preview.dataset.state=warning?'warning':result.to?'ready':'';
+       input.setAttribute('aria-invalid',warning?'true':'false');
+       preview.textContent=warning?result.error:result.to?
+         result.to.startsWith('+55')?(result.mobile?'Celular':'Fixo')+' · '+areas[result.to.slice(3,5)]+' · +55 '+displayBR(result.to.slice(3)):result.to:'';
+       return result;
+     }
+     input.oninput=()=>{
+       fields.addNine.checked=false;touched=false;note.textContent='';
+       const r=refresh();
+       // Format a complete local number without moving the cursor during edits.
+       if(r.to?.startsWith('+55')&&!el('dial').hidden&&!r.needsNine&&input.selectionStart===input.value.length)
+         input.value=displayBR(r.to.slice(3));
      };
-     fields.region.onchange=()=>{fields.phone.value='';fields.area.value='';refresh()};
-     fields.area.onchange=refresh;
-     fields.phone.oninput=()=>{fields.addNine.checked=false;refresh()};
+     input.onblur=()=>{touched=true;refresh()};
      fields.addNine.onchange=refresh;
      refresh();
      onSubmit(async()=>{
-       const input=data(),result=phoneDestination(plans,areas,input);
-       if(result.error)throw Error(result.error);
-       await request('phoneSave',input);
+       touched=true;
+       if(!refresh().to){input.focus();return}
+       await request('phoneSave',data());
        await security();
      });
    };
    if(!hasPhone){edit();return}
-   if(!verified)document.getElementById('editPhone').onclick=edit;
-   document.getElementById('removePhone').onclick=()=>{
+   const hint=verified?'Seu celular está confirmado.':!saved.mobile?'Telefone fixo salvo para contato.':canSend?'Confirme seu número para reduzir o prazo da cota grátis.':'Número salvo. A verificação por SMS ainda não está disponível.';
+   show(heading('Seu telefone')+details+'<p>'+hint+'</p>'+
+     (canSend?'<button type="button" class="primary" id="sendSms">Enviar código por SMS</button>':'')+
+     (!verified?'<button type="button" id="editPhone">Alterar número</button>':'')+
+     '<button type="button" id="removePhone" class="telCancel">Remover telefone</button>'+secondary);
+   if(!verified)el('editPhone').onclick=edit;
+   el('removePhone').onclick=()=>{
      contactForm('Remover telefone',details+'<p>O número e a confirmação por SMS serão removidos da conta.</p>',current+again,'Remover telefone');
      onSubmit(async d=>{
        await request('phoneRemove',{proof:await proof(s.email,d.password),totp:d.totp});
-       show('<h1>Telefone removido</h1><a class="btn" href="/auth/protecao?open=phone">Adicionar outro número</a>'+securityBack);
+       show(heading('Telefone removido')+'<a class="btn" href="/auth/protecao?open=phone">Adicionar outro número</a>'+secondary);
      });
    };
-   if(canSend)document.getElementById('sendSms').onclick=()=>run(async()=>{
+   if(canSend)el('sendSms').onclick=()=>run(async()=>{
      await request('contactSend',{kind:'sms'});
      contactForm('Confirme o celular','<p>Enviamos um código para o número com final '+escaped(saved.last)+'. Ele vale por 5 minutos.</p>',
        field('Código por SMS','otp',digits)+'<a class="link" href="/auth/protecao?open=phone">Voltar ao telefone</a>','Confirmar celular');
      onSubmit(async d=>{
        await request('contactCheck',{kind:'sms',otp:d.otp});
-       show('<h1>Celular confirmado</h1>'+securityBack);
+       show(heading('Celular confirmado')+secondary);
      });
    });
  }
@@ -410,6 +451,7 @@ export function accessScript(plans,areas,phoneDestination){
    const reauth='Use um código ainda não usado do seu autenticador.';
    show(`<span class="badge">${s.primary?'NAVEGADOR PRINCIPAL':'OUTRO NAVEGADOR'}</span>
     <h1>Proteção da conta</h1><p>${escaped(s.display)} · ${escaped(s.email)}</p>
+    <p>${s.remembered?'Login automático ativo neste navegador.':'Esta sessão é temporária.'} <a href="/auth/entrar?reauth=1">Entrar novamente</a></p>
     ${s.pending?'<p>Você pode continuar entrando pela Microsoft. Para usar e-mail e senha, <a href="/#seguranca">confirme o endereço em Verificar contatos</a>.</p>':''}
     ${s.primary?`
       <a class="btn" href="/auth/protecao?open=email">Alterar e-mail</a>

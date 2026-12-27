@@ -117,7 +117,11 @@ async function login(remember=true,patch={},previous='',expected=''){
  const state=await get(step,'state');
  assert.equal(state.email,expected||'test@example.invalid');
  assert.equal((await target('/api/devices',step)).status,401);
- const finish=await act(step,'finish',state.setup?{display:'Teste',proof}:{});
+ // A browser keeps the current session through the callback and sends it
+ // alongside the new step. A partial login must not invalidate it.
+ const oldSession=previous.split('; ').find(x=>x.startsWith('__Host-alv-session='));
+ assert(!back.headers.getSetCookie().some(x=>x.startsWith('__Host-alv-session=')));
+ const finish=await act(step+(oldSession?'; '+oldSession:''),'finish',state.setup?{display:'Teste',proof}:{});
  assert.equal(finish.status,200);
  assert.equal((await finish.clone().json()).next,'/');
  assert.equal((await act(step,'finish')).status,409);
@@ -190,16 +194,86 @@ try{
  assert.match(device,/^[A-Za-z0-9_-]{43}$/);
  assert.equal(await read(paired.split(';')[0]),null);
  assert.equal(await read(paired.split(';')[0]+'; '+b.split('; ')[1]),null);
+ assert.equal((await target('/auth/entrar',paired)).headers.get('location'),'/');
+ assert.equal((await target('/auth/continuar',paired)).headers.get('location'),'/');
+ assert.equal((await target('/auth/entrar?reauth=1',paired)).status,200);
+ assert.equal((await target('/auth/entrar?erro=limit',paired)).status,200);
+ assert.equal((await target('/auth/entrar',paired.split('; ')[1])).status,200);
+ assert.equal((await target('/auth/entrar',paired.split('; ')[0]+'; '+b.split('; ')[1])).status,200);
+ assert((await get(paired,'security')).remembered);
+ const started=await act(paired,'signin',{email:'test@example.invalid',proof});
+ assert.equal(started.status,200);assert.equal(await read(paired),'fixture');
+ assert.equal((await target('/auth/entrar',paired)).headers.get('location'),'/');
  const again=await login(true,{},paired);
  assert.equal(await read(again),'fixture');
  assert.equal(apiCalls.at(-1).get('x-alv-device'),device);
  assert.equal(await read(paired),null);
- const d=await login();db.exec('UPDATE logins SET expires=0');assert.equal(await read(d),null);
+ const short=await login(false);
+ assert(!(await get(short,'security')).remembered);
+ const browserCookie=short.split('; ')[1];
+ const attempt=await act(short,'signin',{email:'test@example.invalid',proof});
+ const ticketCookies=cookies(attempt);
+ const logout=await target('/api/logout',short.split('; ')[0]+'; '+ticketCookies);
+ assert(logout.headers.getSetCookie().some(v=>v.startsWith('__Host-alv-step=;')));
+ await get(ticketCookies,'finish',{},409);
+ assert.equal((await target('/auth/entrar',short)).status,200);
+ assert.equal((await target('/auth/entrar',browserCookie)).status,200);
+ const d=await login();
+ const realNow=Date.now,at=realNow();
+ try{
+   Date.now=()=>at+29*86400000;
+   assert.equal((await target('/auth/entrar',d)).status,303);
+   assert.equal(await read(d),'fixture');
+   Date.now=()=>at+30*86400000+1000;
+   assert.equal((await target('/auth/entrar',d)).status,200);
+   assert.equal(await read(d),null);
+ }finally{Date.now=realNow}
+ // End the synthetic 30-day window before starting the separate factor tests.
+ db.exec('UPDATE logins SET expires=0; DELETE FROM auth_rate');assert.equal(await read(d),null);
  console.log('OK: Google simulation, PKCE, nonce, expiry, claims, session persistence, rejection of untrusted headers, local/global logout.');
  // Fixed RFC 6238 vector. Additional times use a local test clock.
  assert.equal(await totp(new TextEncoder().encode('12345678901234567890'),1),'287082');
  assert.equal((await target('/auth/entrar')).status,200);
  const js=await (await target('/auth/ui.js')).text();assert(js.includes('600000'));new Function(js);
+ // Verify default persistence and explicit opt-out for social and password logins.
+ {
+   const {runInNewContext}=await import('node:vm');
+   const prefs=new Map(),baseURL=origin+'/auth/entrar';
+   const render=async(hash='')=>{
+     const nodes={},events={},visits=[],calls=[];
+     const el=key=>nodes[key]??={value:'',dataset:{},setAttribute(){},scrollIntoView(){}};
+     const card=Object.assign(el('card'),{querySelectorAll:selector=>selector==='[data-provider]'?[el('google'),el('microsoft')]:[],
+       querySelector:key=>key==='#rememberMe'&&!card.innerHTML?null:el(key)});
+     for(const provider of ['google','microsoft'])el(provider).dataset.provider=provider;
+     const location={href:baseURL+hash,hash,origin,assign:path=>visits.push(path),replace:path=>visits.push(path)};
+     const localStorage={getItem:k=>prefs.get(k),setItem:(k,v)=>prefs.set(k,v)};
+     runInNewContext(js,{window:{addEventListener:(name,fn)=>events[name]=fn,scrollTo(){}},location,URL,crypto,TextEncoder,btoa,
+       document:{getElementById:el,documentElement:{}},localStorage,
+       FormData:class {constructor(values){return new Map(Object.entries(values))}},
+       fetch:async(path,opts)=>{calls.push(JSON.parse(opts.body));return Response.json({microsoft:true,next:'/auth/continuar'})}});
+     await new Promise(resolve=>setImmediate(resolve));
+     assert(!el('notice').textContent);
+     const box=el('#rememberMe');
+     box.checked=/id="rememberMe"[^>]* checked/.test(card.innerHTML);
+     return {el,card,box,events,visits,calls};
+   };
+   const initial=await render();
+   assert(initial.box.checked);
+   initial.el('microsoft').onclick();
+   assert.equal(initial.visits.pop(),origin+'/auth/microsoft?remember=1');
+   initial.box.checked=false;initial.box.onchange({target:initial.box});
+   initial.el('google').onclick();
+   assert.equal(initial.visits.pop(),origin+'/auth/google');
+   const personal=await render('#email');
+   assert(!personal.box.checked);
+   personal.box.checked=true;personal.box.onchange({target:personal.box});
+   personal.card.onsubmit({preventDefault(){},target:{email:'test@example.invalid',password:'test credential',remember:'on'}});
+   for(let i=0;i<150&&!personal.visits.length;i++)await new Promise(resolve=>setTimeout(resolve,10));
+   assert.equal(personal.calls.at(-1).remember,true);
+   assert((await render()).box.checked);
+   assert.deepEqual([...prefs],[['alv-remember','1']]);
+   console.log('OK: remember option, shared browser opt-out and login method changes.');
+ }
  // Execute the real continuation screen against synthetic API states. Exercise
  // the submit handlers without making network requests or using a real mailbox.
  {
@@ -253,9 +327,8 @@ try{
    const {runInNewContext}=await import('node:vm');
    const view=async tab=>{
      const calls=[],el={},fields={};
-     const getEl=id=>el[id]??={value:'',checked:false,textContent:'',scrollIntoView(){}};
-     for(const key of ['region','area','phone','addNine'])fields[key]=getEl(key);
-     fields.region.value='BR';
+     const getEl=id=>el[id]??={value:'',checked:false,dataset:{},textContent:'',scrollIntoView(){},setAttribute(){},focus(){}};
+     for(const key of ['phone','addNine'])fields[key]=getEl(key);
      const card=Object.assign(getEl('card'),{querySelector:()=>({elements:fields}),querySelectorAll:()=>[]});
      const fetch=async(path,opts)=>{
        const d=JSON.parse(opts.body);calls.push(d);
@@ -276,16 +349,19 @@ try{
      }};
    };
    const phone=await view('phone'),{fields}=phone;
-   assert.match(phone.card.innerHTML,/Brasil \(\+55\)/);
-   assert.match(phone.card.innerHTML,/21 · RJ/);
-   fields.region.value='SG';fields.region.onchange();assert(fields.area.disabled);
-   fields.region.value='BR';fields.region.onchange();assert(!fields.area.disabled);
-   fields.area.value='21';fields.phone.value='99990000';fields.phone.oninput();
+   assert.doesNotMatch(phone.card.innerHTML,/<select|name="area"|name="region"/);
+   assert.match(phone.card.innerHTML,/Número com DDD/);
+   const type=value=>{fields.phone.value=value;fields.phone.selectionStart=value.length;fields.phone.oninput()};
+   type('+65 8123 4567');assert(phone.getEl('dial').hidden);
+   assert.equal(phone.getEl('preview').textContent,'+6581234567');
+   type('21999990000');assert.equal(fields.phone.value,'(21) 99999-0000');
+   assert(!phone.getEl('dial').hidden);
+   type('2199990000');
    assert(!phone.getEl('nine').hidden);
    fields.addNine.checked=true;fields.addNine.onchange();
-   assert.equal(phone.getEl('preview').textContent,'+5521999990000');
-   await phone.submit({},()=>phone.card.innerHTML.includes('Final 0000'));
-   assert.equal(phone.calls[1].action,'phoneSave');
+   assert.match(phone.getEl('preview').textContent,/RJ · \+55 \(21\) 99999-0000/);
+   await phone.submit({},()=>phone.card.innerHTML.includes('•••• 0000'));
+   assert.deepEqual(phone.calls[1],{action:'phoneSave',phone:'2199990000',addNine:true});
    assert(!phone.calls.some(x=>x.action==='contactSend'));
    const email=await view('email');
    assert.match(email.card.innerHTML,/new@example.invalid/);
@@ -320,7 +396,18 @@ try{
    assert.equal(Object.keys(plans).length,245);
    assert.equal(Object.keys(areas).length,67);
    const br={region:'BR',area:'21',phone:'99999-0000'};
-   for(const area of Object.keys(areas))assert.equal(phoneDestination(plans,areas,{...br,area}).to,'+55'+area+'999990000');
+   for(const area of Object.keys(areas)){
+     assert.equal(phoneDestination(plans,areas,{...br,area}).to,'+55'+area+'999990000');
+     assert.equal(phoneDestination(plans,areas,{phone:area+'999990000'}).to,'+55'+area+'999990000');
+   }
+   for(const v of ['(21) 99999-0000','+55 (21) 99999-0000','5521999990000','021999990000'])
+     assert.equal(phoneDestination(plans,areas,{phone:v}).to,to);
+   for(const v of ['+000021999990000','99990000','+55 00 99999-0000','+1 12345','21ERROR999990000','++55 21999990000'])
+     assert(phoneDestination(plans,areas,{phone:v}).error);
+   assert.equal(phoneDestination(plans,areas,{phone:'+1 415 555-1234'}).to,'+14155551234');
+   assert.equal(phoneDestination(plans,areas,{phone:'(21) 3222-0000'}).mobile,false);
+   assert(phoneDestination(plans,areas,{phone:'(21) 8888-0000'}).needsNine);
+   assert.equal(phoneDestination(plans,areas,{phone:'(21) 8888-0000',addNine:true}).to,'+5521988880000');
    for(const region of Object.keys(plans)){
      const [code,lengths]=plans[region];
      assert(/^[1-9][0-9]{0,2}$/.test(code));
@@ -332,7 +419,7 @@ try{
    await get(m,'phoneSave',{...br,phone:'9999-0000',addNine:true});
    await get(m,'phoneSave',{...br,phone:'3222-0000'});
    assert(!(await get(m,'security')).phone.mobile);
-   await get(m,'phoneSave',{region:'SG',phone:'81234567'});
+   await get(m,'phoneSave',{phone:'+65 81234567'});
    assert.equal((await get(m,'security')).phone.last,'4567');
    await get(m,'phoneSave',br);
    const saved=await get(m,'security');

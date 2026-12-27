@@ -55,23 +55,37 @@ export const areas=Object.fromEntries(Object.entries({
 
 // Shared with the private contact form. Never silently route a code to a different number.
 export function phoneDestination(plans,areas,{region,area,phone,addNine}){
- if(typeof region!=='string'||!Object.hasOwn(plans,region)||typeof phone!=='string'||phone.length>32)
-   return {error:'Escolha o país e informe seu número.'};
- const [dial,lengths]=plans[region];
- let local=phone.replace(/[ ()\-.]/g,'');
- if(!/^\d+$/.test(local))return {error:'Digite apenas o número, sem o código do país.'};
- let mobile=true;
- if(region==='BR'){
-   if(typeof area!=='string'||!Object.hasOwn(areas,area))return {error:'Escolha o DDD.'};
-   if(/^[2-5]\d{7}$/.test(local))mobile=false;
-   else if(/^[6-9]\d{7}$/.test(local)){
-     if(addNine!==true)return {needsNine:true,error:'Se for um celular antigo, confirme o 9 na frente do número.'};
-     local='9'+local;
-   }else if(!/^9\d{8}$/.test(local))return {error:'Use 9 dígitos para celular ou 8 para telefone fixo.'};
-   local=area+local;
- }else if(!lengths.includes(local.length))return {error:lengths.length?'Use '+lengths.join(' ou ')+' dígitos, incluindo o código de área.':'Sem faixa de celular disponível nesta região.'};
- if(local.length+dial.length>15)return {error:'Confira o código de área e o número.'};
- return {to:'+'+dial+local,mobile};
+ if(typeof phone!=='string'||phone.length>40)return {error:'Confira o número.'};
+ let digits=phone.trim().replace(/[\s()\-.]/g,'');
+ const invalid={error:'Use somente números e o sinal + no início do DDI.'};
+ // Accept the previous form until all open tabs have refreshed.
+ if(region!==undefined){
+   if(typeof region!=='string'||!Object.hasOwn(plans,region)||!/^\d+$/.test(digits))return invalid;
+   if(region==='BR'&&(typeof area!=='string'||!Object.hasOwn(areas,area)))return {error:'Confira o DDD.'};
+   if(region!=='BR'&&!plans[region][1].includes(digits.length))return {error:'Confira o número e o código de área.'};
+   digits='+'+plans[region][0]+(region==='BR'?area:'')+digits;
+ }
+ if(!/^\+?\d+$/.test(digits))return invalid;
+ if(digits.startsWith('+')&&!digits.startsWith('+55')){
+   const matches=Object.values(plans).filter(([ddi])=>digits.startsWith('+'+ddi));
+   if(!matches.length)return {error:'Confira o código do país após o sinal +.'};
+   if(digits.length>16||!matches.some(([ddi,lengths])=>lengths.includes(digits.length-1-ddi.length)))
+     return {error:'Confira o número com o código de área.'};
+   return {to:digits,mobile:true};
+ }
+ if(digits.startsWith('+55'))digits=digits.slice(3);
+ else if(/^55\d{10,11}$/.test(digits))digits=digits.slice(2);
+ if(/^0\d{10,11}$/.test(digits))digits=digits.slice(1);
+ if(digits.length<10||digits.length>11)return {error:'Digite o DDD e o número completo.'};
+ const ddd=digits.slice(0,2);
+ if(!Object.hasOwn(areas,ddd))return {error:'Confira os dois primeiros dígitos do DDD.'};
+ let local=digits.slice(2);
+ const fixed=/^[2-5]\d{7}$/.test(local);
+ if(/^[6-9]\d{7}$/.test(local)){
+   if(addNine!==true)return {needsNine:true,error:'Confirme o 9 adicional ou termine de digitar.'};
+   local='9'+local;
+ }else if(!fixed&&!/^9\d{8}$/.test(local))return {error:'Confira o número. O celular começa com 9.'};
+ return {to:'+55'+ddd+local,mobile:!fixed};
 }
 
 async function verifyApi(env,resource,params){
