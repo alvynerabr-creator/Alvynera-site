@@ -1,7 +1,7 @@
 // This module runs only on the private account origin. Never log bodies or credentials.
-import {deliverCode,emailOK,mailReady} from './mail.mjs';
+import {deliverCode,changeNotice,emailOK,mailReady} from './mail.mjs';
 export {mailReady};
-import {contactAction} from './contacts.mjs';
+import {contactAction,plans,areas,phoneDestination,smsReady} from './contacts.mjs';
 import {matrixForAuthenticator} from './qr.mjs';
 import {accessScript,accessCss} from './access-ui.mjs';
 const enc=new TextEncoder(),str=x=>enc.encode(x),now=()=>Date.now();
@@ -36,8 +36,8 @@ async function same(a,b){
  const k=await crypto.subtle.importKey('raw',rand(),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
  return crypto.subtle.verify('HMAC',k,await crypto.subtle.sign('HMAC',k,x),y);
 }
-async function secret(env,sub,plain,box){
- const k=await crypto.subtle.importKey('raw',un64(await mac(env,'totp-encryption-v1')),'AES-GCM',false,['decrypt','encrypt']);
+async function secret(env,sub,plain,box,purpose='totp'){
+ const k=await crypto.subtle.importKey('raw',un64(await mac(env,purpose+'-encryption-v1')),'AES-GCM',false,['decrypt','encrypt']);
  const iv=plain?rand(12):un64(box.split('.')[0]),p={name:'AES-GCM',iv,additionalData:str(sub)};
  if(plain)return b64(iv)+'.'+b64(await crypto.subtle.encrypt(p,k,plain));
  return new Uint8Array(await crypto.subtle.decrypt(p,k,un64(box.split('.')[1])));
@@ -71,11 +71,11 @@ const pause='Muitas tentativas. Aguarde e tente novamente.';
 const expired='Esta etapa expirou. Volte e entre novamente.';
 const deviceName=req=>{
  const ua=req.headers.get('user-agent')||'';
- return (/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Windows/.test(ua)?'Windows':/Macintosh/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'Dispositivo')+' · '+(/Edg/.test(ua)?'Edge':/Firefox/.test(ua)?'Firefox':/Chrome/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Navegador');
+ return (/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Windows/.test(ua)?'Windows':/Macintosh/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'Dispositivo')+' · '+(/SamsungBrowser/.test(ua)?'Samsung Internet':/Edg/.test(ua)?'Edge':/Firefox|FxiOS/.test(ua)?'Firefox':/OPR\//.test(ua)?'Opera':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Navegador');
 };
 function page(path,base){
  const headers={...base,'content-security-policy':"default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'",'permissions-policy':'camera=(), microphone=(), geolocation=()'};
- if(path==='/auth/ui.js')return new Response(matrixForAuthenticator.toString()+';('+accessScript.toString()+')()',{headers:{...headers,'content-type':'application/javascript; charset=utf-8'}});
+ if(path==='/auth/ui.js')return new Response(matrixForAuthenticator.toString()+';('+accessScript.toString()+')('+JSON.stringify(plans)+','+JSON.stringify(areas)+','+phoneDestination.toString()+')',{headers:{...headers,'content-type':'application/javascript; charset=utf-8'}});
  if(path==='/auth/ui.css')return new Response(accessCss,{headers:{...headers,'content-type':'text/css; charset=utf-8'}});
  const entry=path!=='/auth/protecao';
  const card='<section id="card">Preparando acesso…</section>',notice='<div id="notice" role="alert"></div>';
@@ -122,7 +122,7 @@ export async function access(c,identity){
    let sample;
    do{sample=crypto.getRandomValues(new Uint32Array(1))[0]}while(sample>=4294000000);
    const otp=String(sample%1000000).padStart(6,'0');
-   const payload=await mac(env,'email:'+id+':'+otp);
+   const payload=await mac(env,'email:'+id+':'+(contact==='change'?email+':':'')+otp);
    await draft(id,sub,payload,300000);
    const result=await deliverCode(env,email,otp,contact);
    if(result!=='sent'){
@@ -156,12 +156,15 @@ export async function access(c,identity){
    const {sub,method,remember}=identity;
    if(!await rate('social:'+sub,16))return redirect('/auth/entrar?erro=limit');
    const u=await bySubject(sub);
-   const email=method==='microsoft'&&u?u.email:typeof identity.email==='string'?identity.email.trim().toLowerCase():'';
+   const reported=typeof identity.email==='string'?identity.email.trim().toLowerCase():'';
+   const email=method==='microsoft'&&u?u.email:reported;
    if(!emailOK(email)){
      if(method==='microsoft'&&!u)return begin(sub,'',method,remember,0);
      return redirect('/auth/entrar?erro=email&provider='+method);
    }
-   if(u&&method==='google'&&email!==u.email)return redirect('/auth/entrar?erro=changed');
+   // A provider may rename its mailbox. Match the signed, stable subject,
+   // never the new email, and keep the password derivation address unchanged.
+   if(u&&emailOK(reported))await sql('INSERT INTO provider_addresses VALUES(?,?) ON CONFLICT(sub) DO UPDATE SET email=excluded.email WHERE email<>excluded.email',sub,reported).run();
    return begin(sub,u?.email||email,method,remember,u?.revision||0);
  }
  if(path!=='/auth/action'||req.method!=='POST')return fail('Requisição inválida.',405);
@@ -267,16 +270,43 @@ export async function access(c,identity){
  const primary=device===u.owner,sub=u.sub,method=account.method;
  const mid='enable:'+sidHash,fileId='file:'+sidHash,totpId='totp:'+sidHash,moveId='move:'+sub;
  const freshProvider=method!=='password'&&t-account.created<600000;
+ const readPhone=async()=>{
+    const row=await sql('SELECT box FROM saved_phones WHERE sub=?',sub).first();
+    if(!row)return null;
+    const data=await secret(env,sub,null,row.box,'contact-phone');
+    return {...JSON.parse(new TextDecoder().decode(data)),box:row.box};
+ };
+ if(a==='phoneSave'){
+   if(!primary)return fail('Use o navegador principal para salvar seu telefone.',403);
+   if(!await rate('edit-phone:'+sub,12))return fail(pause,429);
+   const parsed=phoneDestination(plans,areas,d);
+   if(parsed.error)return fail(parsed.error);
+   const box=await secret(env,sub,str(JSON.stringify(parsed)),null,'contact-phone');
+   const [saved]=await batch([
+     sql(`INSERT INTO saved_phones(sub,box) SELECT c.sub,? FROM credentials c JOIN logins l ON l.sub=c.sub
+       WHERE c.sub=? AND c.revision=? AND c.owner=? AND l.id=? AND l.expires>?
+       AND NOT EXISTS(SELECT 1 FROM contact_proofs WHERE sub=c.sub AND kind='sms')
+       ON CONFLICT(sub) DO UPDATE SET box=excluded.box`,box,sub,u.revision,device,sidHash,now()),
+     sql("DELETE FROM auth_drafts WHERE sub=? AND id LIKE 'contact:sms:%' AND changes()=1",sub)
+   ]);
+   return writes(saved)?json({saved:true}):fail('Remova o telefone confirmado antes de cadastrar outro.',409);
+ }
  if(a==='contactSend'||a==='contactCheck'){
    if(!primary)return fail('Use o navegador principal para confirmar seus contatos.',403);
-   return contactAction({env,sql,sidHash,sub,d,u,rate,ip,fail,json,mac,same,draft,take,sendMail,canMail:info.canMail});
+   return contactAction({env,sql,sidHash,sub,d,u,rate,ip,fail,json,mac,same,draft,take,sendMail,canMail:info.canMail,phone:d.kind==='sms'?await readPhone():null});
  }
  if(a==='events'){
    const data=await sql('SELECT action,at FROM security_events WHERE sub=? AND at>? ORDER BY at DESC LIMIT 30',sub,t-30*86400000).all();
    return json({events:data.results});
  }
- if(a==='security')return json({...info,primary,method,display:u.display,email:u.email,pending:!!u.pending,totp:!!u.totp,
+ if(a==='security'){
+   const saved=primary?await readPhone():null;
+   const reported=primary?account.provider_email:'';
+   return json({...info,primary,method,display:u.display,email:u.email,pending:!!u.pending,totp:!!u.totp,
+     providerEmail:reported&&reported!==u.email?reported:'',smsReady:smsReady(env),phoneVerified:!!account.confirmed_phone,
+     phone:saved?{last:saved.to.slice(-4),mobile:saved.mobile}:null,
      mail:!!u.mail,file:!!u.codes,remaining:u.codes?JSON.parse(u.codes).length:0,reset:freshProvider&&primary,confirmed:account.confirmed+600000>t});
+ }
  if(a==='name'){
     if(!nameOK(d.display)||!await rate('name:'+sub,30))return fail('Escolha um nome entre 2 e 36 caracteres.');
     await sql('UPDATE credentials SET display=? WHERE sub=?',d.display.trim(),sub).run();
@@ -305,6 +335,56 @@ export async function access(c,identity){
    }
    const results=await batch(ops);
    return writes(results[0])?json({ok:true}):fail(expired,409);
+ }
+ if(a==='emailStart'||a==='emailFinish'){
+   const email=typeof d.email==='string'?d.email.trim().toLowerCase():'',id='change:'+sidHash;
+   if(!emailOK(email)||email===u.email)return fail('Informe um endereço novo e válido.');
+   const unavailable='Este endereço não está disponível. Escolha outro e-mail.';
+   if(await sql('SELECT 1 FROM credentials WHERE email=?',email).first())return fail(unavailable,409);
+   if(a==='emailStart'){
+     if(!await rate('change-target:'+email,4,3600000))return fail(pause,429);
+     return sendMail(id,sub,email,'change');
+   }
+   if(!valid(d.newProof)||typeof d.otp!=='string'||!/^\d{6}$/.test(d.otp))return fail();
+   const payload=await mac(env,'email:'+id+':'+email+':'+d.otp);
+   if(!await same((await take(id,sub))?.payload,payload))return fail('Código incorreto ou vencido. Peça outro código.');
+   const step=u.totp?await checkStep(env,sub,u.totp,d.totp,u.last_step):u.last_step;
+   if(u.totp&&step<0)return fail('Digite um novo código do autenticador.');
+   // Rebind the password verifier to the new address atomically. All further
+   // writes are conditional on the same authenticated change winning.
+   const salt=token(),ver=await verifier({sub,salt},d.newProof),marker=crypto.randomUUID(),at=now();
+   const guard=" AND EXISTS(SELECT 1 FROM security_events WHERE id=? AND sub=?)";
+   const [updated]=await batch([
+     sql(`UPDATE OR IGNORE credentials SET email=?,salt=?,verifier=?,revision=revision+1,last_step=?
+       WHERE sub=? AND email=? AND owner=? AND revision=? AND last_step=?
+       AND EXISTS(SELECT 1 FROM auth_drafts WHERE id=? AND sub=? AND payload=? AND expires>?)
+       AND EXISTS(SELECT 1 FROM logins WHERE id=? AND sub=? AND expires>?)`,
+       email,salt,ver,step,sub,u.loginEmail,device,u.revision,u.last_step,id,sub,payload,at,sidHash,sub,at),
+     sql("INSERT INTO security_events SELECT ?,?,'emailChanged',? WHERE changes()=1",marker,sub,at),
+     sql("INSERT OR REPLACE INTO contact_proofs SELECT ?,'email',? WHERE changes()=1",sub,at),
+     ...(!sub.startsWith('ms_')?[sql("INSERT OR IGNORE INTO provider_addresses SELECT ?,? WHERE changes()=1",sub,u.email)]:[]),
+     sql("UPDATE logins SET email=? WHERE id=? AND sub=?"+guard,email,sidHash,sub,marker,sub),
+     sql("UPDATE auth_sessions SET confirmed=0 WHERE id=?"+guard,sidHash,marker,sub),
+     sql("DELETE FROM logins WHERE sub=? AND id<>?"+guard,sub,sidHash,marker,sub),
+     ...['pending_emails','challenges','auth_drafts','known_browsers'].map(table=>
+       sql("DELETE FROM "+table+" WHERE sub=?"+guard,sub,marker,sub))
+   ]);
+   if(!writes(updated))return fail('O endereço ou a sessão mudou. Recomece a alteração.',409);
+   const notified=u.pending?null:await changeNotice(env,u.email)==='sent';
+   return json({ok:true,notified});
+ }
+ if(a==='phoneRemove'){
+   const step=u.totp?await checkStep(env,sub,u.totp,d.totp,u.last_step):u.last_step;
+   if(u.totp&&step<0)return fail('Digite um novo código do autenticador.');
+   const marker=crypto.randomUUID(),guard=' AND EXISTS(SELECT 1 FROM security_events WHERE id=? AND sub=?)';
+   const [updated]=await batch([
+     sql('UPDATE credentials SET last_step=? WHERE sub=? AND revision=? AND owner=? AND last_step=? AND EXISTS(SELECT 1 FROM logins WHERE id=? AND sub=? AND expires>?)',step,sub,u.revision,device,u.last_step,sidHash,sub,now()),
+     sql("INSERT INTO security_events SELECT ?,?,'phoneRemoved',? WHERE changes()=1",marker,sub,t),
+     sql("DELETE FROM contact_proofs WHERE kind='sms' AND sub=?"+guard,sub,marker,sub),
+     sql("DELETE FROM saved_phones WHERE sub=?"+guard,sub,marker,sub),
+     sql("DELETE FROM auth_drafts WHERE sub=? AND id LIKE 'contact:sms:%'"+guard,sub,marker,sub)
+   ]);
+   return writes(updated)?json({ok:true}):fail(expired,409);
  }
  if(a==='issueFile'){
    const codes=Array.from({length:11},code);

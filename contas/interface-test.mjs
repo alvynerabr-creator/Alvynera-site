@@ -104,6 +104,14 @@ for(const reply of [member,Error('offline'),{}]){
   assert(run('session.signed'));
   assert.deepEqual(changes,[]);
 }
+run('session.access={primary:true,method:"google",factors:{mailer:true,smsReady:false}}');
+assert.match(run('contactSettings()'),/Adicionar telefone/);
+assert.match(run('contactSettings()'),/open=email/);
+run('session.access.factors.savedPhone=true');
+assert.match(run('contactSettings()'),/Salvo sem verificação/);
+assert.match(run('extraSecurity()'),/Sessões e navegadores/);
+run('session.access.primary=false');
+assert.doesNotMatch(run('contactSettings()'),/open=phone|open=email/);
 mock.me={signed:false};
 await assert.rejects(run("api('denied')"),/unauthorized/);
 assert.equal(run('session.signed'),false);

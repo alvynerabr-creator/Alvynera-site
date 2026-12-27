@@ -62,3 +62,13 @@ CREATE TABLE IF NOT EXISTS contact_proofs (
  verified_at INTEGER NOT NULL,
  PRIMARY KEY(sub,kind)
 );
+
+-- Contact addresses and provider identifiers are independent. Keep saved phones encrypted.
+CREATE TABLE IF NOT EXISTS provider_addresses(
+ sub TEXT PRIMARY KEY REFERENCES credentials(sub) ON DELETE CASCADE,
+ email TEXT NOT NULL COLLATE NOCASE
+);
+CREATE TABLE IF NOT EXISTS saved_phones(
+ sub TEXT PRIMARY KEY REFERENCES credentials(sub) ON DELETE CASCADE,
+ box TEXT NOT NULL
+);

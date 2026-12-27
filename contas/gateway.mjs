@@ -157,6 +157,8 @@ async function handle(req,env){
  const account=(api||path==='/auth/action')&&sidHash?await sql(`SELECT l.sub,COALESCE(c.email,l.email) AS email,l.created,l.expires,s.method,s.confirmed,c.display,c.owner,s.device,c.mail,c.totp IS NOT NULL AS mfa,c.codes IS NOT NULL AS file,
      EXISTS(SELECT 1 FROM contact_proofs p WHERE p.sub=l.sub AND kind='email') AS confirmed_email,
      EXISTS(SELECT 1 FROM contact_proofs p WHERE p.sub=l.sub AND kind='sms') AS confirmed_phone,
+     EXISTS(SELECT 1 FROM saved_phones p WHERE p.sub=l.sub) AS has_phone,
+     (SELECT email FROM provider_addresses p WHERE p.sub=l.sub) AS provider_email,
      (SELECT expires FROM auth_drafts d WHERE d.id='staff:'||l.id AND d.sub=l.sub AND d.payload='approved') AS staff_until
     FROM logins l LEFT JOIN auth_sessions s ON s.id=l.id LEFT JOIN credentials c ON c.sub=l.sub
     WHERE l.id=? AND l.expires>? AND (c.sub IS NULL OR s.id IS NOT NULL)`,sidHash,now).first():null;
@@ -171,7 +173,7 @@ async function handle(req,env){
       sql('DELETE FROM logins WHERE sub=? AND id<>? AND id=(SELECT link FROM login_activity WHERE id=? AND sub=?)',account.sub,sidHash,id,account.sub)
      ]);
    }
-   const rows=await sql('SELECT a.id,a.device,a.created,a.link=? AS current, COALESCE(l.expires,0)>? AS active FROM login_activity a LEFT JOIN logins l ON l.id=a.link WHERE a.sub=? ORDER BY a.created DESC LIMIT 50',sidHash,now,account.sub).all();
+   const rows=await sql('SELECT a.id,a.device,a.created,a.link=? AS current, COALESCE(l.expires,0)>? AS active, COALESCE(s.device=?,0) AS mainBrowser FROM login_activity a LEFT JOIN logins l ON l.id=a.link LEFT JOIN auth_sessions s ON s.id=l.id WHERE a.sub=? ORDER BY current DESC,active DESC,a.created DESC LIMIT 50',sidHash,now,account.owner??null,account.sub).all();
    return Response.json({entries:rows.results},{headers:base});
  }
  if(path==='/api/logout'||path==='/api/logout-all'){
@@ -191,7 +193,7 @@ async function handle(req,env){
    headers.set('x-alv-auth',account.method||'legacy');
    if(account.method){
      headers.set('x-alv-factors',JSON.stringify({totp:!!account.mfa,file:!!account.file,mail:!!account.mail,mailer:mailReady(env),microsoft:msReady(env),
-       contactEmail:!!account.confirmed_email,contactPhone:!!account.confirmed_phone,smsReady:smsReady(env)}));
+       contactEmail:!!account.confirmed_email,contactPhone:!!account.confirmed_phone,savedPhone:!!account.has_phone,smsReady:smsReady(env)}));
    }
    if(account.method&&account.display)headers.set('x-alv-display',encodeURIComponent(account.display));
    if(account.method&&account.owner===account.device&&account.device===headers.get('x-alv-device')){
@@ -208,7 +210,8 @@ async function handle(req,env){
      }
    }
    headers.set('x-alv-sub',account.sub);
-   headers.set('x-alv-mail',encodeURIComponent(account.email));
+   // Keep staff permissions tied to the Google identity, independent of the contact address.
+   headers.set('x-alv-mail',encodeURIComponent(account.method==='google'&&account.provider_email||account.email));
    headers.set('x-alv-created',String(account.created));
    headers.set('x-alv-expires',String(account.expires));
  }

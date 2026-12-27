@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import gateway from './gateway.mjs';
+import {plans,areas,phoneDestination} from './contacts.mjs';
 import {totp} from './access.mjs';
 import {deliverCode,mailReady} from './mail.mjs';
 import {registerHooks} from 'node:module';
@@ -98,7 +99,7 @@ globalThis.fetch=async(url,opts)=>{
  apiCalls.push(opts.headers);return Response.json({ok:true});
 };
 function cookies(r){return r.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ')}
-async function login(remember=true,patch={},previous=''){
+async function login(remember=true,patch={},previous='',expected=''){
  claims=patch;
  const begin=await target('/auth/google?remember='+(remember?'1':'0'));
  assert.equal(begin.status,303);
@@ -110,11 +111,11 @@ async function login(remember=true,patch={},previous=''){
  assert.match((await target(path+'&code=ambiguous',cookies(begin))).headers.get('location'),/failed/);
  const back=await target(path,cookies(begin)+(previous?'; '+previous:''),{'sec-fetch-site':'cross-site'});
  assert.match((await target(path,cookies(begin))).headers.get('location'),/failed/);
- if(Object.keys(patch).length){assert.match(back.headers.get('location'),/failed/);return}
+ if(Object.keys(patch).length&&!expected){assert.match(back.headers.get('location'),/failed/);return}
  assert.equal(back.headers.get('location'),'/auth/continuar');
  const step=cookies(back);
  const state=await get(step,'state');
- assert.equal(state.email,'test@example.invalid');
+ assert.equal(state.email,expected||'test@example.invalid');
  assert.equal((await target('/api/devices',step)).status,401);
  const finish=await act(step,'finish',state.setup?{display:'Teste',proof}:{});
  assert.equal(finish.status,200);
@@ -176,7 +177,7 @@ try{
  assert.match(devices.headers.get('cache-control'),/no-store/);
  assert.equal(devices.headers.get('cross-origin-resource-policy'),'same-origin');
  const list=(await devices.json()).entries;
- assert.equal(list.filter(x=>x.active).length,2);assert.equal(list.filter(x=>x.current).length,1);
+ assert.equal(list.filter(x=>x.mainBrowser).length,1);assert(list.find(x=>x.current).mainBrowser);assert.equal(list.filter(x=>x.active).length,2);assert.equal(list.filter(x=>x.current).length,1);
  const extra=await login();await target('/api/devices',extra,{body:JSON.stringify({id:list.find(x=>x.current).id})});
  assert.equal(await read(a),null);assert.equal(await read(extra),'fixture');
  await target('/api/logout',a);assert.equal(await read(a),null);assert.equal(await read(b),'fixture');
@@ -247,6 +248,55 @@ try{
    assert.deepEqual(returning.requests.map(d=>d.action),['state','finish']);
    console.log('OK: continuation UI, signup without OTP, password fallback, enabled factors and automatic return.');
  }
+ // Exercise editable contact forms with the exact script served by the Worker.
+ {
+   const {runInNewContext}=await import('node:vm');
+   const view=async tab=>{
+     const calls=[],el={},fields={};
+     const getEl=id=>el[id]??={value:'',checked:false,textContent:'',scrollIntoView(){}};
+     for(const key of ['region','area','phone','addNine'])fields[key]=getEl(key);
+     fields.region.value='BR';
+     const card=Object.assign(getEl('card'),{querySelector:()=>({elements:fields}),querySelectorAll:()=>[]});
+     const fetch=async(path,opts)=>{
+       const d=JSON.parse(opts.body);calls.push(d);
+       if(d.action==='security')return Response.json({primary:true,canMail:true,email:'old@example.invalid',
+         providerEmail:'new@example.invalid',phone:calls.some(x=>x.action==='phoneSave')?{last:'0000',mobile:true}:null});
+       return Response.json({ok:true,sent:true});
+     };
+     runInNewContext(js,{location:{href:origin+'/auth/protecao?open='+tab},URL,fetch,crypto,TextEncoder,btoa,
+       document:{getElementById:getEl},window:{innerWidth:360,addEventListener(){},scrollTo(){}},
+       FormData:class {constructor(values){return new Map(Object.entries(values))}}});
+     const wait=async fn=>{
+       for(let i=0;i<150&&!fn()&&!getEl('notice').textContent;i++)await new Promise(resolve=>setTimeout(resolve,10));
+       assert.equal(getEl('notice').textContent,'');assert(fn());
+     };
+     await wait(()=>!!card.onsubmit);
+     return {card,fields,calls,getEl,submit:async(target,fn)=>{
+       card.onsubmit({preventDefault(){},target});await wait(fn);
+     }};
+   };
+   const phone=await view('phone'),{fields}=phone;
+   assert.match(phone.card.innerHTML,/Brasil \(\+55\)/);
+   assert.match(phone.card.innerHTML,/21 · RJ/);
+   fields.region.value='SG';fields.region.onchange();assert(fields.area.disabled);
+   fields.region.value='BR';fields.region.onchange();assert(!fields.area.disabled);
+   fields.area.value='21';fields.phone.value='99990000';fields.phone.oninput();
+   assert(!phone.getEl('nine').hidden);
+   fields.addNine.checked=true;fields.addNine.onchange();
+   assert.equal(phone.getEl('preview').textContent,'+5521999990000');
+   await phone.submit({},()=>phone.card.innerHTML.includes('Final 0000'));
+   assert.equal(phone.calls[1].action,'phoneSave');
+   assert(!phone.calls.some(x=>x.action==='contactSend'));
+   const email=await view('email');
+   assert.match(email.card.innerHTML,/new@example.invalid/);
+   await email.submit({email:'new@example.invalid',password:'only a local test fixture'},()=>email.card.innerHTML.includes('Confirme o novo e-mail'));
+   await email.submit({otp:'000000'},()=>email.card.innerHTML.includes('E-mail atualizado'));
+   assert.deepEqual(email.calls.map(x=>x.action),['security','emailStart','emailFinish']);
+   assert.equal(email.calls[1].proof,email.calls[2].proof);
+   assert.notEqual(email.calls[2].proof,email.calls[2].newProof);
+   assert(!email.calls.some(x=>'password' in x));
+   console.log('OK: mobile contact UI, country, DDD, explicit ninth digit, pending status and email change form.');
+ }
  const matrix=new Function(js.split(';(' + 'function accessScript')[0]+';return matrixForAuthenticator')()('otpauth://totp/Alvynera?secret=ABCDEFGHIJKLMNOP');
  assert(matrix.length>=21&&matrix.every(row=>row.length===matrix.length&&row.every(bit=>typeof bit==='boolean')));
  assert.equal((await target('/auth/microsoft')).status,303);
@@ -262,11 +312,34 @@ try{
   let clock=originalTime(),lastSms='',smsCalls=0,approve=true;
   const send=(kind,extra={},status=200)=>get(m,'contactSend',{kind,...extra},status);
   const check=(kind,otp,status=200)=>get(m,'contactCheck',{kind,otp},status);
-  const phone='(21) 99999-0000',to='+5521999990000',sid='VE'+'b'.repeat(32);
+  const to='+5521999990000',sid='VE'+'b'.repeat(32);
   try{
    Date.now=()=>clock;
    await get('','contactSend',{kind:'email'},401);
-   await send('email',{},503);await send('sms',{phone},503);
+   await send('email',{},503);await send('sms',{},503);
+   assert.equal(Object.keys(plans).length,245);
+   assert.equal(Object.keys(areas).length,67);
+   const br={region:'BR',area:'21',phone:'99999-0000'};
+   for(const area of Object.keys(areas))assert.equal(phoneDestination(plans,areas,{...br,area}).to,'+55'+area+'999990000');
+   for(const region of Object.keys(plans)){
+     const [code,lengths]=plans[region];
+     assert(/^[1-9][0-9]{0,2}$/.test(code));
+     assert(new Intl.DisplayNames(['pt-BR'],{type:'region'}).of(region));
+     if(region!=='BR'&&lengths.length)assert(phoneDestination(plans,areas,{region,phone:'8'.repeat(lengths[0])}).to);
+   }
+   await get(m,'phoneSave',{...br,area:'00'},400);
+   await get(m,'phoneSave',{...br,phone:'9999-0000'},400);
+   await get(m,'phoneSave',{...br,phone:'9999-0000',addNine:true});
+   await get(m,'phoneSave',{...br,phone:'3222-0000'});
+   assert(!(await get(m,'security')).phone.mobile);
+   await get(m,'phoneSave',{region:'SG',phone:'81234567'});
+   assert.equal((await get(m,'security')).phone.last,'4567');
+   await get(m,'phoneSave',br);
+   const saved=await get(m,'security');
+   assert(saved.phone.mobile&&!saved.smsReady&&!saved.phoneVerified);
+   assert(!db.prepare('SELECT box FROM saved_phones').get().box.includes(to));
+   assert(!JSON.stringify(saved).includes(to));
+   await read(m);assert(JSON.parse(apiCalls.at(-1).get('x-alv-factors')).savedPhone);
    Object.assign(env,{RESEND_API_KEY:'mock',ALV_EMAIL_FROM:'test@example.invalid',TWILIO_ACCOUNT_SID:'AC'+'1'.repeat(32),
       TWILIO_AUTH_TOKEN:'mock',TWILIO_VERIFY_SERVICE_SID:'VA'+'2'.repeat(32)});
    globalThis.fetch=async(url,opts)=>{
@@ -296,16 +369,21 @@ try{
    await check('email',mailCode,409);await send('email',{},409);
    assert.equal((await get(m,'security')).mail,false);
    await send('sms',{phone:'123'},400);
-   await send('sms',{phone});assert.equal(lastSms,to);
-   await send('sms',{phone},429);assert.equal(smsCalls,1);
+   await send('sms',{});assert.equal(lastSms,to);
+   await send('sms',{},429);assert.equal(smsCalls,1);
    const pending=db.prepare("SELECT payload FROM auth_drafts WHERE id LIKE 'contact:sms:%'").get();
    assert(!pending.payload.includes(to));
+   await get(m,'phoneSave',{...br,phone:'988881111'});
+   await check('sms','123456',400);
+   await get(m,'phoneSave',br);clock+=61000;await send('sms');
    await check('sms','111111',400);approve=false;await check('sms','123456',400);approve=true;
    await read(m);let flags=JSON.parse(apiCalls.at(-1).get('x-alv-factors'));
    assert(flags.contactEmail&&!flags.contactPhone);
    assert((await check('sms','123456')).verified);await check('sms','123456',409);
    await read(m);flags=JSON.parse(apiCalls.at(-1).get('x-alv-factors'));
    assert(flags.contactEmail&&flags.contactPhone&&!flags.mail);
+   await get(m,'phoneSave',{...br,phone:'988880000'},409);
+   assert.equal((await get(m,'security')).phone.last,'0000');
    assert.equal(db.prepare('SELECT count(*) n FROM contact_proofs').get().n,2);
    assert.equal(db.prepare("SELECT count(*) n FROM auth_drafts WHERE id LIKE 'contact:%'").get().n,0);
    console.log('OK: verified contacts, delivery limits, target binding, stale code, attempt cap, replay and independent login factors.');
@@ -553,6 +631,57 @@ try{
      await check(cookies(returning),'finish');
      console.log('OK: optional contact verification, delivery errors, address collision, one-use proof, password login and returning Microsoft account.');
    }finally{Date.now=oldTime;globalThis.fetch=baseFetch}
+ }
+ // Simulate a provider rename and an explicit change on an independent account.
+ {
+   const originalTime=Date.now,originalFetch=globalThis.fetch;
+   let clock=originalTime()+3600000,delivered=[];
+   Date.now=()=>clock;
+   try{
+     const sub='renamed',initial='before@example.invalid',provider='reported@example.invalid';
+     const user=await login(true,{sub,email:initial},'',initial);
+     const other=await login(false,{sub,email:provider},'',initial);
+     const email='new@example.invalid',newProof=createHash('sha256').update('updated-binding').digest('base64url');
+     const info=await get(user,'security');
+     assert.equal(info.email,initial);assert.equal(info.providerEmail,provider);
+     await get(other,'emailStart',{email,proof},403);
+     await get(other,'phoneSave',{region:'BR',area:'21',phone:'999990000'},403);
+     await get(user,'emailStart',{email,proof:newProof},403);
+     await get(user,'emailStart',{email:'test@example.invalid',proof},409);
+     globalThis.fetch=async(url,opts)=>{
+       if(String(url)!=='https://api.resend.com/emails')return originalFetch(url,opts);
+       delivered.push(JSON.parse(opts.body));return Response.json({ok:true});
+     };
+     const change=(otp,extra={},status=200)=>get(user,'emailFinish',{proof,newProof,email,otp,...extra},status);
+     const start=async()=>{
+       await get(user,'emailStart',{email,proof});
+       assert.deepEqual(delivered.at(-1).to,[email]);
+       return delivered.at(-1).text.match(/\d{6}/)[0];
+     };
+     let otp=await start();
+     await change(otp,{email:'different@example.invalid'},400);
+     clock+=301000;await change(otp,{},400);
+     assert.equal((await get(user,'security')).email,initial);
+     otp=await start();
+     const ok=await change(otp);
+     assert(ok.ok&&ok.notified);
+     assert.deepEqual(delivered.at(-1).to,[initial]);
+     assert(!delivered.at(-1).text.includes(email));
+     await get(other,'security',{},401);
+     await change(otp,{},403);
+     assert.equal((await get(user,'security')).email,email);
+     await get('','signin',{email:initial,proof},403);
+     const ticket=cookies(await act('','signin',{email,proof:newProof}));
+     assert((await get(ticket,'finish')).next);
+     const social=await login(true,{sub,email:provider},user,email);
+     assert.equal(await read(social),sub);
+     assert.equal(decodeURIComponent(apiCalls.at(-1).get('x-alv-mail')),provider);
+     const mobile={phone:'99999-0000',area:'21',region:'BR'};
+     await get(social,'phoneSave',mobile);await get(social,'phoneRemove',{proof},403);
+     await get(social,'phoneRemove',{proof:newProof});assert.equal((await get(social,'security')).phone,null);
+     assert.equal(db.prepare('SELECT COUNT(*) n FROM credentials WHERE sub=?').get(sub).n,1);
+     console.log('OK: provider rename, explicit email update, old-address notification, session revocation, password rebinding and phone removal.');
+   }finally{Date.now=originalTime;globalThis.fetch=originalFetch}
  }
 }finally{globalThis.fetch=originalFetch;smtpHooks.deregister();delete globalThis.smtpFixture}
 

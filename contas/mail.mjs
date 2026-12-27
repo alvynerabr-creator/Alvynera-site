@@ -94,9 +94,18 @@ async function gmail(env,to,subject,text){
 
 export async function deliverCode(env,email,otp,contact){
  if(!mailReady(env)||!emailOK(email)||!/^\d{6}$/.test(otp))return 'failed';
- const subject=contact?'Confirme seu e-mail na Alvynera':'Confirmação de acesso à Alvynera';
- const text=(contact?'Seu código para confirmar o e-mail é ':'Seu código é ')+otp+
+ const change=contact==='change';
+ const subject=change?'Alteração de e-mail da Alvynera':contact?'Confirme seu e-mail na Alvynera':'Confirmação de acesso à Alvynera';
+ const text=(change?'Seu código para alterar o e-mail da Alvynera é ':contact?'Seu código para confirmar o e-mail é ':'Seu código é ')+otp+
   '. Ele vale por 5 minutos. Não compartilhe. Se não foi você, ignore este e-mail e revise a segurança da sua conta.';
+ return deliver(env,email,subject,text);
+}
+export async function changeNotice(env,email){
+ if(!mailReady(env)||!emailOK(email))return 'failed';
+ return deliver(env,email,'O e-mail da sua conta Alvynera foi alterado',
+   'O endereço de acesso da sua conta Alvynera foi alterado. Se não reconhece a mudança, entre pelo provedor original, revise suas sessões e procure o suporte. Nunca compartilhe senhas ou códigos.');
+}
+async function deliver(env,email,subject,text){
  try{
   // One transport per request, including on timeouts and uncertain delivery.
   if(gmailSelected(env))return await gmail(env,email,subject,text);

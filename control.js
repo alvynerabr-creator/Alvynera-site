@@ -17,14 +17,19 @@ function extraSecurity(){
  <div class="surface"><div class="flex">${icon('Monitor','mint')}<h3>Atividade e sessões</h3></div>
  ${Number.isFinite(session.expires)?`<p><span>Sessão válida até</span> ${new Date(session.expires).toLocaleString(state.lang)}</p>`:''}
  ${connected?'<a class="btn provider" href="/auth/protecao?open=events">Eventos de segurança</a>':''}
- ${session.signed?toolsBtn('devices','Aparelhos conectados','Monitor','','btn provider')+toolsBtn('erase','Excluir conta','Trash2','','btn provider danger'):`<small>${noConnection}</small>`}</div>`
+ ${session.signed?toolsBtn('devices','Sessões e navegadores','Monitor','','btn provider')+toolsBtn('erase','Excluir conta','Trash2','','btn provider danger'):`<small>${noConnection}</small>`}</div>`
 }
 async function devices(drop=''){
  try{
    const {entries}=await api('devices',drop?{id:drop}:null);
-   show('Acessos recentes',`<div class="content"><p>Confira os aparelhos. Os nomes são aproximados. Se não reconhecer uma sessão, encerre-a e revise a segurança no Google.</p>
-    ${entries.map(e=>line(e.device,new Date(e.created).toLocaleString(state.lang)+' · '+t(e.current?'Neste aparelho':e.active?'Conectado':'Encerrado'),e.active&&!e.current?toolsBtn('dropDevice','Encerrar','Unlink',e.id):'')).join('')}
-    ${toolsBtn('logoutAll','Sair de todos os aparelhos','Unlink')}</div>`);
+   const active=entries.filter(e=>e.active),ended=entries.filter(e=>!e.active);
+   const sessionRow=e=>line(e.device,new Date(e.created).toLocaleString(state.lang)+' · '+t(e.current?'Neste navegador':e.active?'Conectado':'Encerrado')+
+     (e.mainBrowser?' · '+t('Navegador principal'):''),e.active&&!e.current?toolsBtn('dropDevice','Encerrar','Unlink',e.id):'');
+   show('Sessões e navegadores',`<div class="content">
+    <p>${t('Cada navegador mantém uma sessão separada, mesmo no mesmo celular. Encerre qualquer acesso que não reconhecer.')}</p>
+    <h3>${t('Sessões ativas')} · ${active.length}</h3>${active.map(sessionRow).join('')}
+    ${ended.length?'<details><summary>'+t('Sessões encerradas')+' · '+ended.length+'</summary>'+ended.map(sessionRow).join('')+'</details>':''}
+    ${toolsBtn('logoutAll','Sair de todas as sessões','Unlink')}</div>`);
  }catch(e){toast(e.message,true)}
 }
 async function checkDevice(){
@@ -35,7 +40,7 @@ async function checkDevice(){
   const others=entries.filter(x=>!x.current&&x.created>last);
   if(!others.length)return;
   const active=others.some(x=>x.active);
-  const note=active?'Há outra sessão ativa. Confira Configurações da conta → Segurança → Aparelhos conectados.':'Foi registrado outro acesso que já terminou. Confira o histórico em Segurança.';
+  const note=active?'Há outra sessão ativa. Confira os navegadores em Segurança.':'Foi registrado outro acesso que já terminou. Confira o histórico em Segurança.';
   logAlert(note);toast(note,active);
   state.deviceCheck=Math.max(...others.map(x=>x.created));await save();
  }catch{toast('Não foi possível consultar o histórico de acessos. Tente novamente em Configurações da conta → Segurança.',true)}

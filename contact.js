@@ -7,14 +7,21 @@ function contactRows(progress){
      hint?`<small>${t(hint)}</small>`:actionBtn('verifyContact',button,'',kind);
    return `<div class="row contactRow"><span>${t(title)}${progress?' · −5 '+t('dias'):''}</span>${control}</div>`;
  };
+ const phoneDone=!!(progress?.phone||f.contactPhone);
+ const phoneTitle=progress?'Celular':'Telefone';
+ const phoneAction=f.contactPhone?'Gerenciar telefone':f.savedPhone?'Ver telefone':'Adicionar telefone';
+ const phoneLink=access.primary?`<a class="btn" href="/auth/protecao?open=phone">${t(phoneAction)}</a>`:'';
  return row('email','E-mail da conta',progress?.email||f.contactEmail,f.mailer,'Verificar e-mail')+
-   row('sms','Celular',progress?.phone||f.contactPhone,f.smsReady,'Verificar celular');
+   `<div class="row contactRow"><span>${t(phoneTitle)}${progress?' · −5 '+t('dias'):''}</span>
+   ${phoneDone?'<b class="done">'+icon('Check')+t(progress?'Concluído':'Confirmado')+'</b>':f.savedPhone?'<small>'+t('Salvo sem verificação')+'</small>':''}
+   ${!access.primary?'<small>'+t('Use o navegador principal')+'</small>':phoneDone&&progress?'':phoneLink}</div>`;
 }
 function contactSettings(){
  return `<section class="surface contactSettings">
    <div class="flex">${icon('ShieldCheck','mint')}<h3>${t('Verificar contatos')}</h3></div>
    <p>${t('Verificar o e-mail e o celular é opcional. Cada confirmação reduz em 5 dias o prazo para a cota máxima. O login em duas etapas é configurado separadamente.')}</p>
    ${contactRows()}
+   ${session.access?.primary?'<a class="btn provider" href="/auth/protecao?open=email">'+t('Alterar e-mail')+'</a>':'<p>'+t('Para editar seus contatos, abra o navegador principal ou transfira o acesso em Senha e navegador principal.')+'</p>'}
  </section>`;
 }
 async function contactRequest(payload){
@@ -25,17 +32,17 @@ async function contactRequest(payload){
  return result;
 }
 function openContact(kind){
- if(!session.signed||!session.access?.primary||session.restriction||!['email','sms'].includes(kind))return;
- const sms=kind==='sms',f=session.access.factors||{},owner=session.vaultId;
- if(sms?(!f.smsReady||f.contactPhone):(!f.mailer||f.contactEmail))return;
- const title=sms?'Verificar celular':'Verificar e-mail';
- let phone='',busy=false;
+ if(!session.signed||!session.access?.primary||session.restriction||kind!=='email')return;
+ const f=session.access.factors||{},owner=session.vaultId;
+ if(!f.mailer||f.contactEmail)return;
+ const title='Verificar e-mail';
+ let busy=false;
  const active=fn=>modal.open&&submit===fn&&session.signed&&session.vaultId===owner;
  const send=async fn=>{
    if(busy||!active(fn))return;
    busy=true;
    try{
-     const r=await contactRequest({action:'contactSend',kind,...(sms?{phone}:{})});
+     const r=await contactRequest({action:'contactSend',kind});
      if(r.sent!==true)throw Error(t('Falha na conexão.'));
      if(active(fn))showCode();
    }catch(e){if(active(fn))toast(e.message,true)}
@@ -53,12 +60,12 @@ function openContact(kind){
        if(active(check))modal.close();
        if(session.signed&&session.vaultId===owner){
          await refreshStore();
-         if(session.vaultId===owner){if(shopTab)shopView();toast(sms?'Celular confirmado.':'E-mail confirmado.')}
+         if(session.vaultId===owner){if(shopTab)shopView();toast('E-mail confirmado.')}
        }
      }catch(e){if(active(check))toast(e.message,true)}
      finally{busy=false}
    };
-   form(title,`<p class="contactHelp">${t(sms?'Enviamos um código por SMS.':'Enviamos um código ao e-mail da sua conta.')} ${t('Ele vale por 5 minutos. Não compartilhe o código.')}</p>
+   form(title,`<p class="contactHelp">${t('Enviamos um código ao e-mail da sua conta.')} ${t('Ele vale por 5 minutos. Não compartilhe o código.')}</p>
     <label>${t('Código de 6 dígitos')}<input id="contactCode" name="otp" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000"></label>
     <button type="button" class="link" id="contactResend" disabled>${t('Reenviar código')}</button>`,'Confirmar código',check);
    const resend=$('#contactResend'),until=Date.now()+60000;
@@ -71,16 +78,24 @@ function openContact(kind){
    };
    resend.onclick=()=>send(check);tick();
  };
- const start=data=>{
-   if(sms)phone=String(data.get('phone')||'').trim();
-   return send(start);
- };
- form(title,sms?`<label>${t('Celular com DDD')}<input type="tel" autofocus name="phone" required autocomplete="tel" maxlength="32" placeholder="+55 (21) 9XXXX-XXXX"></label>
-  <small>${t('Informe seu próprio celular. Fora do Brasil, inclua o código do país.')}</small>`:
-  `<p>${t('Vamos enviar um código de 6 dígitos ao endereço usado para entrar na Alvynera.')}</p>`,
-  sms?'Enviar SMS':'Enviar código',start);
+ const start=()=>send(start);
+ form(title,`<p>${t('Vamos enviar um código de 6 dígitos ao endereço usado para entrar na Alvynera.')}</p>`,'Enviar código',start);
 }
 Object.assign(translations,{
+ 'Para editar seus contatos, abra o navegador principal ou transfira o acesso em Senha e navegador principal.':['To edit your contact details, use the primary browser or transfer access under Password and primary browser.','Para editar tus contactos, usa el navegador principal o transfiere el acceso en Contraseña y navegador principal.'],
+ 'Telefone':['Phone','Teléfono'],
+ 'Salvo sem verificação':['Saved, unverified','Guardado sin verificar'],
+ 'Adicionar telefone':['Add phone','Añadir teléfono'],
+ 'Ver telefone':['View phone','Ver teléfono'],
+ 'Gerenciar telefone':['Manage phone','Gestionar teléfono'],
+ 'Alterar e-mail':['Change email','Cambiar correo'],
+ 'Sessões e navegadores':['Sessions and browsers','Sesiones y navegadores'],
+ 'Neste navegador':['This browser','Este navegador'],
+ 'Sessões ativas':['Active sessions','Sesiones activas'],
+ 'Sessões encerradas':['Ended sessions','Sesiones finalizadas'],
+ 'Sair de todas as sessões':['Sign out everywhere','Cerrar todas las sesiones'],
+ 'Cada navegador mantém uma sessão separada, mesmo no mesmo celular. Encerre qualquer acesso que não reconhecer.':['Each browser has a separate session, even on the same phone. Sign out any session you do not recognize.','Cada navegador mantiene una sesión independiente, incluso en el mismo celular. Cierra cualquier sesión que no reconozcas.'],
+ 'Há outra sessão ativa. Confira os navegadores em Segurança.':['Another session is active. Check your browsers under Security.','Hay otra sesión activa. Revisa tus navegadores en Seguridad.'],
  'E-mail da conta':['Account email','Correo de la cuenta'],
  'Celular':['Mobile phone','Celular'],
  'Confirmado':['Confirmed','Confirmado'],

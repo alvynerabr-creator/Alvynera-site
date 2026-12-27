@@ -17,6 +17,15 @@ Use uma conta pessoal da Microsoft. Caso ela não informe um e-mail, digite o en
 
 Se aparecer **MS-215**, a equipe deve conferir o valor do segredo do cliente no Entra. **MS-222** indica que o segredo venceu. O usuário deve informar apenas a mensagem curta de erro. Nunca peça o endereço completo da página de retorno, a senha ou o código de verificação.
 
+## Atualizar os contatos
+
+Entre pelo navegador principal e abra **Configurações → Segurança → Verificar contatos**.
+
+- **Alterar e-mail** — Confira o endereço sugerido pelo provedor ou digite outro. Use a senha da Alvynera e confirme o código recebido no endereço novo em até 5 minutos. Se o autenticador estiver ativo, informe também o código do aplicativo. A senha continua a mesma e as demais sessões são encerradas. O sistema tenta avisar o endereço anterior quando ele já estava confirmado.
+- **Adicionar telefone** — Selecione o país e, no Brasil, o DDD. O campo de número aceita celular com nove dígitos e telefone fixo com oito. Se o celular estiver no formato antigo, confira o número completo antes de aceitar a inclusão do 9. Em outros países, inclua o código de área quando necessário, sem repetir o DDI.
+- **Verificar o celular** — Salvar guarda o contato cifrado e mantém a verificação pendente. Para verificar, solicite o código por SMS quando o serviço estiver disponível. O bônus de cota exige a confirmação. Um telefone fixo fica apenas como contato. Para remover um número, confirme sua senha e o autenticador, se estiver ativo.
+- **Nome de exibição** — Use **Perfil → Editar perfil**. O nome é independente do endereço de login e não é sobrescrito pelo Google nem pela Microsoft.
+
 ## Foto de perfil
 
 Em **Minha conta → Editar perfil → Alterar foto**, escolha uma imagem de até 5 MB. Arraste para posicionar e use dois dedos para ampliar ou reduzir. No computador, use as setas e a barra de zoom. Toque em **Usar foto** e depois em **Salvar alterações**. A foto fica neste navegador. O nome e a descrição são salvos na conta.
@@ -39,6 +48,8 @@ O servidor confere o navegador principal e a confirmação dos últimos dez minu
 2. No antigo, abra [Proteção da conta](https://alvynera-contas.alvynera-br.workers.dev/auth/protecao) e **Assinaturas e aparelho → Autorizar troca de navegador**.
 3. No novo, abra a mesma página e informe sua senha e a autorização recebida. Ela vale por cinco minutos. Se usar autenticador, espere um novo código para cada ação.
 
+Em **Sessões e navegadores**, dois navegadores no mesmo celular aparecem como sessões separadas. O campo **Neste navegador** identifica o acesso atual. O navegador principal é indicado separadamente. Encerre apenas a sessão que desejar.
+
 A identificação depende de um cookie seguro que o login renova por até 180 dias. Não comprova a identidade física do aparelho. Troque a autorização antes de apagar cookies, desinstalar o navegador ou trocar o telefone. Se perder o navegador principal, não existe transferência automática. A recuperação assistida ainda não está disponível. Se esqueceu só a senha, entre pelo provedor original no navegador principal e use **Senha da conta → Redefinir senha** dentro de dez minutos.
 
 ## Segurança e equipe
@@ -57,6 +68,7 @@ O Worker `alvynera-contas` usa o banco `AUTH`. Aplique `schema.sql` antes de atu
 - O TOTP usa intervalos de 30 segundos e guarda o último intervalo aceito. A chave fica cifrada com AES-GCM. Os códigos em arquivo e os códigos enviados por e-mail ficam como verificadores. A etapa anterior à sessão expira em dez minutos, com até cinco tentativas. Há limites adicionais por conta, endereço de rede e envio.
 - **Gmail para testes sem domínio próprio**. Use apenas uma conta de suporte dedicada. Ative a verificação em duas etapas e crie uma [senha de app](https://myaccount.google.com/apppasswords) exclusiva para a Alvynera. No Worker, em **Configurações → Variáveis e segredos**, defina `ALV_GMAIL_USER` como texto com o endereço completo e `ALV_GMAIL_APP_PASSWORD` como **Segredo** com a senha de app de 16 caracteres. Implante a alteração. Nunca use a senha normal da conta. O envio usa TLS desde a conexão a `smtp.gmail.com` pela porta 465. O login dos usuários pelo Google continua separado e não solicita acesso ao Gmail.
 - **Resend com domínio verificado**. Sem `ALV_GMAIL_APP_PASSWORD`, o Worker usa `RESEND_API_KEY` como segredo e `ALV_EMAIL_FROM` como endereço de um domínio verificado no [Resend](https://resend.com/domains). O remetente de teste só envia ao e-mail da própria conta. Para migrar ao Resend, configure o novo remetente, remova o segredo de app do Worker e revogue a senha de app no Google.
+- **SMS opcional** — Configure os segredos `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` e `TWILIO_VERIFY_SERVICE_SID` no Worker de contas. Use um serviço Verify com códigos de seis dígitos. O telefone é salvo em `saved_phones` com chave derivada para esse fim. O banco mantém os contatos separados da tabela de confirmações. Os prefixos internacionais e comprimentos nacionais foram extraídos dos [metadados do libphonenumber](https://github.com/google/libphonenumber/blob/master/resources/PhoneNumberMetadata.xml). A validação local do formato não comprova que a linha recebe SMS.
 - **Teste de entrega**. Em **Configurações → Segurança**, solicite um código de e-mail, verifique a caixa de entrada e confirme o código na mesma etapa. O aceite pelo provedor não garante a entrega. A aplicação permite um envio por minuto por conta, oito por conta e cem na plataforma por janela de 24 horas. Em caso de falha, invalida o código e evita um segundo envio por outro serviço.
 - Para a Microsoft, registre um aplicativo Web para contas pessoais no [Microsoft Entra](https://entra.microsoft.com/). Use `https://alvynera-contas.alvynera-br.workers.dev/auth/microsoft/return` e defina `MICROSOFT_CLIENT_ID` e `MICROSOFT_CLIENT_SECRET` no Worker. A entrada pela Microsoft usa o identificador estável do provedor. A tabela `pending_emails` guarda o endereço sugerido até a confirmação voluntária, sem reservar o endereço como login ou conceder bônus de cota. Não há associação automática entre provedores por e-mail. O cadastro atual do Google permanece separado.
 - O teste `node contas/test.mjs` usa SQLite em memória, dados fictícios e serviços simulados. Para ativar novos provedores, confira os retornos reais e o recebimento dos códigos com contas de teste autorizadas.
