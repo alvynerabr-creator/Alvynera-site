@@ -168,9 +168,9 @@ async function login(remember=true,patch={},previous='',expected=''){
  assert.equal((await act(step,'finish')).status,409);
  const cookie=finish.headers.getSetCookie().find(s=>s.startsWith('__Host-alv-session='));
  assert.match(cookie,/; Secure; HttpOnly; SameSite=Lax/);
- assert.equal(cookie.includes('Max-Age=2592000'),remember);
+ assert.equal(cookie.includes('Max-Age=31536000'),remember);
  const browser=finish.headers.getSetCookie().find(s=>s.startsWith('__Host-alv-browser='));
- assert.match(browser,/; Secure; HttpOnly; SameSite=Lax; Max-Age=15552000/);
+ assert.match(browser,/; Secure; HttpOnly; SameSite=Lax; Max-Age=31536000/);
  return cookie.split(';')[0]+'; '+browser.split(';')[0];
 }
 try{
@@ -259,17 +259,63 @@ try{
  await get(ticketCookies,'finish',{},409);
  assert.equal((await target('/auth/entrar',short)).status,200);
  assert.equal((await target('/auth/entrar',browserCookie)).status,200);
- const d=await login();
- const realNow=Date.now,at=realNow();
+ const d=await login(),temporary=await login(false),unused=await login();
+ const realNow=Date.now,at=realNow(),day=86400000;
  try{
-   Date.now=()=>at+29*86400000;
+   const original=await target('/api/me',d);
+   const created=apiCalls.at(-1).get('x-alv-created');
+   assert.equal(apiCalls.at(-1).get('x-alv-renewable'),'1');
+   assert.equal(cookies(original),'');
+   assert.equal(await read(temporary),'fixture');
+   assert(!apiCalls.at(-1).has('x-alv-renewable'));
+   Date.now=()=>at+12*3600000+1;
+   assert.equal(await read(temporary),null);
+   // Old fixed logins do not opt in silently, even with a forged client header.
+   const legacyKey=Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
+   const legacyCookie='__Host-alv-session='+legacyKey+'; '+d.split('; ')[1];
+   const hash=createHash('sha256').update(legacyKey+'.'+d.split('browser=')[1]).digest('base64url');
+   db.prepare("INSERT INTO logins VALUES(?, 'fixture','test@example.invalid',?,?)").run(hash,at,at+30*day);
+   db.prepare("INSERT INTO auth_sessions SELECT ?,device,method,confirmed FROM auth_sessions LIMIT 1").run(hash);
+   const old=await target('/api/me',legacyCookie,{'x-alv-renewable':'1'});
+   assert.equal(apiCalls.at(-1).get('x-alv-sub'),'fixture');
+   assert(!apiCalls.at(-1).has('x-alv-renewable'));
+   assert.equal(cookies(old),'');
+   Date.now=()=>at+31*day;
+   assert.equal(await read(legacyCookie),null);
    assert.equal((await target('/auth/entrar',d)).status,303);
-   assert.equal(await read(d),'fixture');
-   Date.now=()=>at+30*86400000+1000;
-   assert.equal((await target('/auth/entrar',d)).status,200);
+   const attempts=await Promise.all([target('/api/me',d),target('/api/me',d)]);
+   assert.equal(attempts.filter(r=>sessionCookies(r)).length,1);
+   const renewed=sessionCookies(attempts.find(r=>sessionCookies(r)));
+   assert(renewed.includes('browser=')&&!renewed.includes(d.split(';')[0]));
+   assert.equal(await read(d),'fixture'); // Lost response before confirmation
+   assert.equal(await read(renewed),'fixture');
+   assert.equal(apiCalls.at(-1).get('x-alv-created'),created);
+   assert.equal(apiCalls.at(-1).get('x-alv-confirmed'),null);
+   assert.equal(db.prepare('SELECT COUNT(*) n FROM auth_sessions WHERE confirmed>?').get(at).n,0);
+   assert.equal(+apiCalls.at(-1).get('x-alv-expires'),at+396*day);
+   assert.equal(await read(d),'fixture'); // In-flight requests in other tabs
+   Date.now=()=>at+31*day+120001;
    assert.equal(await read(d),null);
+   assert.equal((await get(renewed,'security')).reset,false);
+   assert.equal(await read(renewed.split(';')[0]+'; '+b.split('; ')[1]),null);
+   Date.now=()=>at+365*day+1;
+   assert.equal(await read(unused),null);
+   const next=sessionCookies(await target('/api/me',renewed));
+   assert(next);
+   assert.equal(await read(next),'fixture');
+   assert.equal(apiCalls.at(-1).get('x-alv-created'),created);
+   Date.now=()=>at+700*day;
+   const last=sessionCookies(await target('/api/me',next));
+   assert(last);
+   assert.equal(await read(last),'fixture');
+   const current=(await (await target('/api/devices',last)).json()).entries.filter(e=>e.current);
+   assert.equal(current.length,1);assert(current[0].active);
+   await target('/api/logout',last);
+   assert.equal(await read(last),null);
+   assert.equal(await read(next),null);
+   assert.equal(db.prepare('SELECT count(*) n FROM session_tokens t LEFT JOIN logins l ON t.session_id=l.id WHERE l.id IS NULL').get().n,0);
  }finally{Date.now=realNow}
- // End the synthetic 30-day window before starting the separate factor tests.
+ console.log('OK: renewable login, 700 simulated days, concurrent refresh, token rotation, original reauthentication times, revocation and inactivity.');
  db.exec('UPDATE logins SET expires=0; DELETE FROM auth_rate');assert.equal(await read(d),null);
  console.log('OK: Google simulation, PKCE, nonce, expiry, claims, session persistence, rejection of untrusted headers, local/global logout.');
  // Fixed RFC 6238 vector. Additional times use a local test clock.
@@ -301,9 +347,13 @@ try{
    const initial=await render();
    assert(initial.box.checked);
    initial.el('microsoft').onclick();
+   assert.match(initial.card.innerHTML,/Manter o login neste navegador/);
+   assert.doesNotMatch(initial.card.innerHTML,/30 dias/);
    assert.equal(initial.visits.pop(),origin+'/auth/microsoft?remember=1');
    initial.box.checked=false;initial.box.onchange({target:initial.box});
    initial.el('google').onclick();
+   assert.match(initial.card.innerHTML,/Manter o login neste navegador/);
+   assert.doesNotMatch(initial.card.innerHTML,/30 dias/);
    assert.equal(initial.visits.pop(),origin+'/auth/google');
    const personal=await render('#email');
    assert(!personal.box.checked);
@@ -413,9 +463,12 @@ try{
      return [...str].map(d=>type(fields.phone.value+d));
    };
    const preview=phone.getEl('preview');
+   assert.equal(fields.phone.placeholder,'(XX) XXXXX-XXXX');
+   assert.equal(fields.phone.value,'');
+   assert.equal(preview.textContent,'');
    assert.deepEqual(digitSequence('21999990000'),['(2','(21','(21) 9','(21) 99','(21) 999',
      '(21) 9999','(21) 99999','(21) 99999-0','(21) 99999-00','(21) 99999-000','(21) 99999-0000']);
-   assert.match(preview.textContent,/RJ · \+55 \(21\) 99999-0000/);
+   assert.match(preview.textContent,/RJ · \+55 · Formato válido/);
    assert.equal(type('(21) 999990000',10,'deleteContentBackward'),'(21) 99999-0000');
    assert.equal(fields.phone.selectionStart,10);
    assert.equal(type('(21) 99899-0000',8),'(21) 99899-0000');
@@ -423,12 +476,13 @@ try{
    assert.equal(type('2132220000'),'(21) 3222-0000');
    assert.match(preview.textContent,/Fixo/);
    change('US');
+   assert.equal(fields.phone.placeholder,'(XXX) XXX-XXXX');
    assert.equal(fields.phone.value,'(213) 222-0000');
-   assert.equal(digitSequence('5550109999').at(-1),'(555) 010-9999');
+   assert.equal(digitSequence('2010100000').at(-1),'(201) 010-0000');
    fields.phone.onblur();assert.equal(preview.dataset.state,'warning');
    assert.match(preview.textContent,/2 a 9/);
    assert.equal(type('12015550123'),'(201) 555-0123');
-   assert.equal(preview.textContent,'+1 (201) 555-0123');
+   assert.equal(preview.textContent,'+1 · Formato válido');
    assert.equal(type('+1 (416) 555-0123'),'(416) 555-0123');
    assert.equal(fields.region.value,'CA');
    change('BR');
@@ -438,7 +492,7 @@ try{
    assert.equal(fields.region.value,'US');
    assert.equal(type('+65 8123 4567'),'8123 4567');
    assert.equal(fields.region.value,'SG');
-   assert.equal(preview.textContent,'+65 8123 4567');
+   assert.equal(preview.textContent,'+65 · Formato válido');
    assert.equal(type('+351912345678'),'912 345 678');
    assert.equal(fields.region.value,'PT');
    assert.equal(type('9123456789'),'912 345 6789');
@@ -447,15 +501,17 @@ try{
    assert.equal(type('+81 90 1234 5678'),'90-1234-5678');
    assert.equal(type('+44 7400 123456'),'7400 123456');
    assert.equal(type('07400123456'),'7400 123456');
-   assert.equal(preview.textContent,'+44 7400 123456');
+   assert.equal(preview.textContent,'+44 · Formato válido');
    assert.equal(type('+12345abc'),'+12345abc');
    fields.phone.onblur();assert.equal(preview.dataset.state,'warning');
    for(const [region,[ddi,lengths]] of Object.entries(plans)){
      type('');change(region);
+     assert.doesNotMatch(fields.phone.placeholder,/\d/,region);
      for(const length of lengths){
        const n=region==='BR'?(length===10?'2132220000':'21999990000'):'8'.repeat(length);
        assert.equal(type(n).replace(/\D/g,''),n,region);
        assert(preview.textContent.includes('+'+ddi+' '),region);
+       assert(!preview.textContent.includes(n),region);
      }
    }
    assert.equal(type('+5521999990000'),'(21) 99999-0000');
@@ -469,7 +525,7 @@ try{
    fields.phone.onblur();
    assert(!phone.getEl('nine').hidden);
    fields.addNine.checked=true;fields.addNine.onchange();
-   assert.match(phone.getEl('preview').textContent,/RJ · \+55 \(21\) 99999-0000/);
+   assert.match(phone.getEl('preview').textContent,/RJ · \+55 · Formato válido/);
    await phone.submit({},()=>phone.card.innerHTML.includes('•••• 0000'));
    assert.deepEqual(phone.calls[1],{action:'phoneSave',region:'BR',phone:'(21) 99990-000',addNine:true});
    assert(!phone.calls.some(x=>x.action==='contactSend'));
@@ -535,8 +591,8 @@ try{
    assert.equal(phoneDestination(plans,areas,{region:'US',phone:'(201) 555-0123'}).to,'+12015550123');
    assert.equal(phoneDestination(plans,areas,{region:'PT',phone:'912 345 678'}).to,'+351912345678');
    assert(phoneDestination(plans,areas,{region:'US',phone:'201555012'}).error);
-   assert(phoneDestination(plans,areas,{region:'US',phone:'5550109999'}).error);
-   assert(phoneDestination(plans,areas,{phone:'+15550109999'}).error);
+   assert(phoneDestination(plans,areas,{region:'US',phone:'2010100000'}).error);
+   assert(phoneDestination(plans,areas,{phone:'+12010100000'}).error);
    assert(phoneDestination(plans,areas,{region:'PT',phone:'9123456789'}).error);
    assert(phoneDestination(plans,areas,{region:'XXX',phone:'21999990000'}).error);
    assert.equal(phoneDestination(plans,areas,{phone:'(21) 3222-0000'}).mobile,false);
@@ -818,7 +874,7 @@ try{
      await check(step,'send',{},400);
      const form={display:'Microsoft test',proof};
      const done=await check(step,'finish',form);
-     assert.match(done.headers.get('set-cookie'),/Max-Age=2592000/);
+     assert.match(done.headers.get('set-cookie'),/Max-Age=31536000/);
      await check(step,'finish',form,409);
      const session=sessionCookies(done);
      const user=db.prepare("SELECT sub,email FROM credentials WHERE display='Microsoft test'").get();

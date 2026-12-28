@@ -2,9 +2,9 @@
 
 ## Login automático neste navegador
 
-Ao entrar, **Manter o login por 30 dias** vem marcado por padrão. Desmarque em aparelhos compartilhados. A opção é lembrada neste navegador. A sessão temporária dura até 12 horas e pode terminar ao fechar o navegador. Para substituir uma sessão temporária, abra **Segurança → Ativar login automático** e entre com a opção marcada.
+Ao entrar, **Manter o login neste navegador** vem marcado por padrão. Desmarque em aparelhos compartilhados. A opção é lembrada neste navegador. A sessão temporária dura até 12 horas e pode terminar ao fechar o navegador. Para atualizar uma sessão antiga ou temporária, abra **Segurança → Ativar login automático** e entre com a opção marcada.
 
-A Alvynera reabre o chat quando encontra a sessão válida neste navegador. O identificador de navegador sozinho não abre uma conta. Apagar cookies, usar uma aba anônima, mudar de navegador ou encerrar a sessão exige entrar outra vez. O prazo de 30 dias começa na autenticação e não é reiniciado a cada visita.
+A Alvynera reabre o chat quando encontra a sessão válida neste navegador. O identificador de navegador sozinho não abre uma conta. Apagar cookies, usar uma aba anônima, mudar de navegador ou encerrar a sessão exige entrar outra vez. Com a opção marcada, a Alvynera renova o acesso ao verificar a sessão no chat, no máximo uma vez por dia. Não há uma data final fixa enquanto você continuar usando a conta. Depois de 365 dias sem renovação, é preciso entrar de novo. Sessões criadas na versão anterior mantêm o prazo original até você entrar novamente.
 
 ## Primeiro acesso
 
@@ -38,7 +38,7 @@ Para o celular, use o navegador principal. Em **Segurança → Verificar contato
 Entre pelo navegador principal e abra **Configurações → Segurança → Verificar contatos**.
 
 - **Alterar e-mail** — Confira o endereço sugerido pelo provedor ou digite outro. Use a senha da Alvynera e confirme o código recebido no endereço novo em até 5 minutos. Se o autenticador estiver ativo, informe também o código do aplicativo. A senha continua a mesma e as demais sessões são encerradas. O sistema tenta avisar o endereço anterior quando ele já estava confirmado.
-- **Adicionar telefone** — Escolha o país ou a região. O Brasil (+55) vem selecionado. Digite o DDD junto com o número ou cole o telefone completo com + e o código do país. A pontuação aparece enquanto você digita. Confira o país e o resultado antes de salvar, especialmente se várias regiões compartilharem o mesmo código. No Brasil, o campo aceita fixos de oito dígitos e celulares de nove, além do DDD. Para um celular antigo, confirme se quer incluir o 9. O formato e a quantidade de dígitos variam por país. Só a verificação por SMS confirma o acesso ao número.
+- **Adicionar telefone** — Escolha o país ou a região. O Brasil (+55) vem selecionado. Digite o DDD junto com o número ou cole o telefone completo com + e o código do país. O campo vazio usa letras X como guia. A pontuação aparece enquanto você digita. Confira o país e o resultado antes de salvar, especialmente se várias regiões compartilharem o mesmo código. No Brasil, o campo aceita fixos de oito dígitos e celulares de nove, além do DDD. Para um celular antigo, confirme se quer incluir o 9. O formato e a quantidade de dígitos variam por país. Só a verificação por SMS confirma o acesso ao número.
 - **Verificar o celular** — Salvar guarda o contato cifrado e mantém a verificação pendente. Para verificar, solicite o código por SMS quando o serviço estiver disponível. O bônus de cota exige a confirmação. Um telefone fixo fica apenas como contato. Para remover um número, confirme sua senha e o autenticador, se estiver ativo.
 - **Nome de exibição** — Use **Perfil → Editar perfil**. O nome é independente do endereço de login e não é sobrescrito pelo Google nem pela Microsoft.
 
@@ -66,7 +66,7 @@ O servidor confere o navegador principal e a confirmação dos últimos dez minu
 
 Em **Sessões e navegadores**, dois navegadores no mesmo celular aparecem como sessões separadas. O campo **Neste navegador** identifica o acesso atual. O navegador principal é indicado separadamente. Encerre apenas a sessão que desejar.
 
-A identificação depende de um cookie seguro que o login renova por até 180 dias. Não comprova a identidade física do aparelho. Troque a autorização antes de apagar cookies, desinstalar o navegador ou trocar o telefone. Se perder o navegador principal, não existe transferência automática. A recuperação assistida ainda não está disponível. Se esqueceu só a senha, entre pelo provedor original no navegador principal e use **Senha da conta → Redefinir senha** dentro de dez minutos.
+A identificação depende de um cookie seguro, renovado com a sessão por até 365 dias. Não comprova a identidade física do aparelho. Troque a autorização antes de apagar cookies, desinstalar o navegador ou trocar o telefone. Se perder o navegador principal, não existe transferência automática. A recuperação assistida ainda não está disponível. Se esqueceu só a senha, entre pelo provedor original no navegador principal e use **Senha da conta → Redefinir senha** dentro de dez minutos.
 
 ## Segurança e equipe
 

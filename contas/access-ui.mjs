@@ -192,11 +192,11 @@ export function accessScript(plans,areas,phoneDestination){
    const chooser=document.getElementById('language');
    const back=document.getElementById('backChat');
    const words={
-     pt:['Voltar ao chat','Entrar na Alvynera','Guarde suas conversas, use arquivos e personalize seu perfil.','Manter o login por 30 dias','Entrar com Google','Entrar com Microsoft','Entrar com e-mail','Use sua conta pessoal para entrar. A senha do provedor fica com ele.','E-mail','Senha da Alvynera','Outras formas de entrar','Esqueci minha senha','Entre com o provedor original no navegador principal. Em Segurança, abra a proteção da conta e escolha Redefinir senha.','No primeiro acesso, use Google ou Microsoft para criar sua senha da Alvynera.','Idioma'],
-     en:['Back to chat','Sign in to Alvynera','Save your chats, use files and personalize your profile.','Stay signed in for 30 days','Sign in with Google','Sign in with Microsoft','Sign in with email','Use your personal account. Your provider keeps your password.','Email','Alvynera password','Other ways to sign in','Forgot your password?','Use the original provider in your main browser. In Security, open account protection and select Reset password.','First time here? Use Google or Microsoft to create your Alvynera password.','Language'],
-     es:['Volver al chat','Entrar en Alvynera','Guarda tus chats, usa archivos y personaliza tu perfil.','Mantener la sesión por 30 días','Iniciar sesión con Google','Iniciar sesión con Microsoft','Iniciar sesión con correo','Usa tu cuenta personal. Tu contraseña se queda con el proveedor.','Correo electrónico','Contraseña de Alvynera','Otras formas de entrar','Olvidé mi contraseña','Usa el proveedor original en tu navegador principal. En Seguridad, abre la protección de la cuenta y selecciona Restablecer contraseña.','Si es tu primera vez, usa Google o Microsoft para crear tu contraseña de Alvynera.','Idioma']
+     pt:['Voltar ao chat','Entrar na Alvynera','Guarde suas conversas, use arquivos e personalize seu perfil.','Manter o login neste navegador','Entrar com Google','Entrar com Microsoft','Entrar com e-mail','Use sua conta pessoal para entrar. A senha do provedor fica com ele.','E-mail','Senha da Alvynera','Outras formas de entrar','Esqueci minha senha','Entre com o provedor original no navegador principal. Em Segurança, abra a proteção da conta e escolha Redefinir senha.','No primeiro acesso, use Google ou Microsoft para criar sua senha da Alvynera.','Idioma'],
+     en:['Back to chat','Sign in to Alvynera','Save your chats, use files and personalize your profile.','Stay signed in on this browser','Sign in with Google','Sign in with Microsoft','Sign in with email','Use your personal account. Your provider keeps your password.','Email','Alvynera password','Other ways to sign in','Forgot your password?','Use the original provider in your main browser. In Security, open account protection and select Reset password.','First time here? Use Google or Microsoft to create your Alvynera password.','Language'],
+     es:['Volver al chat','Entrar en Alvynera','Guarda tus chats, usa archivos y personaliza tu perfil.','Mantener la sesión en este navegador','Iniciar sesión con Google','Iniciar sesión con Microsoft','Iniciar sesión con correo','Usa tu cuenta personal. Tu contraseña se queda con el proveedor.','Correo electrónico','Contraseña de Alvynera','Otras formas de entrar','Olvidé mi contraseña','Usa el proveedor original en tu navegador principal. En Seguridad, abre la protección de la cuenta y selecciona Restablecer contraseña.','Si es tu primera vez, usa Google o Microsoft para crear tu contraseña de Alvynera.','Idioma']
    };
-   const tips={pt:'Desmarque em um aparelho compartilhado.',en:'Uncheck on a shared device.',es:'Desmarca esta opción en un dispositivo compartido.'};
+   const tips={pt:'O login se renova com o uso. Desmarque em aparelhos compartilhados.',en:'Sign-in renews as you use Alvynera. Uncheck on a shared device.',es:'La sesión se renueva con el uso. Desmarca esta opción en dispositivos compartidos.'};
    let keep=true;
    try{keep=localStorage.getItem('alv-remember')!=='0'}catch{}
    chooser.value=language;
@@ -532,7 +532,7 @@ export function accessScript(plans,areas,phoneDestination){
      function describe(){
        const iso=country.value,[ddi,lengths]=plans[iso];
        el('numberLabel').textContent=iso==='BR'?'Número com DDD':'Número de telefone';
-       input.placeholder=iso==='BR'?'(21) 98765-4321':ddi==='1'?'(201) 555-0123':pattern(iso,'').replaceAll('#','X');
+       input.placeholder=pattern(iso,'').replaceAll('#','X');
        const sizes=lengths.length>2&&lengths.at(-1)-lengths[0]===lengths.length-1?
          lengths[0]+' a '+lengths.at(-1):lengths.join(' ou ');
        el('phoneHint').textContent=iso==='BR'?'Digite o DDD e o número ou cole o telefone completo.':
@@ -551,7 +551,8 @@ export function accessScript(plans,areas,phoneDestination){
        if(result.to){
          const national=result.to.slice(prefix.length);
          const info=iso==='BR'?(result.mobile?'Celular':'Fixo')+' · '+areas[national.slice(0,2)]+' · ':'';
-         preview.textContent=info+prefix+' '+formatNumber(pattern(iso,national),national);
+         // Avoid repeating a personal or autofilled number outside its input.
+         preview.textContent=info+prefix+' · '+tr('Formato válido','Valid format','Formato válido');
        }else preview.textContent=warning?result.error:'';
        return result;
      }
@@ -647,7 +648,7 @@ export function accessScript(plans,areas,phoneDestination){
    const reauth='Use um código ainda não usado do seu autenticador.';
    show(`<span class="badge">${s.primary?'NAVEGADOR PRINCIPAL':'OUTRO NAVEGADOR'}</span>
     <h1>Proteção da conta</h1><p>${escaped(s.display)} · ${escaped(s.email)}</p>
-    <p>${s.remembered?'Login automático ativo neste navegador.':'Esta sessão é temporária.'} <a href="/auth/entrar?reauth=1">Entrar novamente</a></p>
+    <p>${s.remembered?'Login automático ativo. A sessão se renova com o uso.':'Esta sessão tem prazo fixo.'} <a href="/auth/entrar?reauth=1">Entrar novamente</a></p>
     ${s.pending?'<p>Você pode continuar entrando pela Microsoft. Para usar e-mail e senha, <a href="/#seguranca">confirme o endereço em Verificar contatos</a>.</p>':''}
     ${s.primary?`
       <a class="btn" href="/auth/protecao?open=email">Alterar e-mail</a>

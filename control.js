@@ -15,10 +15,10 @@ function extraSecurity(){
  ${auth.method==='password'?'<small>O portal da equipe exige login pelo Google.</small>':''}`:'<p>Confirme o nome de perfil e a senha pelo provedor original.</p><a class="btn provider" href="/auth/entrar">Concluir cadastro</a>'}
  </div>
  <div class="surface"><div class="flex">${icon('Monitor','mint')}<h3>Atividade e sessões</h3></div>
- ${connected&&session.sessionStart?(session.expires-session.sessionStart===2592000000?
-   '<p class="mint">Login automático ativo neste navegador</p>':
-   '<p>Sessão temporária. Para manter o login por 30 dias, entre novamente com essa opção marcada.</p><a class="btn provider" href="/auth/entrar?reauth=1">Ativar login automático</a>'):''}
- ${Number.isFinite(session.expires)?`<p><span>Sessão válida até</span> ${new Date(session.expires).toLocaleString(state.lang)}</p>`:''}
+ ${connected&&session.sessionStart?(session.renewable?
+   '<p class="mint">Login automático ativo neste navegador. A sessão se renova com o uso.</p>':
+   '<p>Esta sessão tem prazo fixo. Para renovar o login automaticamente, entre com a opção de manter o login marcada.</p><a class="btn provider" href="/auth/entrar?reauth=1">Ativar login automático</a>'):''}
+ ${!session.renewable&&Number.isFinite(session.expires)?`<p><span>Sessão válida até</span> ${new Date(session.expires).toLocaleString(state.lang)}</p>`:''}
  ${connected?'<a class="btn provider" href="/auth/protecao?open=events">Eventos de segurança</a>':''}
  ${session.signed?toolsBtn('devices','Sessões e navegadores','Monitor','','btn provider')+toolsBtn('erase','Excluir conta','Trash2','','btn provider danger'):`<small>${noConnection}</small>`}</div>`
 }

@@ -1,6 +1,6 @@
 // Independent account origin. Never forward browser cookies, identity headers or OAuth codes to the storefront.
 import {smsReady} from './contacts.mjs';
-import {access,msReady,mailReady} from './access.mjs';
+import {access,msReady,mailReady,rememberedSeconds} from './access.mjs';
 const microsoft='https://login.microsoftonline.com/consumers/oauth2/v2.0/';
 const personal='9188040d-6c67-4c5b-b112-36a304b66dad';
 const upstream='https://alvynera-aurora.duskybard1024.chatgpt.site';
@@ -17,6 +17,7 @@ const value=(req,name)=>{
  const entries=(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(prefix));
  if(entries.length!==1)return '';
  const v=entries[0].slice(prefix.length);
+ if(name==='session'&&/^r\.[A-Za-z0-9_-]{43}$/.test(v))return v;
  return (name==='invite'?/^[a-f0-9]{16}$/:/^[A-Za-z0-9_-]{43}$/).test(v)?v:'';
 };
 async function deviceRequest(req){
@@ -112,7 +113,22 @@ async function handle(req,env){
  }
  // An opaque first-party browser cookie survives logout. It grants no session by itself.
  const browser=value(req,'browser');
- const sid=value(req,'session'),sidHash=sid&&browser?await digest(sid+'.'+browser):'';
+ const sid=value(req,'session'),renewable=sid.startsWith('r.');
+ const keyHash=sid&&browser?await digest(sid+'.'+browser):'';
+ let sidHash=keyHash;
+ // Resolve only first-party calls that need a login. A browser cookie alone
+ // can never authenticate. The database retains only digests of paired keys.
+ if(renewable&&keyHash&&(path.startsWith('/api/')||path==='/auth/action'||path==='/auth/entrar'||path==='/auth/continuar')){
+   const keys=await sql(`SELECT session_id, pending_hash=? AS received FROM session_tokens
+     WHERE active_hash=? OR pending_hash=? OR (previous_hash=? AND previous_until>?)`,
+     keyHash,keyHash,keyHash,keyHash,now).first();
+   sidHash=keys?.session_id||'';
+   // A lost response must not sign out the original tab. Promote on receipt,
+   // allowing two minutes for requests already in flight in other tabs.
+   if(keys?.received)await sql(`UPDATE session_tokens SET previous_hash=active_hash,
+     previous_until=?,active_hash=pending_hash,pending_hash=NULL
+     WHERE session_id=? AND pending_hash=?`,now+120000,sidHash,keyHash).run();
+ }
  const ctx={env,req,path,sql,sidHash,base,value,cookie,redirect};
  // Bookmarks and old login tabs should open the chat when the server still
  // recognizes this exact session. The browser identifier is never sufficient.
@@ -174,6 +190,7 @@ async function handle(req,env){
      (SELECT expires FROM auth_drafts d WHERE d.id='staff:'||l.id AND d.sub=l.sub AND d.payload='approved') AS staff_until
     FROM logins l LEFT JOIN auth_sessions s ON s.id=l.id LEFT JOIN credentials c ON c.sub=l.sub
     WHERE l.id=? AND l.expires>? AND (c.sub IS NULL OR s.id IS NOT NULL)`,sidHash,now).first():null;
+ if(account)account.renewable=renewable;
  if(auth)return access({...ctx,account});
  if(path==='/api/devices'){
    if(!account)return error(401);
@@ -206,10 +223,31 @@ async function handle(req,env){
  if(post){
    headers.set('origin',origin);headers.set('x-alvynera','1');headers.set('content-type',req.headers.get('content-type')||'application/json');
  }
+ let renewal='';
  if(api&&account){
    headers.set('x-alv-gateway',env.ALV_GATEWAY_SECRET);
    headers.set('x-alv-device',await digest('browser.'+browser));
    headers.set('x-alv-auth',account.method||'legacy');
+   if(renewable&&account.method&&account.device===headers.get('x-alv-device')){
+     headers.set('x-alv-renewable','1');
+     const until=now+rememberedSeconds*1000;
+     // Only a current key can roll a valid login forward. The original
+     // authentication and recent security confirmations never move.
+     if(get&&path==='/api/me'&&until-account.expires>=86400000){
+       const next='r.'+random();
+       const [updated]=await env.AUTH.batch([
+         sql(`UPDATE logins SET expires=? WHERE id=? AND expires=? AND expires>?
+           AND EXISTS(SELECT 1 FROM session_tokens WHERE session_id=? AND active_hash=?)`,
+           until,sidHash,account.expires,now,sidHash,keyHash),
+         sql('UPDATE session_tokens SET pending_hash=? WHERE session_id=? AND changes()=1',
+           await digest(next+'.'+browser),sidHash)
+       ]);
+       if((updated.meta?.changes??updated.changes)===1){
+         account.expires=until;
+         renewal=next;
+       }
+     }
+   }
    if(account.method){
      headers.set('x-alv-factors',JSON.stringify({totp:!!account.mfa,file:!!account.file,mail:!!account.mail,mailer:mailReady(env),microsoft:msReady(env),
        contactEmail:!!account.confirmed_email,contactPhone:!!account.confirmed_phone,savedPhone:!!account.has_phone,smsReady:smsReady(env)}));
@@ -245,6 +283,10 @@ async function handle(req,env){
    return Response.json({ok:true},{headers:{...base,'Set-Cookie':cookie('session','',0)}});
  }
  const safe=new Headers();
+ if(renewal&&result.ok){
+   safe.append('Set-Cookie',cookie('browser',browser,rememberedSeconds));
+   safe.append('Set-Cookie',cookie('session',renewal,rememberedSeconds));
+ }
  if(path==='/api/me')safe.set('x-alv-server-time',String(Date.now()));
  for(const h of ['content-type','content-disposition','referrer-policy','permissions-policy','content-security-policy','x-content-type-options','cache-control','x-frame-options'])if(result.headers.has(h))safe.set(h,result.headers.get(h));
  if(api){

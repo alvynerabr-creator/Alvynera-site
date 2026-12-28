@@ -13,6 +13,14 @@ CREATE TABLE IF NOT EXISTS login_activity(
 );
 CREATE INDEX IF NOT EXISTS devices ON login_activity(sub,created);
 
+-- A renewable session keeps its original login time and a stable revocation ID.
+-- A replacement key becomes current only after the browser presents it.
+CREATE TABLE IF NOT EXISTS session_tokens (
+ session_id TEXT PRIMARY KEY REFERENCES logins(id) ON DELETE CASCADE,
+ active_hash TEXT NOT NULL UNIQUE, pending_hash TEXT UNIQUE,
+ previous_hash TEXT UNIQUE, previous_until INTEGER NOT NULL DEFAULT 0
+);
+
 -- Login v2. Existing sessions keep their original expiry. No plaintext passwords or OTPs.
 CREATE TABLE IF NOT EXISTS credentials(
  sub TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE,

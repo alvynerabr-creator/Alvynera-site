@@ -38,7 +38,7 @@ function confirmSession(){
     if(!session.signed||vaultUser!==owner)return;
     if(!v.signed||v.vaultId!==owner){forgetSession();return}
     accountError=false;
-    session.expires=v.expires;session.sessionStart=v.sessionStart;
+    session.expires=v.expires;session.sessionStart=v.sessionStart;session.renewable=v.renewable;
     armSessionTimer();
   }).catch(()=>{accountError=true}).finally(()=>{sessionCheck=null});
   return sessionCheck;

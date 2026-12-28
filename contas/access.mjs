@@ -1,6 +1,7 @@
 // This module runs only on the private account origin. Never log bodies or credentials.
 import {deliverCode,changeNotice,emailOK,mailReady,mailLanguage} from './mail.mjs';
 export {mailReady};
+export const rememberedSeconds=365*86400;
 import {contactAction,plans,areas,phoneDestination,smsReady} from './contacts.mjs';
 import {matrixForAuthenticator} from './qr.mjs';
 import {accessScript,accessCss} from './access-ui.mjs';
@@ -98,7 +99,7 @@ export async function access(c,identity){
      LEFT JOIN pending_emails p ON p.sub=c.sub WHERE c.sub=?`,sub).first();
    return u&&{...u,loginEmail:u.email,email:u.pending||u.email};
  };
- const alive=cookie('browser',browser,180*86400);
+ const alive=cookie('browser',browser,rememberedSeconds);
  const flow=value(req,'step'),flowId=flow?await hash(flow+'.'+browser):'';
  const info={microsoft:msReady(env),canMail:mailReady(env)};
  if(!identity&&req.method==='GET'&&['/auth/entrar','/auth/continuar','/auth/protecao','/auth/ui.css','/auth/ui.js'].includes(path))return page(path,base,path==='/auth/protecao'&&new URL(req.url).searchParams.get('open')==='phone');
@@ -230,7 +231,9 @@ export async function access(c,identity){
      if(!codes.includes(proof))return denied();
      left=JSON.stringify(codes.filter(x=>x!==proof));
    }
-   const key=token(),sessionId=await hash(key+'.'+browser),ttl=f.remember?2592000:43200;
+   const key=(f.remember?'r.':'')+token(),keyHash=await hash(key+'.'+browser);
+   // Never expose the stable login ID. Temporary sessions keep their original format.
+   const sessionId=f.remember?token():keyHash,ttl=f.remember?rememberedSeconds:43200;
    // Pin the validated e-mail challenge through the same transaction that consumes it.
    const mailTest=needsMail?' AND EXISTS(SELECT 1 FROM auth_drafts WHERE id=? AND sub=? AND payload=? AND expires>?)':'';
    const mailArgs=needsMail?[mid,f.sub,await mac(env,'email:'+mid+':'+d.otp),now()]:[];
@@ -255,7 +258,10 @@ export async function access(c,identity){
     sql('INSERT OR REPLACE INTO known_browsers SELECT ?,?,? WHERE changes()=1',f.sub,device,t+30*86400000),
     sql('INSERT INTO security_events SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),f.sub,needsCode?'fileLogin':f.method==='password'?'passwordLogin':'socialLogin',t),
     sql('DELETE FROM auth_drafts WHERE id=? AND changes()=1',mid),
-    sql('DELETE FROM login_activity WHERE created<?',t-90*86400000));
+    sql('DELETE FROM login_activity WHERE created<? AND NOT EXISTS(SELECT 1 FROM logins WHERE id=login_activity.link AND expires>?)',t-90*86400000,t));
+   if(f.remember)ops.push(sql(
+     'INSERT INTO session_tokens(session_id,active_hash) SELECT id,? FROM logins WHERE id=? AND sub=?',
+     keyHash,sessionId,f.sub));
    if(!u&&f.method==='microsoft')ops.push(sql(
      'INSERT INTO pending_emails(sub,email) SELECT sub,email FROM logins WHERE id=? AND sub=?',
      sessionId,f.sub));
@@ -307,7 +313,7 @@ export async function access(c,identity){
    const saved=primary?await readPhone():null;
    const reported=primary?account.provider_email:'';
    return json({...info,primary,method,display:u.display,email:u.email,pending:!!u.pending,totp:!!u.totp,
-     remembered:account.expires-account.created===2592000000,
+     remembered:account.renewable,
      providerEmail:reported&&reported!==u.email?reported:'',smsReady:smsReady(env),phoneVerified:!!account.confirmed_phone,
      phone:saved?{last:saved.to.slice(-4),mobile:saved.mobile}:null,
      mail:!!u.mail,file:!!u.codes,remaining:u.codes?JSON.parse(u.codes).length:0,reset:freshProvider&&primary,confirmed:account.confirmed+600000>t});

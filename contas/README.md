@@ -43,7 +43,7 @@ Em [Acesso a dados](https://console.cloud.google.com/auth/scopes), escolha somen
 ### 2. Prepare a origem de contas
 
 1. Na Cloudflare, crie um banco D1 chamado `alvynera-sessoes`. Abra o console desse banco e execute os comandos de [schema.sql](schema.sql). Use um banco separado do banco da loja.
-2. Em **Workers e Pages**, crie o Worker `alvynera-contas`. Use [gateway.mjs](gateway.mjs) como módulo principal e mantenha os cinco módulos auxiliares na mesma pasta. Em **Bindings**, adicione o D1 criado com o nome exato `AUTH`.
+2. Em **Workers e Pages**, crie o Worker `alvynera-contas`. Use [gateway.mjs](gateway.mjs) como módulo principal e mantenha os sete módulos auxiliares na mesma pasta. Em **Bindings**, adicione o D1 criado com o nome exato `AUTH`.
 3. Vincule um domínio HTTPS que você controla, por exemplo `contas.seudominio.com`. O Worker deve atender todos os caminhos nesse endereço. Em `ALV_ACCOUNT_ORIGIN` use a origem completa, por exemplo `https://contas.seudominio.com`, sem barra no final. Substitua o exemplo pelo seu domínio real em todos os passos. Se ainda não tem esse endereço, você pode concluir o branding e deixar o retorno para depois.
 4. O [modelo do Wrangler](wrangler.example.toml) é uma alternativa para quem publica por terminal. Não coloque os segredos no arquivo.
 
@@ -79,7 +79,7 @@ No computador, também é possível gerar os 32 bytes aleatórios em base64url c
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
-Publique o Worker de contas primeiro. Com as variáveis corretas, a página inicial deve abrir nessa origem. Depois aplique a configuração na API e publique a atualização. Abra a Alvynera, toque em **Entrar → Entrar com Google**, escolha a conta e confira a etapa `/auth/continuar`. No primeiro acesso, crie seu perfil e sua senha no domínio de contas. Continue a navegação nesse domínio. O GitHub Pages não compartilha esse cookie. Teste atualizar a página e sair. A sessão dura no máximo 12 horas por padrão, ou até 30 dias se o usuário marcar a opção em um aparelho pessoal.
+Em uma instalação nova, configure o domínio de contas na API e publique os dois serviços. Abra a Alvynera, toque em **Entrar → Entrar com Google**, escolha a conta e confira a etapa `/auth/continuar`. No primeiro acesso, crie seu perfil e sua senha no domínio de contas. Continue a navegação nesse domínio. O GitHub Pages não compartilha esse cookie. Teste atualizar a página e sair. A sessão temporária dura até 12 horas. Com **Manter o login neste navegador**, a sessão se renova com o uso e expira após 365 dias sem renovação. Sessões antigas conservam o prazo original. Ao atualizar, crie primeiro a tabela `session_tokens` de [schema.sql](schema.sql), publique a API com suporte a sessões renováveis e só então atualize o Worker de contas.
 
 ### 5. Vincule a equipe depois de testar o login
 
@@ -227,7 +227,7 @@ Ao publicar o serviço de contas, use o [gateway.mjs](gateway.mjs) atualizado. E
 
 ### Uma cota gratuita por navegador
 
-No primeiro login válido, o Worker gera um identificador aleatório em um cookie seguro, inacessível a scripts, renovado no login por até 180 dias. A sessão depende dele. A API recebe apenas um resumo do identificador por um cabeçalho criado pelo servidor de contas. Atualize o `gateway.mjs` antes de testar e faça novo login. Contas existentes podem precisar de nova autenticação.
+No primeiro login válido, o Worker gera um identificador aleatório em um cookie seguro, inacessível a scripts, renovado com a sessão por até 365 dias. A sessão depende dele. A API recebe apenas um resumo do identificador por um cabeçalho criado pelo servidor de contas. Atualize o `gateway.mjs` antes de testar e faça novo login. Contas existentes podem precisar de nova autenticação.
 
 * A primeira conta grátis elegível que entrar no site fica com a cota grátis daquele navegador. Uma segunda conta continua com acesso ao perfil e ao suporte. A cota de IA, os extras e as simulações de anúncio ficam bloqueados para ela nesse navegador.
 * Contas com assinatura ativa têm cota própria. Quando uma assinatura termina, a regra gratuita volta a valer. Usar a mesma conta em outro dispositivo mantém o consumo do dia.

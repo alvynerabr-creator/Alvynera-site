@@ -2573,3 +2573,9 @@ Object.assign(translations,{
  'Verificação em duas etapas · −5 dias':['Two-step verification · −5 days','Verificación en dos pasos · −5 días'],
  'A descrição pode ser privada. Para a segunda etapa, use o aplicativo autenticador ou o código por e-mail.':['Your description can be private. Use an authenticator app or an email code for the second step.','La descripción puede ser privada. Usa la aplicación de autenticación o un código por correo para el segundo paso.']
 });
+
+Object.assign(translations,{
+ 'Login automático ativo neste navegador. A sessão se renova com o uso.':['Automatic sign-in is on in this browser. Your session renews as you use Alvynera.','El inicio de sesión automático está activo en este navegador. La sesión se renueva con el uso.'],
+ 'Esta sessão tem prazo fixo. Para renovar o login automaticamente, entre com a opção de manter o login marcada.':['This session has a fixed end date. Sign in with the stay signed in option checked for automatic renewal.','Esta sesión tiene una fecha de vencimiento fija. Para renovarla automáticamente, inicia sesión con la opción de mantener la sesión marcada.'],
+ 'Ativar login automático':['Turn on automatic sign-in','Activar el inicio de sesión automático']
+});
