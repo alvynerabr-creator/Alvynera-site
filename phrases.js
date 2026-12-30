@@ -499,14 +499,6 @@ Object.assign(translations,{
   "Check the item, price and currency. Alvynera never asks for a card number, security code or banking password in chat.",
   "Revisa el producto, el precio y la moneda. Alvynera nunca pide el número de tarjeta, código de seguridad ni contraseña bancaria en el chat."
  ],
- "100 moedas equivalem a R$ 1,00 na loja. Saldo de teste, sem saque.": [
-  "100 coins are worth R$ 1.00 in the store. Test balance only, no withdrawals.",
-  "100 monedas equivalen a R$ 1,00 en la tienda. Saldo de prueba sin retiros."
- ],
- "Equivalência na loja": [
-  "Store value",
-  "Equivalencia en la tienda"
- ],
  "Entre em uma conta para comprar ou resgatar moedas.": [
   "Sign in to buy or redeem coins.",
   "Inicia sesión para comprar o canjear monedas."
@@ -2716,26 +2708,6 @@ Object.assign(translations,{
  "Saldo disponível": [
   "Available balance",
   "Saldo disponible"
- ],
- "100 moedas equivalem a R$ 1,00 na loja. Sem saque.": [
-  "100 coins equal R$1.00 in the store. No withdrawals.",
-  "100 monedas equivalen a R$ 1,00 en la tienda. Sin retiros."
- ],
- "Equivalência na loja": [
-  "Store value",
-  "Valor en la tienda"
- ],
- "Como as moedas são calculadas?": [
-  "How are coins calculated?",
-  "¿Cómo se calculan las monedas?"
- ],
- "Em campanhas diretas, 40% do valor por participação vira moedas e 60% fica com a Alvynera.": [
-  "In direct campaigns, 40% of each participation fee goes to you in coins and Alvynera keeps 60%.",
-  "En las campañas directas, recibes un 40% del importe por participación en monedas y Alvynera conserva el 60%."
- ],
- "Por exemplo, se o patrocinador pagar R$ 1,00 pela sua participação, você recebe 40 moedas. O valor varia por campanha.": [
-  "For example, if the sponsor pays R$1.00 for your participation, you receive 40 coins. Rates vary by campaign.",
-  "Por ejemplo, si el patrocinador paga R$ 1,00 por tu participación, recibes 40 monedas. El importe varía según la campaña."
  ],
  "Visitas, sequências e ações no chat não geram moedas.": [
   "Visits, streaks and chat activity earn no coins.",

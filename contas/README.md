@@ -194,25 +194,25 @@ Use o [gateway.mjs](gateway.mjs) atualizado na origem de contas. Ele encaminha o
 
 ## Campanhas e carteira
 
-Abra [Financeiro → Moedas](https://alvynerabr-creator.github.io/Alvynera-site/#moedas) após entrar na conta. Cada 100 moedas valem R$ 1 em compras internas. Não há saque. O extrato filtra as últimas 100 movimentações por entrada ou saída, em horário de Brasília.
+Abra [Financeiro → Moedas](https://alvynerabr-creator.github.io/Alvynera-site/#moedas) após entrar na conta. Moedas são de uso interno, sem saque nem troca por dinheiro. O extrato filtra as últimas 100 movimentações por entrada ou saída, em horário de Brasília.
 
 | Ação | Condição | Resultado |
 | --- | --- | --- |
 | Assistir à prévia interna | A partir de 16 anos confirmados, e-mail e telefone verificados, navegador elegível | 1 ponto de teste para o chat por dia, sem moedas. Pular mantém a cota. |
-| Anúncio patrocinado | Mesmos requisitos, campanha financiada e conclusão confirmada pelo servidor | 40% em moedas, sem exigir 2FA |
-| Missão ou pesquisa | 18 anos ou mais, mesmos contatos, 2FA, identidade e cartão verificados, vaga e conclusão confirmada | 40% em moedas |
+| Anúncio patrocinado | Mesmos requisitos, campanha financiada e conclusão confirmada pelo servidor | Recompensa em moedas conforme o convite, sem exigir 2FA |
+| Missão ou pesquisa | 18 anos ou mais, mesmos contatos, 2FA, identidade e cartão verificados, vaga e conclusão confirmada | Recompensa em moedas conforme o convite |
 | Visitas, convites e uso do chat | Inclui prompts, contextos e sequências de dias | Sem moedas. A progressão da cota gratuita é independente. |
 | Cupom anterior | Ainda válido, dentro do limite e sem uso pela mesma conta | Mantém o valor original. Emissão de novos cupons suspensa. |
 
-Em campanhas diretas, a verba é dividida pelo total de vagas. Cada bloco inteiro de R$ 0,05 por vaga reserva 2 moedas para o participante e R$ 0,03 para a plataforma. Frações restantes e vagas não concluídas ficam sem crédito. R$ 10 mil para 5 mil vagas correspondem a 80 moedas por conclusão. O cadastro de uma conta não reserva uma vaga.
+A carteira exibe o tempo estimado e a recompensa do convite. A verba comercial fica na conta de quem contratou a campanha. A assinatura Business é exigida de quem contrata missões e pesquisas. A pessoa convidada participa gratuitamente.
 
 As campanhas pagas estão desativadas. A carteira só mostra o botão de recebimento quando houver confirmação válida. Não há coleta de cartão ou documento na carteira. A faixa antiga de 13 a 16 anos não comprova a idade mínima de 16. Novas verificações etárias estão indisponíveis.
 
 ### Como planejar e analisar
 
-1. Em **Explorar → [Campanhas](https://alvynerabr-creator.github.io/Alvynera-site/#campanhas)**, escolha anúncio, missão ou pesquisa. Informe marca, título público, verba, vagas e duração. Simule quantas pessoas concluem a atividade. Essa porcentagem é apenas uma estimativa local.
-2. Salve o rascunho na sua conta. A área **Minhas propostas** permite editar, arquivar e enviar à análise. Cada conta pode manter até 20 propostas abertas. A duração vai de 1 a 90 dias, com verba de até R$ 1 milhão, no máximo 1 milhão de vagas e no mínimo R$ 0,05 por vaga. Esses limites de cadastro não representam capacidade de entrega.
-3. O envio exige conta adulta, e-mail e telefone confirmados, autenticador e navegador principal. O fundador confirma o acesso no portal da equipe e abre **Analisar campanhas → Análise**. Ele pode aprovar ou devolver a proposta de outra conta para revisão. A aprovação deixa a proposta aguardando pagamento. Uma proposta não pode ser aprovada pelo próprio autor.
+1. Em **Explorar → Campanhas**, escolha o formato. Para missões e pesquisas, o servidor verifica a assinatura Business e recomenda vagas conforme o orçamento e os minutos por pessoa. O prazo da campanha é informado em dias. A estimativa não garante respostas.
+2. Salvar não gera cobrança. A área **Minhas propostas** permite editar, arquivar e enviar propostas. O envio exige conta adulta, e-mail e telefone confirmados, autenticador e navegador principal. A equipe não aprova uma proposta própria.
+3. A assinatura e cada campanha têm pedidos separados. Quando disponível, o checkout da campanha só abre após aprovação e verificação do público elegível. O servidor confirma o pagamento antes da seleção. Não há renovação automática.
 4. Na carteira, **Preferências de convites** permite adesão por 30 dias no navegador principal, com uma inscrição por conta e por navegador. É possível interromper novos convites. Missões e pesquisas exigem a confirmação de identidade e cartão. Um convite mostra a marca, a recompensa e o prazo antes da decisão. Recusar mantém a cota. Aceitar não gera moedas.
 5. A seleção considera apenas inscrições vigentes existentes até o envio da proposta. Quando houver financiamento confirmado, a seleção aleatória será feita uma única vez. O patrocinador fica de fora. Não há reposição automática nem divulgação da lista de participantes à empresa. O painel informa totais de convites e resgates.
 
@@ -220,7 +220,7 @@ As campanhas pagas estão desativadas. A carteira só mostra o botão de recebim
 
 1. Integrar verificação de idade, identidade e cartão por serviço autorizado, sem receber imagens ou números no chat. As verificações anteriores de idade permanecem válidas.
 2. Validar o contrato de publicidade, a permissão de uso das moedas no marketplace e as condições para adolescentes. Manter a prévia separada da publicidade real.
-3. Conectar pagamentos, criativos, entrega e confirmação da atividade. Só aceitar resultados autenticados no servidor, vinculados à proposta, conta e comprovante corretos. Não aceitar valores de recompensa informados pelo cliente.
+3. Configurar preços Business, validar o checkout e conectar criativos, entrega e confirmação da atividade. Só aceitar resultados autenticados no servidor, vinculados à proposta, conta e comprovante corretos. Não aceitar valores de recompensa informados pelo cliente.
 4. Testar a carga, conciliação, expiração, estorno e repetição de eventos com o fornecedor antes de habilitar qualquer cobrança.
 
 Nas vendas de produtos enviados a partir da versão 0.12, a loja retira 10% do preço em moedas de circulação, arredondando a retenção para baixo. Um produto de 150 moedas credita 135 ao vendedor. O desconto não incide sobre envios anteriores. Saldos, preços de assinaturas e itens já comprados foram preservados.

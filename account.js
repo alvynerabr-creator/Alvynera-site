@@ -189,7 +189,7 @@ function pulsePage(){
    </div>
    ${pulseTable()}`;
 }
-function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=false}){
+function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=false,showCash=false}){
  if(session.signed&&sku.startsWith('plan:')&&(!session.access?.primary||!(session.access.until>Date.now()))){
    show('Proteção da assinatura',`<div class="content"><p>${session.access?.primary?'Confirme sua senha e volte aos planos.':'Use o navegador principal ou transfira a autorização em Segurança.'}</p><a href="/auth/protecao?plan=1" class="btn provider">Ver segurança</a></div>`);return
  }
@@ -199,18 +199,26 @@ function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=fa
   if(need&&!profile().guardian){enterShop('account');return toast('Vincule um responsável antes de comprar.',true)}
   const enough=wallet().balance>=cost,ask=need&&help?.state!=='approved';
   const cash=session.payments&&band()==='adult'&&!creator;
+  const switchable=!!(cost&&!only&&!support&&!cashOnly&&cash);
+  const displayCash=cashOnly||support||(switchable&&showCash);
   const brlReason=creator?'Repasses para criadores ainda não estão conectados.':band()!=='adult'?'Pagamento real restrito a adultos.':'Aguardando conexão do provedor de pagamentos.';
   show('Forma de pagamento',`<div class="content">
     <h3 data-raw>${esc(title)}</h3>
-    ${credit?`<div class="row"><span>Crédito pelo tempo restante</span>${coinTag(credit)}</div>`:''}
+    ${credit&&!displayCash?`<div class="row"><span>Crédito pelo tempo restante</span>${coinTag(credit)}</div>`:''}
     ${sku.startsWith('plan:')?'<small>Válido por 30 dias. Sem renovação automática.</small>':''}
-    ${!only&&cost?`<div class="payChoice"><div><b>Dinheiro · ${reais(cost)}</b><small>${cash?'Pagamento único em página segura.':brlReason}</small></div>
+    ${switchable?`<div class="cpTabs"><button type="button" id="methodCoins" aria-pressed="${!displayCash}">${t('Moedas')}</button><button type="button" id="methodBRL" aria-pressed="${displayCash}">${t('Reais')}</button></div>`:''}
+    ${!only&&cost&&displayCash?`<div class="payChoice"><div><b>Dinheiro · ${reais(cost)}</b><small>${cash?'Pagamento único em página segura.':brlReason}</small></div>
       <button class="btn" id="payCash" ${cash?'':'disabled'}>${cash?'Pagar em reais':'Indisponível'}</button></div>`:''}
-    ${support?veil().hide_rank?'<small>Seu apoio ficará fora do ranking.</small>':'<label>Apelido público opcional<input id="publicAlias" maxlength="24" placeholder="Deixe vazio para apoiar anonimamente"></label>':cashOnly?'':
+    ${support?veil().hide_rank?'<small>Seu apoio ficará fora do ranking.</small>':'<label>Apelido público opcional<input id="publicAlias" maxlength="24" placeholder="Deixe vazio para apoiar anonimamente"></label>':displayCash?'':
     `<div class="payChoice"><div><b>${cost?coinTag(cost):t('Grátis')}</b><small>Saldo · ${num(wallet().balance)} ${t('moedas')}</small>
       ${!enough?`<small>Faltam ${num(cost-wallet().balance)} moedas.</small>`:ask?'<small>Autorização familiar necessária para esta compra.</small>':'<small>Sem cobrança em reais.</small>'}</div>
       ${!enough?actionBtn('wallet','Ganhar moedas','Coins'):`<button class="primary" id="payCoins" ${ask&&help?'disabled':''}>${ask?(help?'Aguardando':'Pedir autorização'):(cost?'Usar moedas':'Obter')}</button>`}</div>`}
       </div>`);
+  if(switchable){
+    const select=showCash=>payChoice({sku,title,cost,only,creator,credit,cashOnly,showCash});
+    $('#methodCoins').onclick=()=>select(false);
+    $('#methodBRL').onclick=()=>select(true);
+  }
   if($('#payCash'))$('#payCash').onclick=()=>confirmPayment('cash');
   if($('#payCoins'))$('#payCoins').onclick=()=>confirmPayment(ask?'request':'coins');
   function confirmPayment(mode){

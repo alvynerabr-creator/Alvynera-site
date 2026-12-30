@@ -1,6 +1,6 @@
 'use strict';
 const planLabels={draft:'Rascunho',pending:'Em análise',approved:'Aguardando pagamento',declined:'Revisar proposta',cancelled:'Arquivada',funded:'Financiada'};
-const newPlanDraft=()=>({id:'',revision:0,brand:'',title:'',kind:'ad',budget:'10.000,00',slots:5000,days:14,rate:100});
+const newPlanDraft=()=>({id:'',revision:0,brand:'',title:'',kind:'ad',budget:'10.000,00',slots:5000,days:14,minutes:5,rate:100});
 const freshDesk=owner=>({owner,draft:newPlanDraft(),tab:'plan',data:null,loading:0,busy:false,notice:'',error:'',offline:false});
 let currentDesk=null;
 function deskState(){
@@ -8,30 +8,39 @@ function deskState(){
  return currentDesk;
 }
 const deskButton=(action,label,id='',cls='btn')=>`<button type="button" class="${cls}" data-cp="${action}" data-key="${esc(id)}">${esc(t(label))}</button>`;
-const planCoin=n=>`<span class="coins">${icon('Coins')}${num(n)}</span>`;
-function planPreview(d){
- const slots=Number(d.slots),total=campaignInput(d.budget),q=campaignSplit(total,slots);
- if(!q)return '<div class="cpInvalid" role="alert">'+t('Use até R$ 1 milhão, de 1 a 1 milhão de vagas e ao menos R$ 0,05 por vaga.')+'</div>';
- const count=Math.floor(slots*d.rate/100),pool=count*q.coins,share=pool*3/2;
- return `<div class="cpReward"><span>${t('Por participação confirmada')}</span>
- <strong>${planCoin(q.coins)}</strong><span>${t('Equivale na loja a')} ${reais(q.coins)}</span></div>
+function deskTerms(v){
+ if(!v)return '';
+ if(v.business)return `<p class="cpIntro"><span class="cpBadge">${t('Business ativo')}</span> ${t('Válido até')} ${esc(new Date(v.until).toLocaleDateString(state.lang,{timeZone:'America/Sao_Paulo'}))} · ${t('A verba de cada campanha é cobrada separadamente.')}</p>`;
+ return `<div class="cpBusiness"><b>${t('Missões e pesquisas exigem Business')}</b>
+ <p>${t('A assinatura é de quem contrata. Participar por convite é gratuito.')}</p>
+ ${v.offers?.length?`<p>${t('Válido por 30 dias. Sem renovação automática.')} ${t('A verba de cada campanha é cobrada separadamente.')}</p>
+ <div class="cpActions">${v.offers.map(p=>deskButton('subscribe',p.name+' · '+reais(p.cents),p.sku)).join('')}</div>`:''}</div>`;
+}
+function planPreview(d,places,error){
+ const total=campaignInput(d.budget),slots=+d.slots;
+ const task=d.kind!=='ad',valid=Number.isInteger(slots)&&slots>0&&slots<=1000000;
+ const invalid=error||(!Number.isSafeInteger(total)||total<=0||total>100000000?'Confira a verba e o número de vagas.':
+  task&&places===0?'Aumente a verba para cobrir pelo menos uma vaga.':
+  task&&places===null?'Calculando vagas…':'');
+ const excess=task&&valid&&places>0&&slots>places;
+ return `<div class="cpReward"><span>${t(task?'Vagas recomendadas':'Vagas planejadas')}</span>
+ ${invalid?`<b>${esc(t(invalid))}</b>`:`<strong>${task?num(places):valid?num(slots):'—'}</strong>`}
+ ${task&&places>0&&!invalid?deskButton('apply','Usar recomendação','','btn'):''}</div>
+ ${excess?`<p class="cpError">${t('Reduza as vagas ou aumente a verba para manter a recompensa mínima.')}</p>`:''}
  <div class="cpDetails">
- <div class="cpLine"><span>${t('Valor distribuído')}</span><b>${reais(pool+share)}</b></div>
- <svg class="cpMeter" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="${pool*100/total}" height="1" fill="#8fefd8"/><rect x="${pool*100/total}" width="${share*100/total}" height="1" fill="#a9b7ff"/></svg>
- <div class="cpLine"><span><i></i>${t('Participantes')} · 40%</span><b>${reais(pool)}</b></div>
- <div class="cpLine"><span><i></i>Alvynera · 60%</span><b>${reais(share)}</b></div>
- <div class="cpLine"><span><i></i>${t('Sem distribuição')}</span><b>${reais(total-pool-share)}</b></div>
- <div class="cpLine"><span>${t('Total de moedas')}</span><b>${num(pool)}</b></div>
- <p>${t('Vagas sem conclusão e frações de R$ 0,05 ficam sem distribuição.')}</p>
+ <div class="cpLine"><span>${t('Verba total')}</span><b>${Number.isSafeInteger(total)?reais(total):'—'}</b></div>
+ <div class="cpLine"><span>${t('Idade mínima')}</span><b>${task?'18+':'16+'}</b></div>
+ <p>${t(task?'O cálculo considera a verba e o tempo por pessoa. A seleção depende do público elegível e não garante respostas.':'A quantidade de convites depende do público elegível.')}</p>
  </div>`;
 }
 function planEditor(d,desk){
  const input=(key,label,hint,options)=>`<label>${t(label)}<input name="${key}" value="${esc(d[key])}" placeholder="${esc(t(hint))}" ${options}></label>`;
+ if(!desk.data.business&&d.kind!=='ad')desk.draft=d=newPlanDraft();
  const kinds=[['ad','Anúncio'],['mission','Missão'],['survey','Pesquisa']];
  return `<div class="cpLayout"><div class="cpEditor">
  <form id="cpForm" autocomplete="off">
  <fieldset><legend>${t('Tipo de campanha')}</legend><div class="cpKinds">
- ${kinds.map(([key,name])=>`<label><input type="radio" name="kind" value="${key}" ${key===d.kind?'checked':''}><span>${t(name)}</span></label>`).join('')}
+ ${kinds.map(([key,name])=>`<label><input type="radio" name="kind" value="${key}" ${key!=='ad'&&!desk.data.business?'disabled':''} ${key===d.kind?'checked':''}><span>${t(name)}</span></label>`).join('')}
  </div></fieldset>
  <div class="cpFields">
  ${input('brand','Marca','Nome da empresa','maxlength="42" minlength="2" required')}
@@ -39,7 +48,7 @@ function planEditor(d,desk){
  ${input('budget','Verba total (R$)','10.000,00','inputmode="decimal" maxlength="15" required')}
  ${input('slots','Vagas','5000','type="number" inputmode="numeric" min="1" max="1000000" step="1" required')}
  ${input('days','Duração em dias','14','type="number" inputmode="numeric" min="1" max="90" step="1" required')}
- <div class="cpAge"><span>${t('Idade mínima')}</span><b id="cpMinAge">${d.kind==='ad'?16:18}+</b></div></div>
+ ${input('minutes','Minutos por pessoa','5','type="number" inputmode="numeric" min="1" max="120" step="1" required')}</div>
  <div id="cpMini" class="cpLine" aria-live="polite"></div>
  <p>${t('Use apenas nomes públicos, sem contatos, documentos ou links.')}</p>
  <div class="cpActions"><button class="primary" type="submit">${t(d.id?'Salvar alterações':'Salvar rascunho')}</button>
@@ -47,23 +56,25 @@ function planEditor(d,desk){
  </form>
  <p class="cpHelp">${t('Salvar não cobra nem publica. Para enviar à análise, use a conta de um adulto com e-mail, telefone e autenticação em duas etapas confirmados no navegador principal.')}</p>
  </div>
- <section class="cpEstimate"><h2>${t('Simulação')}</h2><div id="cpValues" aria-live="polite">${planPreview(d)}</div>
+ <section class="cpEstimate"><h2>${t('Alcance estimado')}</h2><div id="cpValues" aria-live="polite"></div>
  <label class="cpRate"><span class="cpLine">${t('Conclusões previstas')}<output id="cpRateLabel">${d.rate}%</output></span>
  <input type="range" name="rate" min="0" max="100" step="1" value="${d.rate}"></label>
  <p id="cpCount"></p></section></div>`;
 }
-function planRow(p,review,canSubmit){
- const q=campaignSplit(p.cents,p.slots);
+function planRow(p,review,v){
  const btn=(a,l,cls)=>deskButton(a,l,p.id,cls);
- const actions=review?btn('approve','Aprovar proposta','primary')+btn('decline','Solicitar revisão'):
-   (['declined','draft'].includes(p.status)?btn('edit','Editar'):'')+
-   (p.status==='draft'&&canSubmit?btn('submit','Enviar para análise','primary'):'')+
-   (['draft','pending','approved','declined'].includes(p.status)?btn('cancel','Arquivar','link'):'');
+ const allowed=p.kind==='ad'||v.business,valid=p.kind==='ad'||p.minutes>0;
+ const actions=review?(valid?btn('approve','Aprovar proposta','primary'):'')+btn('decline','Solicitar revisão'):
+   (allowed&&['declined','draft'].includes(p.status)?btn('edit','Editar'):'')+
+   (allowed&&valid&&p.status==='draft'&&v.canSubmit?btn('submit','Enviar para análise','primary'):'')+
+   (allowed&&valid&&p.status==='approved'&&v.checkout?btn('pay',p.checkoutOpen?'Retomar pagamento':'Pagar campanha','primary'):'')+
+   (!p.checkoutOpen&&['draft','pending','approved','declined'].includes(p.status)?btn('cancel','Arquivar','link'):'');
  return `<article class="cpRow"><div class="cpLine"><b data-raw>${esc(p.brand)}</b><span class="cpBadge">${t(planLabels[p.status])}</span></div>
- <h3 data-raw>${esc(p.title)}</h3><p>${t(rewardLabels[p.kind])} · ${num(p.days)} ${t('dias')} · ${reais(p.cents)} · ${num(p.slots)} ${t('vagas')}</p>
- <div class="cpLine"><span>${t('Por participação confirmada')}</span>${planCoin(q.coins)}</div>
+ <h3 data-raw>${esc(p.title)}</h3>
+ ${p.checkoutOpen?'<p>'+t('Confira o pedido em Financeiro antes de arquivar a campanha.')+'</p>':''}<p>${t(rewardLabels[p.kind])} · ${num(p.days)} ${t('dias')} · ${reais(p.cents)} · ${num(p.slots)} ${t('vagas')}${p.minutes?' · '+num(p.minutes)+' min':''}</p>
+ ${!valid&&p.status!=='funded'?'<p>'+t('Revise o tempo por pessoa, a verba e as vagas da proposta.')+'</p>':''}
  ${p.status==='funded'?`<p>${t('Convites')} · ${num(p.invited)} &nbsp; ${t('Resgates')} · ${num(p.paid)}</p>`:''}
- ${p.status==='draft'&&!canSubmit&&!review?'<p>'+t('O envio exige 18 anos, contatos confirmados e autenticação em duas etapas no navegador principal.')+'</p>':''}
+ ${p.status==='draft'&&!v.canSubmit&&!review?'<p>'+t('O envio exige 18 anos, contatos confirmados e autenticação em duas etapas no navegador principal.')+'</p>':''}
  <div class="cpActions">${actions}</div></article>`;
 }
 function campaignsPage(){
@@ -75,13 +86,15 @@ function campaignsPage(){
  return `<section class="cpDesk" id="cpDesk" aria-busy="${s.busy}">
  <div class="marketTitle"><h1>Campanhas</h1>${deskButton('reload','Atualizar')}</div>
  <div class="cpTabs">${nav('plan','Planejar')}${nav('mine','Minhas propostas',v?.mine.filter(x=>x.status!=='cancelled').length)}${owner?nav('review','Análise',v?.queue.length):''}</div>
- <p class="cpIntro">${t(s.offline?'Demonstração offline. Os dados são fictícios e somem ao fechar a página.':'Planejamento e análise estão disponíveis. A cobrança e a veiculação de campanhas pagas aguardam integração.')}</p>
+ ${s.offline?'<p>'+t('Demonstração offline. Os dados são fictícios e somem ao fechar a página.')+'</p>':''}
+ ${!review?deskTerms(v):''}
+ ${!review&&v&&!v.checkout?'<p class="cpIntro">'+t('A cobrança de campanhas está indisponível. Salvar ou enviar para análise é gratuito.')+'</p>':''}
  <div id="cpNote" role="status" class="${s.error?'cpError':''}">${esc(t(s.error||s.notice))}</div>
- ${s.tab==='plan'?planEditor(s.draft,s):
-  !v?(s.error?'':'<p>'+t('Carregando propostas…')+'</p>'):
+ ${!v?(s.error?'':'<p>'+t('Carregando propostas…')+'</p>'):
+  s.tab==='plan'?planEditor(s.draft,s):
   review&&!v.review?'<p>'+t('Confirme o acesso no Portal da equipe e atualize esta página.')+'</p>':
   `<div class="cpListIntro">${review?t('A aprovação não libera verba. As propostas são exibidas por ordem de envio.'):deskButton('new','Nova proposta','','primary')}</div>
-  <div class="cpList">${rows.length?rows.map(p=>planRow(p,review,v.canSubmit)).join(''):'<p>'+t(review?'Nenhuma proposta aguardando análise.':'Nenhuma proposta salva.')+'</p>'}</div>`}
+  <div class="cpList">${rows.length?rows.map(p=>planRow(p,review,v)).join(''):'<p>'+t(review?'Nenhuma proposta aguardando análise.':'Nenhuma proposta salva.')+'</p>'}</div>`}
  </section>`;
 }
 function bindCampaignDesk(){
@@ -94,8 +107,8 @@ function bindCampaignDesk(){
   const node=$('#cpNote');if(live()&&node){node.textContent=t(text);node.className=error?'cpError':''}
  };
  const reload=async()=>{
-   const attempt=s.loading=Symbol();
-   try{const data=await api('campaigns');if(live()&&attempt===s.loading){s.data=data;if(s.tab!=='plan')repaint()}}
+   const attempt=s.loading=Symbol();if(s.error)report('');
+   try{const data=await api('campaigns');if(live()&&attempt===s.loading){s.data=data;repaint()}}
    catch(e){if(live()&&attempt===s.loading)report(e.message,true)}
    finally{if(attempt===s.loading)s.loading=0}
  };
@@ -111,44 +124,89 @@ function bindCampaignDesk(){
   }catch(e){if(live())report(e.message,true)}
   finally{s.busy=false;if(live())repaint()}
  };
+ let places=null,quoteKey='',timer,error='';
  const update=()=>{
-  const q=campaignSplit(campaignInput(d.budget),+d.slots);
-  $('#cpMini').innerHTML=q?t('Por participação confirmada')+planCoin(q.coins):t('Confira a verba e o número de vagas.');
-  $('#cpMinAge').textContent=d.kind==='ad'?'16+':'18+';
-  $('#cpValues').innerHTML=planPreview(d);
-  $('#cpRateLabel').textContent=d.rate+'%';
-  $('#cpCount').textContent=q?num(Math.floor(+d.slots*d.rate/100))+' / '+num(d.slots)+' '+t('vagas'):'';
+   const task=d.kind!=='ad',cents=campaignInput(d.budget),minutes=+d.minutes;
+   const field=el.querySelector('input[name="minutes"]');
+   field.closest('label').hidden=!task;field.disabled=!task;
+   const key=[d.kind,cents,minutes].join('/');
+   if(key!==quoteKey){
+    quoteKey=key;clearTimeout(timer);places=null;error='';
+    if(task){
+      if(!Number.isSafeInteger(cents)||cents<5||cents>100000000||!Number.isInteger(minutes)||minutes<1||minutes>120){
+        error='Revise o tempo por pessoa, a verba e as vagas da proposta.';
+      }else timer=setTimeout(async()=>{
+        if(!live()||!el.isConnected||key!==quoteKey)return;
+        try{
+          const value=await api('campaigns',{action:'estimate',kind:d.kind,cents,minutes});
+          if(!live()||!el.isConnected||key!==quoteKey)return;
+          if(!Number.isSafeInteger(value.places)||value.places<0)throw Error(t('Atualize para tentar de novo.'));
+          places=value.places;
+        }catch(e){
+          if(!live()||!el.isConnected||key!==quoteKey)return;
+          error=e.message;
+        }
+        update();
+      },430);
+    }
+   }
+   const slots=+d.slots;
+   const valid=Number.isSafeInteger(cents)&&cents>=5&&cents<=100000000&&Number.isInteger(slots)&&slots>=1&&slots<=1000000&&(!task||places>=slots);
+   el.querySelector('#cpValues').innerHTML=planPreview(d,places,error);
+   el.querySelector('#cpMini').innerHTML=task?(error?esc(t(error)):places>0?`<span>${t('Vagas recomendadas')} · <b>${num(places)}</b></span>${deskButton('apply','Usar recomendação')}`:t(places===0?'Aumente a verba para cobrir pelo menos uma vaga.':'Calculando vagas…')):'';
+   el.querySelector('#cpRateLabel').textContent=d.rate+'%';
+   el.querySelector('#cpCount').textContent=valid?num(Math.floor(slots*d.rate/100))+' / '+num(slots)+' '+t('vagas'):'';
+   el.querySelector('button[type="submit"]').disabled=!valid;
  };
- if(s.tab==='plan'&&$('#cpForm')){
+ if(s.tab==='plan'&&s.data&&$('#cpForm')){
   update();
   el.addEventListener('input',e=>{
-   if(Object.hasOwn(d,e.target.name)&&!['revision','id'].includes(e.target.name)){d[e.target.name]=e.target.value;update()}
+    if(Object.hasOwn(d,e.target.name)&&!['revision','id'].includes(e.target.name)){
+      d[e.target.name]=e.target.value;
+      if(!['title','brand','days'].includes(e.target.name))update();
+    }
   });
   $('#cpForm').addEventListener('submit',e=>{
-   e.preventDefault();if(s.busy)return;
+   e.preventDefault();if(s.busy||el.querySelector('button[type="submit"]').disabled)return;
    const cents=campaignInput(d.budget),slots=+d.slots;
-   if(!campaignSplit(cents,slots))return report('Confira a verba e o número de vagas.',true);
-   save({action:'save',id:d.id,revision:d.revision,brand:d.brand.trim(),title:d.title.trim(),kind:d.kind,cents,slots,days:+d.days});
+   save({action:'save',id:d.id,revision:d.revision,brand:d.brand.trim(),title:d.title.trim(),kind:d.kind,cents,slots,days:+d.days,minutes:d.kind==='ad'?0:+d.minutes});
   });
  }
+ const pay=p=>{
+  if(!p||s.offline||!s.data?.checkout)return;
+  const text=p.sku?p.name+' · '+t('Válido por 30 dias. Sem renovação automática.'):p.title+' · '+num(p.slots)+' '+t('vagas');
+  confirmBox('Continuar para o pagamento?',text+' · '+reais(p.cents),async()=>{
+    if(!live()||s.busy||!el.isConnected)return;
+    s.busy=true;el.setAttribute('aria-busy','true');
+    try{
+      const result=await api('order',{sku:p.sku||'campaign:'+p.id,cost:p.cents});
+      if(!result.url?.startsWith('https://checkout.stripe.com/'))throw Error(t('Checkout indisponível.'));
+      if(live())location.assign(result.url);
+    }catch(e){if(live())report(e.message,true)}
+    finally{s.busy=false;el.setAttribute('aria-busy','false')}
+  });
+ };
  el.addEventListener('click',e=>{
   const btn=e.target.closest('button[data-cp]');if(!btn||s.busy||!live())return;
   const {cp:a,key}=btn.dataset;
   report('');
-  if(a==='reload'){if(s.tab==='plan'){update();report('Os valores da simulação foram atualizados.')}reload();return}
+  if(a==='apply'&&places>0){d.slots=places;el.querySelector('[name=slots]').value=places;update();return}
+  if(a==='subscribe'){pay(s.data?.offers.find(q=>q.sku===key));return}
+  if(a==='reload'){reload();return}
   if(a==='tab'){s.tab=key;if(key==='review')s.data=null;repaint();return}
   if(a==='clear'||a==='new'){s.tab='plan';s.draft=newPlanDraft();repaint();return}
   const p=(s.tab==='review'?s.data?.queue:s.data?.mine)?.find(r=>r.id===key);
   if(!p)return;
+  if(a==='pay'){pay(p);return}
   if(a==='edit'){
-   s.draft={id:p.id,revision:p.revision,brand:p.brand,title:p.title,kind:p.kind,slots:p.slots,budget:(p.cents/100).toFixed(2).replace('.',','),days:p.days,rate:100};
+   s.draft={id:p.id,revision:p.revision,brand:p.brand,title:p.title,kind:p.kind,slots:p.slots,budget:(p.cents/100).toFixed(2).replace('.',','),days:p.days,minutes:p.minutes||5,rate:100};
    s.tab='plan';repaint();return
   }
   if(!['submit','cancel','approve','decline'].includes(a))return;
   const question={submit:'Enviar esta proposta para análise?',cancel:'Arquivar esta proposta?',approve:'Aprovar a proposta sem liberar pagamento?',decline:'Devolver a proposta para revisão?'}[a];
   confirmBox(question,p.brand+' · '+p.title+' · '+reais(p.cents),()=>save({action:a,id:p.id,revision:p.revision}));
  });
- if(s.tab!=='plan'&&!s.data&&!s.error&&!s.busy&&!s.loading)reload();
+ if(!s.data&&!s.error&&!s.busy&&!s.loading)reload();
 }
 function walletEnrollment(s,tab){
  const tasks=tab!=='ad';
@@ -164,6 +222,7 @@ function walletEnrollment(s,tab){
 function pendingInvites(s,tab){
  const items=(s.invitations||[]).filter(x=>x.kind===tab),pending=(s.waiting||[]).filter(x=>x.kind===tab);
  return items.map(p=>`<article class="cpInvites"><small data-raw>${esc(p.brand)}</small><b data-raw>${esc(p.title)}</b>
+ ${p.minutes?`<p>${t('Tempo estimado')} · ${num(p.minutes)} min</p>`:''}
  <div class="cpLine">${t('Recompensa por conclusão')}${coinTag(p.amount)}</div>
  <p>${t('Até')} ${esc(new Date(p.ends).toLocaleString(state.lang,{timeZone:'America/Sao_Paulo'}))} · ${t('Horário de Brasília')}</p>
  <p>${t('Aceitar não gera crédito. A atividade precisa ser confirmada pelo patrocinador. Recusar não altera a cota.')}</p>
@@ -217,38 +276,6 @@ Object.assign(translations,{
  "Financiada": [
   "Funded",
   "Financiada"
- ],
- "Use até R$ 1 milhão, de 1 a 1 milhão de vagas e ao menos R$ 0,05 por vaga.": [
-  "Use up to R$1 million, 1 to 1 million slots and at least R$0.05 per slot.",
-  "Usa hasta un millón de reales, de 1 a un millón de plazas y al menos R$ 0,05 por plaza."
- ],
- "Por participação confirmada": [
-  "Per confirmed activity",
-  "Por participación confirmada"
- ],
- "Equivale na loja a": [
-  "Store value",
-  "Valor en la tienda"
- ],
- "Valor distribuído": [
-  "Allocated budget",
-  "Importe distribuido"
- ],
- "Participantes": [
-  "Participants",
-  "Participantes"
- ],
- "Sem distribuição": [
-  "Unallocated",
-  "Sin distribuir"
- ],
- "Total de moedas": [
-  "Total coins",
-  "Total de monedas"
- ],
- "Vagas sem conclusão e frações de R$ 0,05 ficam sem distribuição.": [
-  "Unused slots and amounts below the R$0.05 increment remain unallocated.",
-  "Las plazas no completadas y las fracciones de R$ 0,05 quedan sin distribuir."
  ],
  "Anúncio": [
   "Ad",
@@ -366,10 +393,6 @@ Object.assign(translations,{
   "Review",
   "Revisión"
  ],
- "Planejamento e análise estão disponíveis. A cobrança e a veiculação de campanhas pagas aguardam integração.": [
-  "Planning and review are available. Billing and paid delivery are pending integration.",
-  "La planificación y la revisión están disponibles. El cobro y la difusión de campañas pagadas esperan la integración."
- ],
  "Carregando propostas…": [
   "Loading proposals…",
   "Cargando propuestas…"
@@ -417,10 +440,6 @@ Object.assign(translations,{
  "Confira a verba e o número de vagas.": [
   "Check budget and slot count.",
   "Comprueba el presupuesto y las plazas."
- ],
- "Os valores da simulação foram atualizados.": [
-  "Estimates updated.",
-  "Simulación actualizada."
  ],
  "Enviar esta proposta para análise?": [
   "Submit for review?",
@@ -502,4 +521,133 @@ Object.assign(translations,{
   "Preferences and invitations updated.",
   "Preferencias e invitaciones actualizadas."
  ]
+});
+
+Object.assign(translations,{
+ "Use suas moedas apenas na Alvynera. Não é possível sacar ou trocar por dinheiro.": [
+  "Use your coins only on Alvynera. You cannot withdraw them or exchange them for money.",
+  "Usa tus monedas solo en Alvynera. No puedes retirarlas ni cambiarlas por dinero."
+ ],
+ "Como funcionam as recompensas?": [
+  "How do rewards work?",
+  "¿Cómo funcionan las recompensas?"
+ ],
+ "Veja a recompensa no convite. As moedas ficam disponíveis após a conclusão confirmada.": [
+  "Check the reward in the invitation. Coins become available once completion is confirmed.",
+  "Consulta la recompensa en la invitación. Las monedas estarán disponibles al confirmar la actividad."
+ ],
+ "Vagas recomendadas": [
+  "Recommended places",
+  "Plazas recomendadas"
+ ],
+ "Vagas planejadas": [
+  "Planned places",
+  "Plazas previstas"
+ ],
+ "Tempo estimado": [
+  "Estimated time",
+  "Tiempo estimado"
+ ],
+ "Verba total": [
+  "Total budget",
+  "Presupuesto total"
+ ],
+ "Alcance estimado": [
+  "Estimated reach",
+  "Alcance estimado"
+ ],
+ "Usar recomendação": [
+  "Use recommendation",
+  "Usar recomendación"
+ ],
+ "Revise o tempo por pessoa, a verba e as vagas da proposta.": [
+  "Check the time per person, budget and number of places.",
+  "Revisa el tiempo por persona, el presupuesto y las plazas."
+ ],
+ "Reduza as vagas ou aumente a verba para manter a recompensa mínima.": [
+  "Reduce places or increase the budget to meet the minimum reward.",
+  "Reduce las plazas o aumenta el presupuesto para mantener la recompensa mínima."
+ ],
+ "Calculando vagas…": [
+  "Calculating places…",
+  "Calculando plazas…"
+ ],
+ "Minutos por pessoa": [
+  "Minutes per person",
+  "Minutos por persona"
+ ],
+ "Aumente a verba para cobrir pelo menos uma vaga.": [
+  "Increase the budget to cover at least one place.",
+  "Aumenta el presupuesto para cubrir al menos una plaza."
+ ],
+ "O cálculo considera a verba e o tempo por pessoa. A seleção depende do público elegível e não garante respostas.": [
+  "The estimate uses your budget and time per person. Selection depends on the eligible audience. Responses are not guaranteed.",
+  "El cálculo considera el presupuesto y el tiempo por persona. La selección depende del público elegible y no garantiza respuestas."
+ ],
+ "A quantidade de convites depende do público elegível.": [
+  "Invitations depend on the eligible audience.",
+  "Las invitaciones dependen del público elegible."
+ ],
+ "Business ativo": [
+  "Business active",
+  "Business activo"
+ ],
+ "Válido até": [
+  "Valid until",
+  "Válido hasta"
+ ],
+ "A verba de cada campanha é cobrada separadamente.": [
+  "Each campaign budget is billed separately.",
+  "El presupuesto de cada campaña se cobra por separado."
+ ],
+ "Missões e pesquisas exigem Business": [
+  "Missions and surveys require Business",
+  "Las misiones y encuestas requieren Business"
+ ],
+ "Missões e pesquisas exigem uma assinatura Business ativa.": [
+  "Missions and surveys require an active Business subscription.",
+  "Las misiones y encuestas requieren una suscripción Business activa."
+ ],
+ "A assinatura é de quem contrata. Participar por convite é gratuito.": [
+  "The sponsor needs a subscription. Invited participants join for free.",
+  "Quien contrata necesita una suscripción. Participar por invitación es gratis."
+ ],
+ "A cobrança de campanhas está indisponível. Salvar ou enviar para análise é gratuito.": [
+  "Campaign billing is unavailable. Saving and submitting for review are free.",
+  "El cobro de campañas no está disponible. Guardar y enviar a revisión es gratis."
+ ],
+ "Pagar campanha": [
+  "Pay for campaign",
+  "Pagar campaña"
+ ],
+ "Retomar pagamento": [
+  "Resume payment",
+  "Reanudar pago"
+ ],
+ "Continuar para o pagamento?": [
+  "Continue to payment?",
+  "¿Continuar al pago?"
+ ],
+ "Checkout indisponível.": [
+  "Checkout unavailable.",
+  "Pago no disponible."
+ ],
+ "Atualize para tentar de novo.": [
+  "Refresh to try again.",
+  "Actualiza para volver a intentarlo."
+ ],
+ "Expirado": [
+  "Expired",
+  "Caducado"
+ ],
+ "Ainda não há participantes elegíveis suficientes para essas vagas. Nenhuma cobrança foi iniciada.": [
+  "There are not enough eligible participants for these places yet. No payment was started.",
+  "Aún no hay suficientes participantes que cumplan los requisitos. No se inició el cobro."
+ ]
+});
+Object.assign(translations,{
+ "Confira o pedido em Financeiro antes de arquivar a campanha.":["Check your order in Billing before archiving the campaign.","Consulta el pedido en Finanzas antes de archivar la campaña."],
+ "Checkout em preparação.":["Preparing checkout.","Preparando el pago."],
+ "Pedido em conciliação. Não faça outro pagamento.":["Payment under review. Do not pay again.","Pago en revisión. No vuelvas a pagar."],
+ "Pagamentos de campanhas indisponíveis.":["Campaign payments unavailable.","Pagos de campañas no disponibles."]
 });

@@ -264,7 +264,7 @@ function shopHome(){
 }
 function priceBlock(p){
   if(!p.price)return '<b class="mint">Grátis</b>';
-  return `<div class="priceBlock"><b>${p.coinsOnly?t('Só moedas'):reais(p.price)}</b><span>${p.coinsOnly?'':t('ou')+' '}${coinTag(p.price)}</span></div>`;
+  return `<div class="priceBlock">${coinTag(p.price)}<span>${t(p.coinsOnly?'Só moedas':'moedas')}</span></div>`;
 }
 
 function artwork(p,detail=false){
@@ -528,7 +528,6 @@ async function reviewOffer(p){
     <small>${esc(p.filename)} · ${Math.ceil(p.size/1024)} KB</small>${content}
     <label>Decisão<select name="decision"><option value="hold">Escolha uma ação</option><option value="approve">Aprovar e publicar</option><option value="reject">Recusar</option></select></label>
     <label>Preço em moedas<input name="price" type="number" min="1" max="1000000" step="1"></label>
-    <small id="converted"></small>
     <label class="clip"><input type="checkbox" name="pure">Só moedas</label>
     <label>Motivo ou orientação<textarea name="note" rows="2" maxlength="240"></textarea></label>`,'Confirmar',async d=>{
       const decision=d.get('decision'),price=Number(d.get('price')),approve=decision==='approve';
@@ -536,7 +535,6 @@ async function reviewOffer(p){
       try{await api('review',{id:p.id,approve,price,coinsOnly:d.has('pure'),note:d.get('note')});modal.close();await refreshStore();toast(approve?'Produto publicado.':'Produto recusado.')}
       catch(e){toast(e.message,true)}
     });
-  $('[name=price]').oninput=e=>$('#converted').textContent=reais(Number(e.target.value));
 }
 function storeAction(a,v,b){
   if(!state.store)return false;

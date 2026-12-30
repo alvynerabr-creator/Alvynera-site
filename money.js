@@ -89,14 +89,12 @@ function walletPage(){
  if(walletOwner!==session.vaultId){walletOwner=session.vaultId;walletTab='ad';ledgerFilter='all'}
  return `<div class="alvWallet"><div class="marketTitle"><h1>Moedas</h1>${actionBtn('sync','Atualizar','RotateCcw')}</div>
    <div class="alvBalance"><div><span>Saldo disponível</span><div>${coinTag(w.balance)}</div>
-   <p>100 moedas equivalem a R$ 1,00 na loja. Sem saque.</p></div>
-   <div><b>${reais(w.balance)}</b><small>Equivalência na loja</small></div></div>
+   <p>Use suas moedas apenas na Alvynera. Não é possível sacar ou trocar por dinheiro.</p></div></div>
    ${!usable()?`<div class="alvNotice"><span>${gateMessage()}</span>${openAccount()}</div>`:''}
    ${walletCampaigns()}
    ${session.sponsorship?.enrolled&&(!session.sponsorship.ads||session.sponsorship.paused)&&!session.restriction?actionBtn('campaignOptOut','Parar todos os novos convites','','','btn'):''}
-   ${session.sponsorship?.sixteen?`<details class="alvRules"><summary>Como as moedas são calculadas?</summary>
-    <p>Em campanhas diretas, 40% do valor por participação vira moedas e 60% fica com a Alvynera.</p>
-    <p>Por exemplo, se o patrocinador pagar R$ 1,00 pela sua participação, você recebe 40 moedas. O valor varia por campanha.</p>
+   ${session.sponsorship?.sixteen?`<details class="alvRules"><summary>Como funcionam as recompensas?</summary>
+    <p>Veja a recompensa no convite. As moedas ficam disponíveis após a conclusão confirmada.</p>
     <p>Visitas, sequências e ações no chat não geram moedas.</p></details>`:''}
    ${walletLedger()}
    <div class="cpActions">${actionBtn('campaigns','Planejar campanha','Layers')}</div>
@@ -128,7 +126,7 @@ async function receiveSponsor(id){
 function financePage(){
  const bills=session.receipts||[],paid=session.summary;
  const status=!config.payments?'Aguardando ativação':band()==='adult'?'Disponível':'Exige conta adulta verificada';
- const billRows=bills.map(x=>`<div class="row"><div><b data-raw>${esc(x.title)}</b><small>${dateString(x.started)} · ${x.state==='refunded'?'Reembolsado':x.state==='paid'?'Confirmado':Date.now()-x.started>1860000?'A conferir':'Em aberto'}</small></div><span>${reais(x.cents)}</span>${x.state==='refunded'?'':x.state==='paid'?toolsBtn('ticket','Solicitar reembolso','','refund:'+x.id):actionBtn('verify','Conferir','',x.id)}</div>`).join('');
+ const billRows=bills.map(x=>`<div class="row"><div><b data-raw>${esc(x.title)}</b><small>${dateString(x.started)} · ${x.state==='expired'?'Expirado':x.state==='refunded'?'Reembolsado':x.state==='paid'?'Confirmado':Date.now()-x.started>1860000?'A conferir':'Em aberto'}</small></div><span>${reais(x.cents)}</span>${['expired','refunded'].includes(x.state)?'':x.state==='paid'?toolsBtn('ticket','Solicitar reembolso','','refund:'+x.id):actionBtn('verify','Conferir','',x.id)}</div>`).join('');
  return `<div class="marketTitle"><div><h1>Financeiro</h1><p>Pagamentos, assinatura e histórico de pedidos</p></div>${session.signed?actionBtn('sync','Atualizar','RotateCcw'):openAccount()}</div>
   <div class="accountGrid">
   <div><section class="surface financeCard">

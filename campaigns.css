@@ -65,3 +65,21 @@
 #cpMini{display:none}
 @media(max-width:960px){#cpMini{display:flex;background:#152d3a;border-radius:.8rem;padding:1rem;color:var(--mint);margin:1rem 0}}
 .cpDesk .cpMeter{width:100%;height:12px}
+
+.cpBusiness{margin-top:1rem;padding:.9rem 1.2rem;background:#112739;border:1px solid #9ee4eb33;border-radius:1rem}
+.cpBusiness>b{color:var(--cpMint)}
+.cpBusiness p{margin:.32rem 0}
+.cpKinds label input:disabled+span{color:#9baabd;opacity:.78}
+.cpKinds label input:disabled{cursor:not-allowed}
+.cpDesk [hidden],.cpDesk #cpMini:empty{display:none}
+.cpReward strong{color:var(--cpMint);font:700 clamp(2.2rem,5vw,3.4rem)/1.15 DM,system-ui;letter-spacing:-.03em}
+.cpReward .btn{margin-top:.5rem}
+.cpDesk #cpMini{flex-wrap:wrap;gap:.65rem}
+.cpDesk .cpError{color:#ffb6ad}
+.cpDesk button[disabled]{opacity:.6;cursor:not-allowed}
+.cpDesk .cpIntro{line-height:1.5}
+@media(max-width:960px){.cpDesk .cpReward .btn{display:none}}
+.alvWallet .alvBalance>div:only-child{display:grid;gap:.32rem;text-align:left;width:100%;min-width:0}
+.alvWallet .alvBalance>div:only-child p{line-height:1.5;margin:0;max-width:60ch}
+.alvWallet .alvBalance .coins{white-space:normal;overflow-wrap:anywhere}
+.alvWallet .alvBalance .coins svg{flex-shrink:0}
