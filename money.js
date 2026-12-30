@@ -55,20 +55,23 @@ function walletCampaigns(){
  const tabs=s.adult?Object.keys(rewardLabels):['ad'];
  if(!tabs.includes(walletTab))walletTab='ad';
  const ready=s.ready||[],rows=ready.filter(q=>q.kind===walletTab);
+ const invitations=pendingInvites(s,walletTab);
  const ads=walletTab==='ad',mission=walletTab==='mission';
  const empty=ads?'Sem anúncios pagos disponíveis.':mission?'Nenhuma missão disponível.':'Nenhuma pesquisa disponível.';
  const intro=ads?'Anúncios são opcionais. Você verá a recompensa antes de escolher assistir.':
    'Disponível por convite, com vagas e prazo definidos pelo patrocinador.';
  return `<section class="alvCampaigns"><div class="alvTabs" role="group" aria-label="${t('Campanhas')}">
-  ${tabs.map(k=>{const n=ready.filter(x=>x.kind===k).length;return `<button data-do="walletTab" data-v="${k}" aria-pressed="${walletTab===k}">${t(rewardLabels[k])}${n?' <b>'+n+'</b>':''}</button>`}).join('')}
+  ${tabs.map(k=>{const n=ready.concat(s.invitations||[]).filter(x=>x.kind===k).length;return `<button data-do="walletTab" data-v="${k}" aria-pressed="${walletTab===k}">${t(rewardLabels[k])}${n?' <b>'+n+'</b>':''}</button>`}).join('')}
   </div>
   <div class="alvPane" aria-live="polite">
+  ${invitations}
   ${rows.length?rows.map(q=>`<div class="alvPayout"><div><small>Participação confirmada</small><b data-raw>${esc(q.title)}</b></div>
     ${coinTag(q.amount)}${actionBtn('receiveSponsor','Receber','',q.id,'primary')}</div>`).join(''):
-    `<div class="alvEmpty"><b>${t(empty)}</b><p>${t(intro)}</p></div>`}
+    invitations?'':`<div class="alvEmpty"><b>${t(empty)}</b><p>${t(intro)}</p></div>`}
   ${ads?adBanner():`<div class="alvNotice">${icon('ShieldCheck')}<div><b>Participação a partir de 18 anos</b>
     <p>Exige autenticação em duas etapas, identidade e cartão verificados. Não envie documentos ou dados bancários pelo chat.</p>
     ${s.activities?'':'<p>Ative a autenticação em duas etapas em Segurança.</p>'}</div>${s.activities?'':actionBtn('campaignSecurity','Segurança','')}</div>`}
+  ${walletEnrollment(s,walletTab)}
   </div></section>`;
 }
 function walletLedger(){
@@ -90,11 +93,13 @@ function walletPage(){
    <div><b>${reais(w.balance)}</b><small>Equivalência na loja</small></div></div>
    ${!usable()?`<div class="alvNotice"><span>${gateMessage()}</span>${openAccount()}</div>`:''}
    ${walletCampaigns()}
+   ${session.sponsorship?.enrolled&&(!session.sponsorship.ads||session.sponsorship.paused)&&!session.restriction?actionBtn('campaignOptOut','Parar todos os novos convites','','','btn'):''}
    ${session.sponsorship?.sixteen?`<details class="alvRules"><summary>Como as moedas são calculadas?</summary>
     <p>Em campanhas diretas, 40% do valor por participação vira moedas e 60% fica com a Alvynera.</p>
     <p>Por exemplo, se o patrocinador pagar R$ 1,00 pela sua participação, você recebe 40 moedas. O valor varia por campanha.</p>
     <p>Visitas, sequências e ações no chat não geram moedas.</p></details>`:''}
    ${walletLedger()}
+   <div class="cpActions">${actionBtn('campaigns','Planejar campanha','Layers')}</div>
    ${usable()?`<div class="alvFoot">${actionBtn('promo','Usar cupom','Ticket')}${independence()?actionBtn('invites','Indicar amigos','Gift'):''}</div>`:''}
   </div>`;
 }

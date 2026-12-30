@@ -208,12 +208,20 @@ Em campanhas diretas, a verba é dividida pelo total de vagas. Cada bloco inteir
 
 As campanhas pagas estão desativadas. A carteira só mostra o botão de recebimento quando houver confirmação válida. Não há coleta de cartão ou documento na carteira. A faixa antiga de 13 a 16 anos não comprova a idade mínima de 16. Novas verificações etárias estão indisponíveis.
 
-### Antes de ativar pagamentos de campanhas
+### Como planejar e analisar
 
-1. Integrar a verificação de idade e obter confirmações de identidade e cartão por serviço autorizado, sem receber imagens ou números no chat.
-2. Validar o contrato e a permissão para uso das moedas no marketplace, inclusive as regras para adolescentes. Manter a prévia separada da publicidade real.
-3. Integrar a confirmação de verba, a seleção das contas convidadas e o comprovante de conclusão no servidor. Exibir o patrocinador, o valor e as condições antes da participação.
-4. Testar em ambiente de homologação a conciliação, expiração, estorno, repetição de eventos e limite total. Não confiar no temporizador do navegador para liberar moedas.
+1. Em **Explorar → [Campanhas](https://alvynerabr-creator.github.io/Alvynera-site/#campanhas)**, escolha anúncio, missão ou pesquisa. Informe marca, título público, verba, vagas e duração. Simule quantas pessoas concluem a atividade. Essa porcentagem é apenas uma estimativa local.
+2. Salve o rascunho na sua conta. A área **Minhas propostas** permite editar, arquivar e enviar à análise. Cada conta pode manter até 20 propostas abertas. A duração vai de 1 a 90 dias, com verba de até R$ 1 milhão, no máximo 1 milhão de vagas e no mínimo R$ 0,05 por vaga. Esses limites de cadastro não representam capacidade de entrega.
+3. O envio exige conta adulta, e-mail e telefone confirmados, autenticador e navegador principal. O fundador confirma o acesso no portal da equipe e abre **Analisar campanhas → Análise**. Ele pode aprovar ou devolver a proposta de outra conta para revisão. A aprovação deixa a proposta aguardando pagamento. Uma proposta não pode ser aprovada pelo próprio autor.
+4. Na carteira, **Preferências de convites** permite adesão por 30 dias no navegador principal, com uma inscrição por conta e por navegador. É possível interromper novos convites. Missões e pesquisas exigem a confirmação de identidade e cartão. Um convite mostra a marca, a recompensa e o prazo antes da decisão. Recusar mantém a cota. Aceitar não gera moedas.
+5. A seleção considera apenas inscrições vigentes existentes até o envio da proposta. Quando houver financiamento confirmado, a seleção aleatória será feita uma única vez. O patrocinador fica de fora. Não há reposição automática nem divulgação da lista de participantes à empresa. O painel informa totais de convites e resgates.
+
+### Integrações ainda pendentes
+
+1. Integrar verificação de idade, identidade e cartão por serviço autorizado, sem receber imagens ou números no chat. As verificações anteriores de idade permanecem válidas.
+2. Validar o contrato de publicidade, a permissão de uso das moedas no marketplace e as condições para adolescentes. Manter a prévia separada da publicidade real.
+3. Conectar pagamentos, criativos, entrega e confirmação da atividade. Só aceitar resultados autenticados no servidor, vinculados à proposta, conta e comprovante corretos. Não aceitar valores de recompensa informados pelo cliente.
+4. Testar a carga, conciliação, expiração, estorno e repetição de eventos com o fornecedor antes de habilitar qualquer cobrança.
 
 Nas vendas de produtos enviados a partir da versão 0.12, a loja retira 10% do preço em moedas de circulação, arredondando a retenção para baixo. Um produto de 150 moedas credita 135 ao vendedor. O desconto não incide sobre envios anteriores. Saldos, preços de assinaturas e itens já comprados foram preservados.
 

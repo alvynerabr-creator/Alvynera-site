@@ -2,6 +2,8 @@
 
 [Chat](https://alvynerabr-creator.github.io/Alvynera-site/) · [Entrar](https://alvynerabr-creator.github.io/Alvynera-site/#entrar) · [Loja](https://alvynerabr-creator.github.io/Alvynera-site/#loja) · [Planos](https://alvynerabr-creator.github.io/Alvynera-site/#planos) · [ALV Pulse](https://alvynerabr-creator.github.io/Alvynera-site/#apoio) · [Fórum](https://alvynerabr-creator.github.io/Alvynera-site/#forum)
 
+[Campanhas](https://alvynerabr-creator.github.io/Alvynera-site/#campanhas) permite simular a distribuição de verba e salvar propostas. A revisão interna não efetua cobranças. Confira o [fluxo de análise e convites](contas/README.md#como-planejar-e-analisar).
+
 [Moedas](https://alvynerabr-creator.github.io/Alvynera-site/#moedas) reúne saldo, extrato e campanhas opcionais após o login. A prévia de 30 segundos só dá um ponto de teste de chat. As [campanhas pagas](contas/README.md#campanhas-e-carteira) aguardam integração.
 
 **Procurar chat** e **Biblioteca** ficam no menu lateral. **[Explorar](https://alvynerabr-creator.github.io/Alvynera-site/#explorar)** reúne a comunidade, a coleção, a loja e os pagamentos. A cota fica acima do perfil. No modo visitante, toque em Pulse para ver os limites. Configurações abre em tela cheia e mantém o rascunho ao voltar.

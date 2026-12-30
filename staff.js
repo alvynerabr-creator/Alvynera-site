@@ -57,7 +57,7 @@ function staffPortal(){
 const staffStat=(value,label)=>`<div class="staffStat"><strong>${esc(String(value))}</strong><span>${esc(label)}</span></div>`;
 function founderHome(data){
  if(!session.founder)return '';
- return ownerPanel(data)+`<details class="surface staffGuide"><summary>O que falta na plataforma</summary>
+ return actionBtn('campaigns','Analisar campanhas','Layers')+ownerPanel(data)+`<details class="surface staffGuide"><summary>O que falta na plataforma</summary>
  <p>Consulte o plano de trabalho para acompanhar as integrações de modelos, os pagamentos, a verificação de idade e os personagens.</p>
  <a class="link" href="https://github.com/alvynerabr-creator/Alvynera-site/blob/main/contas/PLANO.md" target="_blank" rel="noopener noreferrer">Abrir plano de trabalho</a></details>`;
 }

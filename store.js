@@ -74,7 +74,7 @@ const allItems=()=>[...catalog,...community];
 const product=k=>allItems().find(p=>p.key===k);
 const entitled=p=>p.mine||wallet().items.includes(p.key)||!!(p.minPlan&&planId()>=p.minPlan&&!p.coinsOnly);
 const categories=['Tudo',...offerKinds,'Curtidos','Meus itens'];
-const shopLinks={explore:'#explorar',profile:'#perfil',forum:'#forum',visibility:'#privacidade',login:'#entrar',security:'#seguranca',hub:'#biblioteca',preferences:'#configuracoes',achievements:'#conquistas',badges:'#insignias',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',plans:'#planos',publish:'#publicar',admin:'#admin'};
+const shopLinks={explore:'#explorar',profile:'#perfil',forum:'#forum',visibility:'#privacidade',login:'#entrar',security:'#seguranca',hub:'#biblioteca',preferences:'#configuracoes',achievements:'#conquistas',badges:'#insignias',titles:'#titulos',account:'#conta',finance:'#financeiro',limits:'#cota',pulse:'#apoio',market:'#loja',frames:'#molduras',wallet:'#moedas',campaigns:'#campanhas',plans:'#planos',publish:'#publicar',admin:'#admin'};
 const loginLink=()=>openAccount();
 const external=(section,label)=>`<a class="primary" target="_top" href="${esc(salesOrigin())}/${section}">${label} ${icon('ArrowRight')}</a>`;
 function initStore(){
@@ -177,7 +177,7 @@ async function refreshStore(alreadyChecked=false){
   if(unlocking)return;
   applyPlan();side();header();resize();if(!shopTab)render();
   if(shopTab==='login'&&!onSite)return;
-  if(shopTab&&!(shopTab==='hub'&&(hubTab==='visibility'||$('#market')?.matches(':focus-within')))&&!$('#sellerForm')?.matches(':focus-within')&&!$('#sellerForm')?.dataset.dirty&&!$('#shopSearch')?.matches(':focus'))shopView();
+  if(shopTab&&!(shopTab==='campaigns'&&$('#cpForm')?.matches(':focus-within'))&&!(shopTab==='hub'&&(hubTab==='visibility'||$('#market')?.matches(':focus-within')))&&!$('#sellerForm')?.matches(':focus-within')&&!$('#sellerForm')?.dataset.dirty&&!$('#shopSearch')?.matches(':focus'))shopView();
 }
 function applyPlan(){
   ensureModel();
@@ -209,6 +209,8 @@ function exitShop(){
 }
 function enterShop(tab,section=''){
   tab=destination(tab);
+  if(tab==='campaigns'&&shopTab!=='campaigns'&&currentDesk)currentDesk.data=null;
+  if(tab==='login')currentDesk=null;
   if(tab==='security')return openHub('security');
   if(rec)return toast('Finalize o áudio primeiro.',true);
   if(tab==='admin')lastStaffSection=section;
@@ -217,7 +219,7 @@ function enterShop(tab,section=''){
   side();if(isGuest())header();shopView();$('#market').scrollTop=0;
 }
 function shopView(){
-  const names={explore:'Explorar',profile:'Perfil',forum:'Fórum',login:'Entrar',hub:isSettingsHub()?hubPages[hubTab][0]:'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',publish:'Publicar',admin:staffPanelName()};
+  const names={explore:'Explorar',profile:'Perfil',forum:'Fórum',login:'Entrar',hub:isSettingsHub()?hubPages[hubTab][0]:'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',campaigns:'Campanhas',publish:'Publicar',admin:staffPanelName()};
   document.title='Alvynera — '+t(names[shopTab]);
   $('#market').classList.toggle('loginPage',shopTab==='login');
   const top=session.signed?`<div class="marketBar">
@@ -235,9 +237,10 @@ function shopView(){
      ${session.signed?sectionTabs(names):''}
      ${accountError&&(shopTab!=='login'||config.host)?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
      ${serverState?.maintenance&&['market','plans','wallet','finance','publish','limits','frames','pulse'].includes(shopTab)?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
-     ${({explore:explorePage,profile:profilePage,forum:forumPage,login:accountPanel,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:()=>settingsLayout('account',identityPage()),finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,publish:publishPage,admin:adminPage})[shopTab]()}
+     ${({explore:explorePage,profile:profilePage,forum:forumPage,login:accountPanel,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:()=>settingsLayout('account',identityPage()),finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,campaigns:campaignsPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);
   if(shopTab==='hub'){hubEvents();if(hubTab==='visibility')bindVisibility()}
+  if(shopTab==='campaigns')bindCampaignDesk();
   if(shopTab==='forum')bindForum();
   if(shopTab==='admin'&&session.staff?.job)bindStaffPortal();
   if(shopTab==='frames')bindFrames();
@@ -543,6 +546,8 @@ function storeAction(a,v,b){
     case 'syncBadges':syncCollection(b);break;
     case 'testPlans':testPlans();break;
     case 'explore':case 'profile':case 'badges':case 'frames':case 'finance':case 'market':case 'plans':case 'wallet':case 'publish':case 'admin':enterShop(a);break;
+    case 'campaigns':enterShop('campaigns');break;
+    case 'campaignOptIn':case 'campaignOptOut':case 'campaignSkip':case 'campaignAccept':replyCampaign(a,v);break;
     case 'sync':refreshStore();break;
     case 'saveListing':saveDraftOffer(sellerValues()).then(ok=>{if(ok)shopView()}).catch(error);break;
     case 'dropDraft':confirmBox('Excluir rascunho','O arquivo do rascunho será removido.',async()=>{delete bank().pendingForm;await save();shopView()});break;

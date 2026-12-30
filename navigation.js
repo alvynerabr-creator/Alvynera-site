@@ -96,6 +96,6 @@ function explorePage(){
     ['achievements','Award','Conquistas','c0'],['badges','Gem','Insígnias','c3'],['titles','Stars','Títulos','c2']
   ])+group('Loja e pagamentos',[
     ['market','Store','Loja','c3'],['frames','CircleUserRound','Molduras','c2'],
-    ['wallet','Coins','Moedas','c0'],plansLink,['finance','WalletCards','Financeiro','c1']
+    ['wallet','Coins','Moedas','c0'],plansLink,['finance','WalletCards','Financeiro','c1'],['campaigns','Layers','Campanhas','c3']
   ]);
 }
