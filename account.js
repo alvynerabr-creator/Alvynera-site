@@ -45,7 +45,7 @@ function identityPage(){
     <div class="memberIntro">${avatar()}<div class="fit"><b class="block fit" data-raw>${esc(user())}</b>${session.staff?.job?`<small class="mint" data-raw>${esc(session.staff.job)} · ${session.staff.role}</small>`:''}</div><div class="spacer"></div>${actionBtn('profile','Perfil','UserRound')}</div>
     <div class="accountGrid">
       <div>${!me?'':
-      `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>Conta conectada · ${t(ageLabel[me.ageClass]||ageBands[me.band])}</b></div>
+      `<div class="surface"><div class="flex">${icon('ShieldCheck','mint')}<b>${t('Conta conectada')} · ${t(ageLabel[me.ageClass]||ageBands[me.band])}</b></div>
        <p>${({child:'Chat supervisionado. Sem personagens, anúncios, compras ou vendas.',teen:'Proteção reforçada. Personagens e publicação dependem de autorização. Cada compra precisa de aprovação.',seventeen:'Uso independente e personagens com proteção juvenil. Compras com moedas precisam de autorização familiar.',adult:'Uso independente. Controle as permissões da família e as preferências dos personagens.'})[band()]}</p>
        ${me.characters?`<div class="row"><span>Mostrar personagens</span>${actionBtn('toggleCharacters',state.characters===false?'Ativar':'Ocultar','')}</div>`:''}
        </div>`}

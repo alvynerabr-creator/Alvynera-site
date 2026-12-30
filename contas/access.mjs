@@ -81,7 +81,7 @@ function page(path,base,phone){
  const entry=path!=='/auth/protecao';
  const card='<section id="card">Preparando acesso…</section>',notice='<div id="notice" role="alert"></div>';
  const screen=entry?`<header><a href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span id="backChat">Voltar ao chat</span></a>
-   ${path==='/auth/entrar'?'<select id="language" aria-label="Idioma"><option value="pt-BR">PT</option><option value="en">EN</option><option value="es">ES</option></select>':''}</header>
+   ${path==='/auth/entrar'?'<select id="language" aria-label="Idioma"><option value="auto">Automático</option><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="es">Español</option><option value="zh-CN">简体中文</option><option value="ru">Русский</option><option value="ar">العربية</option></select>':''}</header>
    <main><span class="mark"><img src="/assets/logo.png" alt="Alvynera"></span>${notice}${card}</main>`:
    `<main><a class="brand" href="/"><img src="/assets/logo.png" alt="">Alvynera</a>${card}${notice}<a class="back" href="/">Voltar para a Alvynera</a></main>`;
  return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alvynera · Conta</title><link rel="stylesheet" href="/auth/ui.css"><script defer src="/auth/ui.js"></script><body class="${entry?'entry':phone?'security phonePage':'security'}">${screen}</body></html>`,{headers:{...headers,'content-type':'text/html; charset=utf-8'}});

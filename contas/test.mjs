@@ -42,13 +42,17 @@ const readMail=(kind='plain')=>{
  assert.equal(mailLanguage(new Headers({'Accept-Language':'fr,en-GB;q=0.8,es;q=0'})),'en');
  assert.equal(mailLanguage(new Headers({'Accept-Language':'es','x-alv-language':'pt-BR'})),'pt-BR');
  assert.equal(mailLanguage(new Headers({'x-alv-language':'__proto__'})),'pt-BR');
- for(const [locale,clue] of [['pt-BR','Válido por 5 minutos'],['es','Válido durante 5 minutos'],['en','Valid for 5 minutes']]){
+ for(const [region,key] of [['zh-Hans-CN','zh-CN'],['ar-EG','ar'],['ru-RU','ru']]){
+   assert.equal(mailLanguage(new Headers({'Accept-Language':region})),key);
+   assert.equal(mailLanguage(new Headers({'x-alv-language':key,'Accept-Language':'en'})),key);
+ }
+ for(const [locale,clue] of [['zh-CN','验证码 5 分钟内有效'],['ru','Код действует 5 минут'],['ar','الرمز صالح لمدة 5 دقائق'],['pt-BR','Válido por 5 minutos'],['es','Válido durante 5 minutos'],['en','Valid for 5 minutes']]){
    const titles=new Set();
    for(const purpose of ['contact','login','enable','change','notice']){
      const {html,text,subject,attachments}=renderMail(purpose,locale,'012345');
      titles.add(subject);
      assert(!subject.includes('012345'));
-     assert(html.includes('<html lang="'+locale+'">'));
+     assert(html.includes('<html lang="'+locale+'"'+(locale==='ar'?' dir="rtl"':'')+'>'));
      assert.doesNotMatch(html,/<script|onclick|https?:|href=|<form/i);
      assert.equal(attachments.length,purpose==='notice'?2:3);
      for(const a of attachments){

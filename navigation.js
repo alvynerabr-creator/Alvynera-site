@@ -20,7 +20,7 @@ function publicHeader(){
   return `${home}
     <div class="visitorActions">
       <label class="languagePicker">${icon('Globe')}<span>${state.lang.slice(0,2).toUpperCase()}</span>${icon('ChevronDown')}
-        <select id="visitorLang" aria-label="${t('Idioma')}">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${state.lang===v?'selected':''}>${l}</option>`).join('')}</select>
+        <select id="visitorLang" aria-label="${t('Idioma')}">${languageOptions()}</select>
       </label>
       ${shopTab==='login'?'':actionBtn('login','Entrar','','','primary')}
     </div>`;
@@ -59,8 +59,8 @@ window.addEventListener('pageshow',e=>{
 });
 document.addEventListener('change',e=>{
   if(e.target.id!=='visitorLang'||!isGuest())return;
-  state.lang=e.target.value;
-  try{localStorage.setItem('alv-ui-lang',state.lang)}catch{}
+  chooseLanguage(e.target.value);
+  state.lang=currentLanguage();
   render();
 });
 function sectionTabs(names){

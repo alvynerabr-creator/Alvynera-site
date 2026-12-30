@@ -14,7 +14,7 @@ function initHub(){
  state.memories??=[];state.capsules??=[];state.blocked??=[];state.memoryOn??=false;
  state.look??={theme:'aurora',font:'dm',wallpaper:'sky'};
  state.alerts??=[];state.lastRelease??='';
- state.lang=['pt-BR','en','es'].includes(state.lang)?state.lang:'pt-BR';
+ state.lang=currentLanguage();
  applyLook();
 }
 function applyLook(){
@@ -40,7 +40,7 @@ function settingsLayout(active,content){
  </div>`;
 }
 function preferencesPage(){
- return card('Preferências',`<label>Idioma<select data-option="lang">${[['pt-BR','Português (Brasil)'],['en','English'],['es','Español']].map(([v,l])=>`<option value="${v}" ${v===state.lang?'selected':''}>${l}</option>`).join('')}</select></label>
+ return card('Preferências',`<label>Idioma<select data-option="lang">${languageOptions()}</select></label>
  ${toggle('enter','Enviar com Enter','Use Shift + Enter para pular uma linha no computador.')}`,'SlidersHorizontal')
 }
 function helpPage(){

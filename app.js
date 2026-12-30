@@ -12,13 +12,13 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const raw=s=>`<span data-raw class="fit">${esc(s)}</span>`;
 const icon=(n,cls='')=>`<svg class="${cls}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icons[n]||icons.Info}</svg>`;
 const logo='<span class="logo"><img src="assets/logo.png" alt="Alvynera"></span>';
-const defaults=()=>({name:'',photo:'',lang:'pt-BR',model:0,think:0,history:false,notices:true,enter:true,lock:5,
+const defaults=()=>({name:'',photo:'',lang:currentLanguage(),model:0,think:0,history:false,notices:true,enter:true,lock:5,
   chats:[],spaces:['Estudos','Desenvolvimento','Ideias'].map((title,i)=>({id:id(),title,c:[1,2,0][i],initial:true})),
   usage:{left:guestQuota,limit:guestQuota}});
 const remaining=()=>state.usage.left;
 let state=defaults(),current=null,scope='',files=[],temporary=false,collapsed=true,storageOK=true;
 let rec=null,recordTimer,mediaStream,menuAnchor=null,attachVersion=0,loading=0,avatarDraft='',unlocking=false;
-const t=s=>translations[s]?.[{'en':0,'es':1}[state.lang]]??s;
+const t=s=>translatedText(s,state.lang);
 const user=()=>session.access?.display||state.name||t(session.signed?'Minha conta':'Visitante');
 const spaceTitle=s=>s.initial?t(s.title):s.title;
 const spaceBy=key=>state.spaces.find(s=>s.id===key);
@@ -37,7 +37,7 @@ function html(el,source){
     if(n.parentElement.closest('[data-raw],svg,textarea'))continue;
     const value=n.textContent.trim();
     if(value&&Object.hasOwn(translations,value))n.textContent=n.textContent.replace(value,()=>t(value));
-    else if(value&&/^[\d.+]/.test(value))n.textContent=n.textContent.replace(/(moedas por dia|pontos por dia|pontos extras|pontos|moedas|votos|dias|em uso na conversa atual)\b/g,x=>t(x));
+    else if(value&&/^[\p{N}.+]/u.test(value))n.textContent=n.textContent.replace(/(moedas por dia|pontos por dia|pontos extras|pontos|ponto|moedas|votos|dias|prompts|prompt|em uso na conversa atual)\b/g,x=>t(x));
   }
 }
 function toast(text,err=false){
@@ -94,8 +94,9 @@ function header(){
     ${btn('new','SquarePen','Nova conversa','icon quickNew')}`);
 }
 function render(){
-  document.documentElement.lang=state.lang;
-  document.title='Alvynera — Chat';
+  textDirection(state.lang);
+  $('#side').setAttribute('aria-label',t('Navegação'));
+  document.title='Alvynera — '+t('Chat');
   applyPlan();side();header();
   const reading=!!current?.messages.length;
   $('main').classList.toggle('reading',reading);
@@ -103,8 +104,8 @@ function render(){
   $('#scroll').hidden=!reading;
   const sp=spaceBy(scope);
   if(isGuest()){
-    html($('#hero'),`${logo}<h1>${t('O que vamos')} <em>${t('criar hoje?')}</em></h1>`);
-  }else html($('#hero'),`${logo}<h1>${sp?esc(spaceTitle(sp)):temporary?t('Conversa temporária'):t('Como posso ajudar')+' <em>'+t('hoje?')+'</em>'}</h1>`);
+    html($('#hero'),`${logo}<h1>${t('O que vamos')}${state.lang==='zh-CN'?'':' '}<em>${t('criar hoje?')}</em></h1>`);
+  }else html($('#hero'),`${logo}<h1>${sp?esc(spaceTitle(sp)):temporary?t('Conversa temporária'):t('Como posso ajudar')+(state.lang==='zh-CN'?'':' ')+'<em>'+t('hoje?')+'</em>'}</h1>`);
   const shortcuts=$('#starts');
   shortcuts.hidden=isGuest();
   if(shortcuts.hidden)shortcuts.replaceChildren();
@@ -489,10 +490,16 @@ function editProfile(){
 document.addEventListener('change',async e=>{
   const k=e.target.dataset.option;
   if(isGuest()||!['history','lang','enter','notices','lock'].includes(k))return;
-  state[k]=e.target.type==='checkbox'?e.target.checked:k==='lock'?Number(e.target.value):e.target.value;
+  if(k!=='lang')state[k]=e.target.type==='checkbox'?e.target.checked:k==='lock'?Number(e.target.value):e.target.value;
   if(k==='history'&&!current&&!msg.value&&!files.length&&!contextText(contextNow())){temporary=!state.history;restoreDraft()}
-  if(k==='lang')try{localStorage.setItem('alv-ui-lang',state.lang)}catch{}
+  if(k==='lang'){chooseLanguage(e.target.value);state.lang=currentLanguage()}
   render();await save();
+});
+window.addEventListener('languagechange',()=>{
+  if(uiChoice!=='auto')return;
+  state.lang=currentLanguage();
+  textDirection(state.lang);
+  if(!app.hidden)render();
 });
 function localProtection(){
   const locked=Vault.protected();
@@ -529,7 +536,7 @@ setInterval(()=>{if(Date.now()-lastUse>state.lock*60000)lock()},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastUse>state.lock*60000)lock()});
 function unlock(){
   unlocking=true;
-  try{state.lang=localStorage.getItem('alv-ui-lang')||'pt-BR'}catch{}
+  state.lang=currentLanguage();textDirection(state.lang);
   html(modal,`<form class="content"><div class="brand flex">${logo}<h2 id="modalTitle">Alvynera</h2></div><p>Perfil local protegido</p>
     <label>Senha local<input name="pass" type="password" autocomplete="current-password" required autofocus></label>
     <div class="foot"><button type="submit" class="primary">Desbloquear</button></div></form>`);
@@ -666,7 +673,7 @@ function start(){
   activity();
   if(isGuest()){
     state.history=false;state.spaces=[];state.chats=[];state.drafts={};
-    try{state.lang=localStorage.getItem('alv-ui-lang')||'pt-BR'}catch{}
+    state.lang=currentLanguage();textDirection(state.lang);
     msg.value='';
   }
   temporary=isGuest()||!state.history;app.hidden=false;

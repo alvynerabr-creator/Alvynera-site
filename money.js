@@ -12,7 +12,7 @@ function accountPanel(){
      let ref='';
      try{ref=localStorage.getItem('alvynera-invite')||''}catch{}
      if(/^[a-f0-9]{16}$/.test(ref))next.searchParams.set('ref',ref);
-     if(['es','en'].includes(state.lang))next.searchParams.set('lang',state.lang);
+     passLanguage(next);
      openingLogin=true;location.replace(next.href);
    }
  }

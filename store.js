@@ -23,6 +23,7 @@ function resumeAtAccount(signIn=false){
     ref=signIn?localStorage.getItem('alvynera-invite')||'':new URLSearchParams(location.search).get('ref')||'';
   }catch{if(!signIn&&initialSection)return false}
   if(/^[a-f0-9]{16}$/.test(ref))next.searchParams.set('ref',ref);
+  passLanguage(next);
   // Keep private deep links when the account service already has a valid session.
   const initialPage=Object.keys(shopLinks).find(key=>shopLinks[key]===initialSection);
   const target=signIn&&initialPage&&!publicPages.has(initialPage)?initialSection:location.hash;
@@ -67,7 +68,7 @@ function ensureModel(){
   if(!canUseModel(state.model))state.model=0;
 }
 const dateString=ms=>new Date(ms).toLocaleDateString(state.lang);
-const num=v=>Number(v).toLocaleString('pt-BR');
+const num=v=>Number(v).toLocaleString(state.lang);
 const reais=v=>'R$ '+(v/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const coinTag=v=>`<span class="coins">${icon('Coins')}${num(v)}</span>`;
 const allItems=()=>[...catalog,...community];
@@ -204,7 +205,7 @@ function setSection(url){try{history.replaceState(null,'',url||location.pathname
 function exitShop(){
   if(!shopTab)return;
   if(temporary)labDraft=null;
-  document.title='Alvynera — Chat';setSection('');shopTab='';$('#market').hidden=true;$('#market').replaceChildren();$('#top').hidden=false;$('#stage').hidden=false;
+  document.title='Alvynera — '+t('Chat');setSection('');shopTab='';$('#market').hidden=true;$('#market').replaceChildren();$('#top').hidden=false;$('#stage').hidden=false;
   $('main').classList.toggle('reading',!!current);side();header();resize();
 }
 function enterShop(tab,section=''){

@@ -3,6 +3,39 @@ import {artwork} from './mail-art.mjs';
 // Only server-owned strings are rendered. Never include recipient details,
 // links carrying a code, remote images, user-supplied names or scripts.
 const content={
+ 'zh-CN':{
+   label:'账户安全',expiry:'验证码 5 分钟内有效',copy:'选中六位数字即可复制。',
+   safety:'请勿泄露验证码。Alvynera 团队绝不会索要你的验证码。',
+   ignore:'如果这不是你的请求，请忽略此邮件并检查账户的登录会话。',
+   contact:['确认邮箱','返回 Alvynera 验证页面，输入下方验证码，确认该邮箱属于你。'],
+   login:['确认登录','在 Alvynera 登录页面输入下方验证码即可登录。'],
+   enable:['启用邮箱验证','在 Alvynera 的安全设置中输入此验证码。启用后，每次登录都会收到新的验证码。'],
+   change:['确认新邮箱','在 Alvynera 更改邮箱页面输入此验证码。确认后，你将使用新邮箱和密码登录，其他浏览器上的会话将退出。'],
+   notice:['邮箱已更改','你的 Alvynera 登录邮箱已更改。其他会话均已结束。如果是你本人操作，则无需进一步操作。'],
+   recovery:'不是你操作的？请通过原服务商登录 Alvynera，在安全设置中检查会话并联系支持团队。切勿分享密码或验证码。'
+ },
+ ru:{
+   label:'Безопасность аккаунта',expiry:'Код действует 5 минут',copy:'Выделите шесть цифр, чтобы скопировать их.',
+   safety:'Держите код в секрете. Команда Alvynera никогда не попросит его сообщить.',
+   ignore:'Если вы не запрашивали код, проигнорируйте письмо и проверьте активные сеансы.',
+   contact:['Подтвердите почту','Вернитесь на экран проверки в Alvynera и введите код ниже, чтобы подтвердить адрес.'],
+   login:['Подтвердите вход','Введите код на странице входа в Alvynera, чтобы войти в аккаунт.'],
+   enable:['Включите подтверждение по почте','Введите код в разделе безопасности Alvynera. После включения вы будете получать новый код при каждом входе.'],
+   change:['Подтвердите новый адрес','Введите код на странице смены почты Alvynera. После подтверждения используйте новый адрес для входа с паролем. Сеансы в других браузерах завершатся.'],
+   notice:['Адрес почты изменён','Адрес для входа в Alvynera изменён. Другие сеансы завершены. Если это сделали вы, больше ничего делать не нужно.'],
+   recovery:'Не меняли адрес? Войдите через исходный сервис, проверьте сеансы в разделе безопасности и свяжитесь с поддержкой. Никому не передавайте пароли и коды.'
+ },
+ ar:{
+   label:'أمان الحساب',expiry:'الرمز صالح لمدة 5 دقائق',copy:'حدّد الأرقام الستة لنسخها.',
+   safety:'حافظ على سرية الرمز. لن يطلبه منك فريق Alvynera أبدًا.',
+   ignore:'إذا لم تطلب الرمز فتجاهل الرسالة وراجع الجلسات النشطة في حسابك.',
+   contact:['أكّد بريدك الإلكتروني','ارجع إلى شاشة التحقق في Alvynera وأدخل الرمز أدناه لتأكيد أن عنوان البريد يخصك.'],
+   login:['أكّد تسجيل الدخول','أدخل الرمز أدناه في صفحة تسجيل الدخول إلى Alvynera لإكمال الدخول إلى حسابك.'],
+   enable:['فعّل تأكيد البريد الإلكتروني','أدخل هذا الرمز في إعدادات الأمان في Alvynera. بعد التفعيل ستتلقى رمزًا جديدًا عند كل تسجيل دخول.'],
+   change:['أكّد بريدك الجديد','أدخل الرمز في شاشة تغيير البريد في Alvynera. بعد التأكيد ستستخدم هذا العنوان للدخول بكلمة المرور وستنتهي الجلسات في المتصفحات الأخرى.'],
+   notice:['تغيّر بريدك الإلكتروني','تغيّر عنوان الدخول إلى حساب Alvynera وانتهت الجلسات الأخرى. إذا أجريت التغيير بنفسك فلا يلزم أي إجراء آخر.'],
+   recovery:'لم تُجرِ هذا التغيير؟ ادخل عبر المزود الأصلي وراجع جلساتك في الأمان وتواصل مع الدعم. لا تشارك كلمات المرور أو الرموز أبدًا.'
+ },
  'pt-BR':{
    label:'Segurança da conta',expiry:'Válido por 5 minutos',copy:'Para copiar, selecione os seis dígitos.',
    safety:'Mantenha o código em segredo. A equipe da Alvynera nunca vai pedi-lo.',
@@ -44,9 +77,9 @@ export function mailLanguage(headers){
  const languages=(headers.get('accept-language')||'').slice(0,256).split(',').map(item=>{
    const [tag,q='1']=item.trim().split(/;\s*q=/i);
    return [tag.toLowerCase().split('-')[0],Number(q)];
- }).filter(([tag,q])=>['pt','en','es'].includes(tag)&&q>0&&q<=1).sort((a,b)=>b[1]-a[1]);
+ }).filter(([tag,q])=>['pt','en','es','zh','ru','ar'].includes(tag)&&q>0&&q<=1).sort((a,b)=>b[1]-a[1]);
  const first=languages[0]?.[0];
- return first==='en'||first==='es'?first:'pt-BR';
+ return first==='zh'?'zh-CN':first&&first!=='pt'?first:'pt-BR';
 }
 
 export function renderMail(purpose,language,code){
@@ -61,7 +94,7 @@ export function renderMail(purpose,language,code){
  }));
  const table='role="presentation" border="0" cellspacing="0" cellpadding="0"';
  const html=`<!doctype html>
-<html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${language}"${language==='ar'?' dir="rtl"':''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${subject}</title>
 <style>@media only screen and (max-width:480px){.outer{padding:12px 8px!important}.inner{padding:0 18px!important}.digits{font-size:36px!important;letter-spacing:4px!important;padding-left:4px!important}.heading{font-size:27px!important;line-height:34px!important}}</style></head>
 <body style="margin:0;background-color:#051320;font-family:Arial,Helvetica,sans-serif">
@@ -82,8 +115,8 @@ ${notice?'':`<table ${table} width="100%" bgcolor="#12374a" style="border-radius
 <table ${table} align="center"><tr><td style="padding:0 7px 0 4px"><img src="cid:copy@alvynera" width="17" height="17" alt="" style="display:block"></td>
 <td style="padding-right:4px;font:14px/20px Arial,sans-serif;color:#b6f1e6">${c.copy}</td></tr></table>
 </td></tr></table>`}
-<p style="text-align:left;margin:21px 0 9px;color:#d7e6ed;font:15px/23px Arial,sans-serif">${notice?c.recovery:c.safety}</p>
-${notice?'':`<p style="text-align:left;margin:0 0 8px;color:#b0c8d6;font:14px/21px Arial,sans-serif">${c.ignore}</p>`}
+<p style="text-align:${language==='ar'?'right':'left'};margin:21px 0 9px;color:#d7e6ed;font:15px/23px Arial,sans-serif">${notice?c.recovery:c.safety}</p>
+${notice?'':`<p style="text-align:${language==='ar'?'right':'left'};margin:0 0 8px;color:#b0c8d6;font:14px/21px Arial,sans-serif">${c.ignore}</p>`}
 </td></tr>
 <tr><td><img src="cid:horizon@alvynera" width="540" alt="" style="display:block;border-radius:0 0 23px 23px;width:100%;max-width:540px;height:auto"></td></tr>
 </table></td></tr></table></body></html>`;

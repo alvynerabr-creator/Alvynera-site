@@ -77,7 +77,10 @@ form p{margin:6px 0 10px}svg{width:19px;height:19px;flex-shrink:0}
 .entry{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;align-items:center;padding:0 4% max(24px,7dvh);background:linear-gradient(180deg,#061221b0,#07121d38),url(/assets/aurora.webp) center/cover fixed}
 .entry header{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:76px}
 .entry header a,.entry select{color:#dbe7f1;font:15px DM,system-ui,sans-serif;background:transparent;border:0;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;gap:9px}
-.entry select{cursor:pointer;min-width:50px;padding:0 5px}
+[dir=rtl] header a svg{transform:scaleX(-1)}
+[dir=rtl] :is(.check,.entry .check,form label){text-align:right}
+[dir=rtl] :is(input[type=email],input[type=tel],input[autocomplete=one-time-code],.telLine){direction:ltr;unicode-bidi:isolate}
+.entry select{max-width:47%;text-overflow:ellipsis;cursor:pointer;min-width:50px;padding:0 5px}
 .entry option{background:#142337;color:white}
 .entry main{margin:auto 0;width:min(100%,435px);background:linear-gradient(145deg,#182d42ee,#0c1a2bee);border:1px solid #e2f4ff25;border-radius:26px;box-shadow:0 28px 76px #01070c4f;padding:34px clamp(18px,5vw,38px);text-align:center}
 .entry section{border:0;box-shadow:none;padding:0;background:none;border-radius:0}
@@ -119,13 +122,63 @@ form p{margin:6px 0 10px}svg{width:19px;height:19px;flex-shrink:0}
 export function accessScript(plans,areas,phoneDestination){
  'use strict';
  const card=document.getElementById('card'),note=document.getElementById('notice'),url=new URL(location.href);
+ const namesUI={'pt-BR':'Português (Brasil)',en:'English',es:'Español','zh-CN':'简体中文',ru:'Русский',ar:'العربية'};
+ const autoUI={'pt-BR':'Automático',en:'Automatic',es:'Automático','zh-CN':'自动',ru:'Автоматически',ar:'تلقائي'};
+ const detect=()=>{
+   const nav=globalThis.navigator;
+   for(const tag of [...(nav?.languages||[]),nav?.language]){
+     const base=String(tag||'').trim().toLowerCase().split(/[-_]/)[0];
+     const key=Object.keys(namesUI).find(k=>k.split('-')[0]===base);
+     if(key)return key;
+   }
+   return 'pt-BR';
+ };
+ const validUI=v=>v==='auto'||Object.hasOwn(namesUI,v);
  let preferred=url.searchParams.get('lang');
  try{
-   if(['en','es','pt-BR'].includes(preferred))localStorage.setItem('alv-ui-lang',preferred);
-   else preferred=localStorage.getItem('alv-ui-lang');
+   if(!validUI(preferred))preferred=localStorage.getItem('alv-ui-lang');
+   else if(url.pathname==='/auth/entrar')localStorage.setItem('alv-ui-lang',preferred);
  }catch{}
- const language=['en','es','pt-BR'].includes(preferred)?preferred:'pt-BR';
- const tr=(pt,en,es)=>language==='en'?en:language==='es'?es:pt;
+ if(!validUI(preferred))preferred='auto';
+ let language=preferred==='auto'?detect():preferred;
+ function orient(){
+   if(!document.documentElement)return;
+   document.documentElement.lang=language;
+   document.documentElement.dir=language==='ar'?'rtl':'ltr';
+ }
+ orient();
+ const extraWords={
+ 'O código vale por 5 minutos.':['验证码 5 分钟内有效。','Код действует 5 минут.','الرمز صالح لمدة 5 دقائق.'],
+ 'Reenviar código':['重新发送验证码','Отправить код ещё раз','إعادة إرسال الرمز'],
+ 'Selecione o campo e cole os seis dígitos.':['请点击输入框并粘贴六位数字。','Вставьте шесть цифр в поле.','حدد الحقل والصق الأرقام الستة.'],
+ 'Colar código':['粘贴验证码','Вставить код','لصق الرمز'],
+ 'Voltar ao login':['返回登录','Назад ко входу','العودة لتسجيل الدخول'],
+ 'Ativar confirmação por e-mail':['启用邮箱验证','Включить проверку по почте','تفعيل التأكيد بالبريد'],
+ 'CONFIRMAÇÃO DE ACESSO':['验证登录','Подтверждение входа','تأكيد الدخول'],
+ 'Celular confirmado':['手机已验证','Телефон подтверждён','تم تأكيد الهاتف'],
+ 'Confira a caixa de entrada e o spam.':['请检查收件箱和垃圾邮件。','Проверьте входящие и спам.','تحقق من الوارد والبريد غير المرغوب فيه.'],
+ 'Confira o e-mail':['请查看邮箱','Проверьте почту','تحقق من البريد'],
+ 'Confirmar alteração':['确认更改','Подтвердить изменение','تأكيد التغيير'],
+ 'Confirmar celular':['验证手机','Подтвердить телефон','تأكيد الهاتف'],
+ 'Confirmar e entrar':['确认并登录','Подтвердить и войти','تأكيد ودخول'],
+ 'Confirme o celular':['请验证手机','Подтвердите телефон','أكّد الهاتف'],
+ 'Confirme o novo e-mail':['请确认新邮箱','Подтвердите новую почту','أكّد بريدك الجديد'],
+ 'Confirme seu número para reduzir o prazo da cota grátis.':['验证手机号可缩短免费额度的等待时间。','Подтвердите номер, чтобы быстрее получить бесплатный лимит.','أكّد رقمك لتقليل مدة انتظار الحد المجاني.'],
+ 'Confirme sua entrada':['请确认登录','Подтвердите вход','أكّد تسجيل الدخول'],
+ 'Código do autenticador':['身份验证器代码','Код из приложения','رمز تطبيق المصادقة'],
+ 'Código por SMS':['短信验证码','Код из СМС','رمز رسالة SMS'],
+ 'Código recebido por e-mail':['邮箱验证码','Код из письма','الرمز المرسل بالبريد'],
+ 'Enviamos o código para':['验证码已发送至','Код отправлен на','أرسلنا الرمز إلى'],
+ 'Enviamos um código para o número com final':['验证码已发送至尾号为以下数字的手机','Код отправлен на номер, оканчивающийся на','أرسلنا رمزًا إلى الرقم المنتهي بـ'],
+ 'Enviando…':['正在发送…','Отправка…','جارٍ الإرسال…'],
+ 'Enviar código por SMS':['发送短信验证码','Отправить код по СМС','إرسال الرمز برسالة SMS'],
+ 'Enviar código por e-mail':['发送邮件验证码','Отправить код на почту','إرسال الرمز بالبريد'],
+ 'Formato válido':['格式正确','Верный формат','صيغة صحيحة'],
+ 'Número salvo. A verificação por SMS ainda não está disponível.':['号码已保存。暂时无法进行短信验证。','Номер сохранён. Проверка по СМС пока недоступна.','حُفظ الرقم. التحقق برسالة SMS غير متاح بعد.'],
+ 'Trocar endereço ou pedir novo código':['更改邮箱或申请新验证码','Сменить адрес или запросить новый код','تغيير العنوان أو طلب رمز جديد'],
+ 'Voltar ao telefone':['返回手机设置','Вернуться к телефону','العودة إلى الهاتف']
+ };
+ const tr=(pt,en,es)=>language==='pt-BR'?pt:language==='es'?es:extraWords[pt]?.[{'zh-CN':0,ru:1,ar:2}[language]]??en;
  const expiry=tr('O código vale por 5 minutos.','The code is valid for 5 minutes.','El código es válido durante 5 minutos.');
  const resend=tr('Reenviar código','Resend code','Reenviar código');
  const pasteHint=tr('Selecione o campo e cole os seis dígitos.','Select the field and paste the six digits.','Selecciona el campo y pega los seis dígitos.');
@@ -192,17 +245,21 @@ export function accessScript(plans,areas,phoneDestination){
    const chooser=document.getElementById('language');
    const back=document.getElementById('backChat');
    const words={
+     zh:['返回对话','登录 Alvynera','保存对话、使用文件并自定义个人资料。','在此浏览器中保持登录','使用 Google 登录','使用 Microsoft 登录','使用邮箱登录','使用个人账户登录。密码由原服务商保管。','邮箱','Alvynera 密码','其他登录方式','忘记密码？','在主浏览器中使用原服务商登录。在安全设置中打开账户保护，选择重置密码。','首次登录请使用 Google 或 Microsoft 创建 Alvynera 密码。','语言'],
+     ru:['Назад в чат','Войти в Alvynera','Сохраняйте чаты, работайте с файлами и настройте профиль.','Не выходить в этом браузере','Войти через Google','Войти через Microsoft','Войти по почте','Используйте личный аккаунт. Пароль остаётся у сервиса входа.','Электронная почта','Пароль Alvynera','Другие способы входа','Забыли пароль?','Войдите через исходный сервис в основном браузере. В настройках безопасности откройте защиту аккаунта и выберите сброс пароля.','Впервые здесь? Войдите через Google или Microsoft, чтобы создать пароль Alvynera.','Язык'],
+     ar:['العودة للدردشة','تسجيل الدخول إلى Alvynera','احفظ محادثاتك واستخدم الملفات وخصّص ملفك الشخصي.','البقاء متصلاً في هذا المتصفح','الدخول عبر Google','الدخول عبر Microsoft','الدخول بالبريد الإلكتروني','استخدم حسابك الشخصي. تبقى كلمة مرور المزود لديه.','البريد الإلكتروني','كلمة مرور Alvynera','طرق دخول أخرى','نسيت كلمة المرور؟','سجّل الدخول عبر المزود الأصلي في المتصفح الرئيسي. افتح حماية الحساب في الأمان واختر إعادة تعيين كلمة المرور.','عند الدخول لأول مرة استخدم Google أو Microsoft لإنشاء كلمة مرور Alvynera.','اللغة'],
      pt:['Voltar ao chat','Entrar na Alvynera','Guarde suas conversas, use arquivos e personalize seu perfil.','Manter o login neste navegador','Entrar com Google','Entrar com Microsoft','Entrar com e-mail','Use sua conta pessoal para entrar. A senha do provedor fica com ele.','E-mail','Senha da Alvynera','Outras formas de entrar','Esqueci minha senha','Entre com o provedor original no navegador principal. Em Segurança, abra a proteção da conta e escolha Redefinir senha.','No primeiro acesso, use Google ou Microsoft para criar sua senha da Alvynera.','Idioma'],
      en:['Back to chat','Sign in to Alvynera','Save your chats, use files and personalize your profile.','Stay signed in on this browser','Sign in with Google','Sign in with Microsoft','Sign in with email','Use your personal account. Your provider keeps your password.','Email','Alvynera password','Other ways to sign in','Forgot your password?','Use the original provider in your main browser. In Security, open account protection and select Reset password.','First time here? Use Google or Microsoft to create your Alvynera password.','Language'],
      es:['Volver al chat','Entrar en Alvynera','Guarda tus chats, usa archivos y personaliza tu perfil.','Mantener la sesión en este navegador','Iniciar sesión con Google','Iniciar sesión con Microsoft','Iniciar sesión con correo','Usa tu cuenta personal. Tu contraseña se queda con el proveedor.','Correo electrónico','Contraseña de Alvynera','Otras formas de entrar','Olvidé mi contraseña','Usa el proveedor original en tu navegador principal. En Seguridad, abre la protección de la cuenta y selecciona Restablecer contraseña.','Si es tu primera vez, usa Google o Microsoft para crear tu contraseña de Alvynera.','Idioma']
    };
-   const tips={pt:'O login se renova com o uso. Desmarque em aparelhos compartilhados.',en:'Sign-in renews as you use Alvynera. Uncheck on a shared device.',es:'La sesión se renueva con el uso. Desmarca esta opción en dispositivos compartidos.'};
+   const tips={zh:'使用时会自动续期。在共享设备上请取消勾选。',ru:'Сеанс продлевается при использовании. Снимите отметку на общем устройстве.',ar:'تتجدد الجلسة مع الاستخدام. ألغِ الخيار على الأجهزة المشتركة.',pt:'O login se renova com o uso. Desmarque em aparelhos compartilhados.',en:'Sign-in renews as you use Alvynera. Uncheck on a shared device.',es:'La sesión se renueva con el uso. Desmarca esta opción en dispositivos compartidos.'};
    let keep=true;
    try{keep=localStorage.getItem('alv-remember')!=='0'}catch{}
-   chooser.value=language;
+   chooser.value=preferred;
    const render=()=>{
-     const lang=chooser.value,w=words[lang.slice(0,2)];
-     document.documentElement.lang=lang;document.title=w[1];
+     const lang=chooser.value==='auto'?detect():chooser.value,w=words[lang.slice(0,2)];
+     language=lang;orient();document.title=w[1];
+     if(chooser.options)chooser.options[0].textContent=autoUI[lang]+' · '+namesUI[detect()];
      back.textContent=w[0];chooser.setAttribute('aria-label',w[14]);
      const remembered=card.querySelector('#rememberMe')?.checked??keep;
      const email=card.querySelector('[name=email]')?.value||'';
@@ -244,7 +301,15 @@ export function accessScript(plans,areas,phoneDestination){
        run(async()=>{const r=await request('signin',{email:d.email,proof:await proof(d.email,d.password),remember:!!d.remember});visit(r.next)});
      };
    };
-   chooser.onchange=()=>{try{localStorage.setItem('alv-ui-lang',chooser.value)}catch{}render()};
+   chooser.onchange=()=>{
+     try{localStorage.setItem('alv-ui-lang',chooser.value)}catch{}
+     if(url.searchParams.has('lang')){
+       url.searchParams.delete('lang');
+       history.replaceState(history.state,'',url.pathname+url.search+location.hash);
+     }
+     render();
+   };
+   window.addEventListener('languagechange',()=>{if(chooser.value==='auto')render()});
    window.addEventListener('hashchange',()=>{note.textContent='';render()});
    render();
    const reason=url.searchParams.get('erro')||url.searchParams.get('reason');

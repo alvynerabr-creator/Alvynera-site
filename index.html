@@ -19,20 +19,20 @@
 <script src="rewards.js?v=41" defer></script>
 <script src="pricing.js?v=43" defer></script>
 <script src="products.js?v=17" defer></script>
-<script src="store.js?v=44" defer></script>
-<script src="account.js?v=43" defer></script>
+<script src="store.js?v=45" defer></script>
+<script src="account.js?v=45" defer></script>
 <link rel="stylesheet" href="campaigns.css?v=44">
 <script src="campaign-math.js?v=43" defer></script>
 <script src="campaigns.js?v=44" defer></script>
-<script src="money.js?v=44" defer></script>
-<script src="hub.js?v=26" defer></script>
+<script src="money.js?v=45" defer></script>
+<script src="hub.js?v=45" defer></script>
 <script src="data.js?v=26" defer></script>
 <script src="control.js?v=41" defer></script>
 <script src="phrases.js?v=43" defer></script>
 <script src="frames.js?v=26" defer></script>
 <script src="honors.js?v=41" defer></script>
 <link rel="stylesheet" href="navigation.css?v=31">
-<script src="navigation.js?v=44" defer></script>
+<script src="navigation.js?v=45" defer></script>
 <script src="badges.js?v=17" defer></script>
 <link rel="stylesheet" href="forum.css?v=29">
 <script src="forum.js?v=17" defer></script>
@@ -42,7 +42,10 @@
 <link rel="stylesheet" href="age.css?v=41">
 <script src="age.js?v=41" defer></script>
 <script src="contact.js?v=37" defer></script>
-<script src="app.js?v=41" defer></script>
+<link rel="stylesheet" href="locale.css?v=45">
+<script src="locale.js?v=45" defer></script>
+<script src="dictionary.js?v=45" defer></script>
+<script src="app.js?v=45" defer></script>
 </head>
 <body>
 <div id="app" hidden>
@@ -59,7 +62,7 @@
         <div id="composer">
           <div id="selectedContext" hidden></div>
           <div id="attachments" hidden></div>
-          <textarea autocomplete="off" id="msg" maxlength="20000" rows="1" aria-label="Mensagem" placeholder="Pergunte à Alvynera..."></textarea>
+          <textarea autocomplete="off" id="msg" dir="auto" maxlength="20000" rows="1" aria-label="Mensagem" placeholder="Pergunte à Alvynera..."></textarea>
           <output id="usageMeter" for="msg" hidden></output>
           <div id="controls"></div>
         </div>
