@@ -347,113 +347,24 @@ function planPage(){
      <p class="storeNote">Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.</p>
      <p class="storeNote">A cota renova à meia-noite de Brasília. Itens de criadores e exclusivos em moedas são vendidos à parte. Sem renovação automática.</p>`;
 }
-function missionDone(id){
-  const c=session.calendar;
-  return c?.today===dayKey()&&c.claimed?.includes(id);
-}
-function missionReady(id){
-  return id==='daily'||session.calendar?.today===dayKey()&&session.calendar.completed?.includes(id);
-}
-function missionAmount(m){
-  return m.id==='daily'?(session.calendar?.dailyAmount??m.amount):m.amount;
-}
-function visitProgress(){
-  const c=session.calendar;
-  if(!c?.week||c.today!==dayKey())return '';
-  const {min,max,required}=weeklyVisit;
-  const rate=c.dailyAmount??min;
-  const count=Math.min(required,c.days.filter(d=>d>=c.week&&d<=c.today).length);
-  const daysLeft=7-(Date.parse(c.today)-Date.parse(c.week))/86400000-Number(c.days.includes(c.today));
-  const complete=count===required,possible=count+daysLeft>=required;
-  const up=Math.min(rate+1,max),down=Math.max(min,rate-1);
-  const next=possible?up:count?rate:down;
-  const label=complete?'A partir de segunda':possible?'Na segunda, se completar':count?'Valor mantido na segunda':'Sem resgate até domingo';
-  const forecast=`${t(label)} · <b>${next} ${t('moedas por dia')}</b>`;
-  return `<section class="visitProgress">
-    <div><b>${t(complete?'Semana completa':'Presença semanal')}</b><strong>${count} / ${required} ${t('dias')}</strong></div>
-    <div class="visitTrack" aria-hidden="true">${Array.from({length:required},(_,i)=>`<i class="${i<count?'filled':''}"></i>`).join('')}</div>
-    <div><span>${forecast}</span></div>
-    <small>De segunda a domingo, resgate em 5 dias para ganhar mais 1 moeda por dia. De 1 a 4 dias, o valor fica igual. Sem resgates, cai 1. A visita rende de 5 a 15 moedas.</small>
-  </section>`;
-}
-function walletPage(){
-  const w=wallet(),max=missions.reduce((sum,m)=>sum+missionAmount(m),0);
-  const total=session.calendar?.today===dayKey()?session.calendar.earned||0:0;
-  return `<div class="marketTitle"><div><h1>Moedas</h1><p>100 moedas equivalem a R$ 1,00 na loja. Saldo de teste, sem saque.</p></div></div>
-    <div class="balance"><div><span>Saldo disponível</span><div>${coinTag(w.balance)}</div></div>
-    <div><b>${reais(w.balance)}</b><small class="block">Equivalência na loja</small></div></div>
-    ${!usable()?`<div class="notice guestNotice"><span>${gateMessage()}</span>${openAccount()}</div>`:''}
-    <div class="missionTitle"><h3>Ganhar moedas</h3><b class="mint">${total} / ${max} ${t('hoje')}</b></div>
-    <progress class="missionMeter" value="${total}" max="${max}" aria-label="Moedas de missões hoje"></progress>
-    ${visitProgress()}
-    <div class="ledger missions">${missions.map(m=>{
-      const ready=missionReady(m.id),done=missionDone(m.id),amount=missionAmount(m);
-      return `<div class="row"><div class="flex">${icon(m.icon,'mint')}<span>${t(m.name)}<small>+${amount} ${t('moedas por dia')}</small></span></div>
-      <button class="${ready&&!done?'primary':'btn'}" data-do="earn" data-v="${m.id}" ${done||!usable()?'disabled':''}>${done?t('Recebido'):ready?t('Resgatar')+' +'+amount:t('Fazer agora')}</button></div>`
-    }).join('')}
-    </div>
-    <p class="storeNote">As missões reiniciam à meia-noite de Brasília.</p>
-    ${independence()?referralPanel():''}
-    ${bonusPanel()}<h3>Extrato</h3>
-    <div class="ledger">${w.ledger.map(tx=>`<div class="row"><div class="fit"><b class="block fit" data-raw>${esc(t(tx.title))}</b><small>${new Date(tx.at).toLocaleString(state.lang)}</small></div><b class="${tx.amount>=0?'mint':'muted'}">${tx.amount>=0?'+':''}${num(tx.amount)}</b></div>`).join('')}
-    ${!w.ledger.length?'<div class="row">Nenhuma movimentação.</div>':''}</div>`;
-}
-async function goal(key,fromWallet=false){
-  if(!usable()||missionDone(key)||missionReady(key))return;
-  const accountId=session.vaultId;
-  try{
-    const r=await api('community',{action:'goal',task:key});
-    if(!session.signed||accountId!==session.vaultId)return;
-    const c=session.calendar;
-    if(c&&c.today===r.today)c.completed=[...new Set([...(c.completed||[]),key])];
-    else await refreshStore();
-    if(fromWallet&&!shopTab&&accountId===session.vaultId)enterShop('wallet');
-    if(!missionDone(key))toast('Missão concluída. Resgate suas moedas na carteira.');
-  }catch{toast('Não foi possível registrar a missão.',true)}
-}
 async function transact(change,event){
   if(isGuest()||shopBusy||event&&!usable())return false;
   shopBusy=true;
   const prev=bank();
-  let reward;
+  const owner=session.vaultId;
   try{
     if(event&&session.signed){
       const response=await api('event',event);
+      if(!session.signed||owner!==session.vaultId||!response.wallet)return false;
       session.wallet=response.wallet;
-      reward=response.reward;
-      const c=session.calendar;
-      if(reward&&c?.today===reward.today&&!c.claimed.includes(reward.id)){
-        c.claimed.push(reward.id);
-        c.earned=(c.earned||0)+reward.amount;
-        if(reward.id==='daily'){
-          c.dailyAmount=reward.amount;
-          if(!c.days.includes(reward.today))c.days.push(reward.today);
-        }
-      }
     }else{
       const next=structuredClone(prev);
       if(change(next)===false||next.balance<0)return false;
       state.store=next;
       if(!await save()){state.store=prev;return false}
     }
-    applyPlan();header();side();if(shopTab)shopView();return reward??true;
+    applyPlan();header();side();if(shopTab)shopView();return true;
   }catch(e){toast(e.message,true);return false}finally{shopBusy=false}
-}
-async function redeem(id){
-  if(!gate())return;
-  const m=missions.find(x=>x.id===id);
-  if(!m||missionDone(id))return;
-  if(session.calendar?.today!==dayKey()){await refreshStore();return}
-  if(!missionReady(id)){
-    if(id==='context'&&temporary)return toast('Abra uma conversa com histórico para fazer esta missão.',true);
-    exitShop();if(id==='prompt')editPrompt({},'',true);else contextEditor(true);return;
-  }
-  const reward=await transact(null,{type:'reward',mission:id});
-  if(reward){
-    logAlert('Recompensa recebida.');toast('+'+(reward.amount??missionAmount(m))+' '+t('moedas'));
-    await save();await refreshStore()
-  }else if(!shopBusy)await refreshStore();
-
 }
 function checkout(p,tier=0){
   if(!p)return;
@@ -643,7 +554,10 @@ function storeAction(a,v,b){
     case 'review':reviewOffer(session.pending?.find(x=>x.id===v)).catch(error);break;
     case 'inspect':getFile(session.pending.find(x=>x.id===v),true).catch(error);break;
     case 'downloadOffer':getFile(p).catch(error);break;
-    case 'earn':redeem(v);break;
+    case 'walletTab':case 'filterLedger':walletChoice(a,v);break;
+    case 'receiveSponsor':receiveSponsor(v);break;
+    case 'campaignSecurity':openHub('security');break;
+    case 'invites':if(independence())show('Indicar amigos',referralPanel());break;
     case 'backChat':if(shopTab)exitShop();else msg.focus();break;
     case 'category':
       if(!categories[Number(v)]||isGuest()&&Number(v)>=categories.length-2)break;

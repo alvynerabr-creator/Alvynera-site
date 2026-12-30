@@ -101,7 +101,7 @@ const trackAction=a=>{
  const [act,label,ic,v]={
   prompts:['newHonorPrompt','Criar prompt','Plus'],stars:['hub','Favoritos','Star','favorites'],
   capsules:['newHonorCap','Criar cápsula','Plus'],coins:['wallet','Ganhar moedas','Coins'],
-  tasks:['wallet','Ver missões','ClipboardCheck'],days:['wallet','Visitar a carteira','CalendarDays'],
+  tasks:['wallet','Ver missões','ClipboardCheck'],days:['limits','Cota de uso','CalendarDays'],
   invites:['wallet','Indicar amigos','Gift'],products:['publish','Publicar produto','Upload'],support:['pulse','Ver ranking','Heart']
  }[a.id];
  return actionBtn(act,label,ic,v,'primary');

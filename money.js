@@ -30,17 +30,96 @@ function securityPanel(){
   ${actionBtn('privacyPanel',active?'Gerenciar proteção':'Proteger meus dados','LockKeyhole','','btn provider')}
   <p>A senha local protege o histórico deste navegador e é independente da senha da conta.</p></section>`
 }
+// Read-only until a server-confirmed, funded seat is returned by /api/me.
+let walletTab='ad',ledgerFilter='all',walletOwner='';
+const rewardLabels={ad:'Anúncios',mission:'Missões',survey:'Pesquisas'};
 function adBanner(){
- if(band()!=='adult'||session.restriction)return '';
- const done=activeQuota().demoChat===1;
- return `<section class="videoCard">
-  <div class="videoBadge">${icon('Zap')}</div>
-  <div class="videoInfo"><strong>Crédito de chat · Simulação</strong>
-   <p>30 segundos opcionais · 1 ponto de teste por dia</p>
-   <small>${done?'Crédito de teste ativo até a renovação da cota.':'Pular mantém a cota grátis. Sem moedas, compras, transferências ou saque.'}</small>
-   <small>Somente para contas com 18 anos ou mais e idade verificada.</small></div>
-  <button class="primary" data-do="internalAd" ${done?'disabled':''}>${done?'Recebido':'Simular anúncio'}</button></section>`
+  const s=session.sponsorship;
+  if(!s?.sixteen||s.paused||session.restriction||!s.ads)return '';
+  const done=activeQuota().demoChat===1;
+  return `<section class="alvAd" data-placement="wallet-opt-in">
+   <div class="alvFilm" aria-hidden="true"><span></span><b>ALV</b></div>
+   <div class="alvCopy"><small>Prévia interna</small><h3>Conheça o ALV Pulse</h3>
+   <p>30 segundos opcionais. A simulação dá 1 ponto de chat, sem gerar moedas.</p>
+   <p>Pular mantém sua cota.</p>
+   ${done?'<strong class="mint">Ponto de teste recebido</strong>':actionBtn('internalAd','Ver prévia','Eye','','primary')}</div>
+   </section>`;
 }
+function walletCampaigns(){
+ const s=session.sponsorship;
+ if(!session.signed||session.restriction||s?.paused)return '<p class="alvNotice">Recompensas indisponíveis no momento.</p>';
+ if(!s?.sixteen)return `<div class="alvNotice">${icon('LockKeyhole')}<div>
+  <b>Recompensas protegidas</b><p>${t(profile()?'Esta faixa etária não tem acesso às campanhas.':'A participação exige idade confirmada. Novas verificações estão indisponíveis.')}</p></div>${openAccount()}</div>`;
+ if(!s.ads)return `<div class="alvNotice">${icon('ShieldCheck')}<div><b>Confirme seus contatos</b>
+  <p>Para participar, confirme e-mail e telefone em Segurança.</p></div>${actionBtn('campaignSecurity','Segurança','ShieldCheck')}</div>`;
+ const tabs=s.adult?Object.keys(rewardLabels):['ad'];
+ if(!tabs.includes(walletTab))walletTab='ad';
+ const ready=s.ready||[],rows=ready.filter(q=>q.kind===walletTab);
+ const ads=walletTab==='ad',mission=walletTab==='mission';
+ const empty=ads?'Sem anúncios pagos disponíveis.':mission?'Nenhuma missão disponível.':'Nenhuma pesquisa disponível.';
+ const intro=ads?'Anúncios são opcionais. Você verá a recompensa antes de escolher assistir.':
+   'Disponível por convite, com vagas e prazo definidos pelo patrocinador.';
+ return `<section class="alvCampaigns"><div class="alvTabs" role="group" aria-label="${t('Campanhas')}">
+  ${tabs.map(k=>{const n=ready.filter(x=>x.kind===k).length;return `<button data-do="walletTab" data-v="${k}" aria-pressed="${walletTab===k}">${t(rewardLabels[k])}${n?' <b>'+n+'</b>':''}</button>`}).join('')}
+  </div>
+  <div class="alvPane" aria-live="polite">
+  ${rows.length?rows.map(q=>`<div class="alvPayout"><div><small>Participação confirmada</small><b data-raw>${esc(q.title)}</b></div>
+    ${coinTag(q.amount)}${actionBtn('receiveSponsor','Receber','',q.id,'primary')}</div>`).join(''):
+    `<div class="alvEmpty"><b>${t(empty)}</b><p>${t(intro)}</p></div>`}
+  ${ads?adBanner():`<div class="alvNotice">${icon('ShieldCheck')}<div><b>Participação a partir de 18 anos</b>
+    <p>Exige autenticação em duas etapas, identidade e cartão verificados. Não envie documentos ou dados bancários pelo chat.</p>
+    ${s.activities?'':'<p>Ative a autenticação em duas etapas em Segurança.</p>'}</div>${s.activities?'':actionBtn('campaignSecurity','Segurança','')}</div>`}
+  </div></section>`;
+}
+function walletLedger(){
+ const rows=wallet().ledger||[];
+ const list=rows.filter(r=>ledgerFilter==='all'||(ledgerFilter==='in'?r.amount>0:r.amount<0));
+ const fmtDate=new Intl.DateTimeFormat(state.lang,{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
+ return `<div class="alvHistory"><div class="alvHead"><h2>Extrato</h2>
+  <div role="group" aria-label="${t('Filtrar extrato')}">${[['all','Tudo'],['in','Entradas'],['out','Saídas']].map(([k,l])=>`<button data-do="filterLedger" data-v="${k}" aria-pressed="${ledgerFilter===k}">${t(l)}</button>`).join('')}</div></div>
+  <p>Até 100 movimentações recentes, no horário de Brasília.</p>
+  <div class="ledger" aria-live="polite">${list.map(tx=>`<div class="row"><div class="fit"><b class="block fit" data-raw>${esc(tx.ref?.startsWith('sponsor:')?tx.title:t(tx.title))}</b><small>${fmtDate.format(tx.at)}</small></div><b class="${tx.amount>0?'mint':'muted'}">${tx.amount>0?'+':''}${num(tx.amount)}</b></div>`).join('')}
+   ${list.length?'':'<div class="row">Nenhuma movimentação.</div>'}</div></div>`;
+}
+function walletPage(){
+ const w=wallet();
+ if(walletOwner!==session.vaultId){walletOwner=session.vaultId;walletTab='ad';ledgerFilter='all'}
+ return `<div class="alvWallet"><div class="marketTitle"><h1>Moedas</h1>${actionBtn('sync','Atualizar','RotateCcw')}</div>
+   <div class="alvBalance"><div><span>Saldo disponível</span><div>${coinTag(w.balance)}</div>
+   <p>100 moedas equivalem a R$ 1,00 na loja. Sem saque.</p></div>
+   <div><b>${reais(w.balance)}</b><small>Equivalência na loja</small></div></div>
+   ${!usable()?`<div class="alvNotice"><span>${gateMessage()}</span>${openAccount()}</div>`:''}
+   ${walletCampaigns()}
+   ${session.sponsorship?.sixteen?`<details class="alvRules"><summary>Como as moedas são calculadas?</summary>
+    <p>Em campanhas diretas, 40% do valor por participação vira moedas e 60% fica com a Alvynera.</p>
+    <p>Por exemplo, se o patrocinador pagar R$ 1,00 pela sua participação, você recebe 40 moedas. O valor varia por campanha.</p>
+    <p>Visitas, sequências e ações no chat não geram moedas.</p></details>`:''}
+   ${walletLedger()}
+   ${usable()?`<div class="alvFoot">${actionBtn('promo','Usar cupom','Ticket')}${independence()?actionBtn('invites','Indicar amigos','Gift'):''}</div>`:''}
+  </div>`;
+}
+function walletChoice(action,key){
+ if(action==='walletTab'&&Object.hasOwn(rewardLabels,key))walletTab=key;
+ else if(action==='filterLedger'&&['all','in','out'].includes(key))ledgerFilter=key;
+ else return;
+ const root=$('#market'),top=root.scrollTop;
+ shopView();root.scrollTop=top;
+ $(`[data-do="${action}"][data-v="${key}"]`)?.focus({preventScroll:true});
+}
+async function receiveSponsor(id){
+ if(shopBusy||!session.signed||!session.sponsorship?.ready?.some(r=>r.id===id))return;
+ const account=session.vaultId;
+ shopBusy=true;
+ try{
+   const res=await api('event',{type:'sponsor',id});
+   if(res.ok&&session.vaultId===account)toast('Crédito confirmado. Confira o extrato.');
+ }catch(err){if(account===session.vaultId)toast(err.message,true)}
+ finally{
+   shopBusy=false;
+   if(session.signed&&session.vaultId===account)await refreshStore();
+ }
+}
+
 function financePage(){
  const bills=session.receipts||[],paid=session.summary;
  const status=!config.payments?'Aguardando ativação':band()==='adult'?'Disponível':'Exige conta adulta verificada';

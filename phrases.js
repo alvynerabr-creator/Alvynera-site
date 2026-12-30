@@ -2579,3 +2579,206 @@ Object.assign(translations,{
  'Esta sessão tem prazo fixo. Para renovar o login automaticamente, entre com a opção de manter o login marcada.':['This session has a fixed end date. Sign in with the stay signed in option checked for automatic renewal.','Esta sesión tiene una fecha de vencimiento fija. Para renovarla automáticamente, inicia sesión con la opción de mantener la sesión marcada.'],
  'Ativar login automático':['Turn on automatic sign-in','Activar el inicio de sesión automático']
 });
+
+Object.assign(translations,{
+ "Anúncios": [
+  "Ads",
+  "Anuncios"
+ ],
+ "Missões": [
+  "Missions",
+  "Misiones"
+ ],
+ "Pesquisas": [
+  "Surveys",
+  "Encuestas"
+ ],
+ "Campanhas": [
+  "Campaigns",
+  "Campañas"
+ ],
+ "Prévia interna": [
+  "In-house preview",
+  "Vista previa interna"
+ ],
+ "Conheça o ALV Pulse": [
+  "Meet ALV Pulse",
+  "Conoce ALV Pulse"
+ ],
+ "30 segundos opcionais. A simulação dá 1 ponto de chat, sem gerar moedas.": [
+  "Optional 30-second demo. You get 1 chat point and no coins.",
+  "Simulación opcional de 30 segundos. Recibes 1 punto de chat y ninguna moneda."
+ ],
+ "Pular mantém sua cota.": [
+  "Skipping leaves your quota unchanged.",
+  "Omitir no afecta a tu cuota."
+ ],
+ "Ponto de teste recebido": [
+  "Test point received",
+  "Punto de prueba recibido"
+ ],
+ "Ver prévia": [
+  "Watch preview",
+  "Ver vista previa"
+ ],
+ "Recompensas indisponíveis no momento.": [
+  "Rewards are currently unavailable.",
+  "Recompensas no disponibles por el momento."
+ ],
+ "Recompensas protegidas": [
+  "Protected rewards",
+  "Recompensas protegidas"
+ ],
+ "Esta faixa etária não tem acesso às campanhas.": [
+  "Campaigns are unavailable for this age group.",
+  "Las campañas no están disponibles para esta edad."
+ ],
+ "A participação exige idade confirmada. Novas verificações estão indisponíveis.": [
+  "Participation requires a verified age. New checks are currently unavailable.",
+  "Para participar debes verificar tu edad. Las nuevas verificaciones no están disponibles."
+ ],
+ "Confirme seus contatos": [
+  "Verify your contact details",
+  "Confirma tus datos de contacto"
+ ],
+ "Para participar, confirme e-mail e telefone em Segurança.": [
+  "To participate, verify your email and phone under Security.",
+  "Para participar, verifica tu correo y teléfono en Seguridad."
+ ],
+ "Sem anúncios pagos disponíveis.": [
+  "No paid ads available.",
+  "No hay anuncios pagados disponibles."
+ ],
+ "Nenhuma missão disponível.": [
+  "No missions available.",
+  "No hay misiones disponibles."
+ ],
+ "Nenhuma pesquisa disponível.": [
+  "No surveys available.",
+  "No hay encuestas disponibles."
+ ],
+ "Anúncios são opcionais. Você verá a recompensa antes de escolher assistir.": [
+  "Ads are optional. You’ll see the reward before choosing to watch.",
+  "Los anuncios son opcionales. Verás la recompensa antes de elegir si quieres verlo."
+ ],
+ "Disponível por convite, com vagas e prazo definidos pelo patrocinador.": [
+  "By invitation. The sponsor sets the deadline and number of spots.",
+  "Por invitación. El patrocinador define el plazo y las plazas."
+ ],
+ "Participação confirmada": [
+  "Participation confirmed",
+  "Participación confirmada"
+ ],
+ "Receber": [
+  "Claim",
+  "Recibir"
+ ],
+ "Participação a partir de 18 anos": [
+  "For ages 18 and over",
+  "Para mayores de 18 años"
+ ],
+ "Exige autenticação em duas etapas, identidade e cartão verificados. Não envie documentos ou dados bancários pelo chat.": [
+  "Requires two-factor authentication and a verified identity and card. Never send documents or bank details in chat.",
+  "Requiere autenticación en dos pasos, identidad y tarjeta verificadas. No envíes documentos ni datos bancarios por el chat."
+ ],
+ "Ative a autenticação em duas etapas em Segurança.": [
+  "Enable two-factor authentication under Security.",
+  "Activa la autenticación en dos pasos en Seguridad."
+ ],
+ "Filtrar extrato": [
+  "Filter transactions",
+  "Filtrar movimientos"
+ ],
+ "Extrato": [
+  "Transactions",
+  "Movimientos"
+ ],
+ "Tudo": [
+  "All",
+  "Todo"
+ ],
+ "Entradas": [
+  "Credits",
+  "Ingresos"
+ ],
+ "Saídas": [
+  "Debits",
+  "Gastos"
+ ],
+ "Até 100 movimentações recentes, no horário de Brasília.": [
+  "Up to 100 recent transactions, Brasília time.",
+  "Hasta 100 movimientos recientes, hora de Brasilia."
+ ],
+ "Nenhuma movimentação.": [
+  "No transactions.",
+  "No hay movimientos."
+ ],
+ "Saldo disponível": [
+  "Available balance",
+  "Saldo disponible"
+ ],
+ "100 moedas equivalem a R$ 1,00 na loja. Sem saque.": [
+  "100 coins equal R$1.00 in the store. No withdrawals.",
+  "100 monedas equivalen a R$ 1,00 en la tienda. Sin retiros."
+ ],
+ "Equivalência na loja": [
+  "Store value",
+  "Valor en la tienda"
+ ],
+ "Como as moedas são calculadas?": [
+  "How are coins calculated?",
+  "¿Cómo se calculan las monedas?"
+ ],
+ "Em campanhas diretas, 40% do valor por participação vira moedas e 60% fica com a Alvynera.": [
+  "In direct campaigns, 40% of each participation fee goes to you in coins and Alvynera keeps 60%.",
+  "En las campañas directas, recibes un 40% del importe por participación en monedas y Alvynera conserva el 60%."
+ ],
+ "Por exemplo, se o patrocinador pagar R$ 1,00 pela sua participação, você recebe 40 moedas. O valor varia por campanha.": [
+  "For example, if the sponsor pays R$1.00 for your participation, you receive 40 coins. Rates vary by campaign.",
+  "Por ejemplo, si el patrocinador paga R$ 1,00 por tu participación, recibes 40 monedas. El importe varía según la campaña."
+ ],
+ "Visitas, sequências e ações no chat não geram moedas.": [
+  "Visits, streaks and chat activity earn no coins.",
+  "Las visitas, rachas y acciones en el chat no generan monedas."
+ ],
+ "Crédito confirmado. Confira o extrato.": [
+  "Credited. Check your transactions.",
+  "Crédito confirmado. Consulta tus movimientos."
+ ],
+ "Convites ajudam a apresentar a Alvynera. Eles não geram moedas.": [
+  "Invites introduce people to Alvynera. They earn no coins.",
+  "Las invitaciones dan a conocer Alvynera. No generan monedas."
+ ],
+ "Prévia expirada. Tente novamente.": [
+  "Preview expired. Try again.",
+  "Vista previa caducada. Vuelve a intentarlo."
+ ],
+ "Anúncios opcionais": [
+  "Optional ads",
+  "Anuncios opcionales"
+ ],
+ "Exige contatos confirmados": [
+  "Requires verified contact details",
+  "Requiere datos de contacto verificados"
+ ],
+ "Pagamento em reais": [
+  "Payments in BRL",
+  "Pagos en reales"
+ ],
+ "Conclua missões financiadas. O progresso anterior foi mantido.": [
+  "Complete sponsored missions. Previous progress is preserved.",
+  "Completa misiones patrocinadas. Se conserva el progreso anterior."
+ ],
+ "Participações patrocinadas em dias diferentes contam junto com as visitas anteriores.": [
+  "Sponsored activities on separate days count alongside past visits.",
+  "Las actividades patrocinadas en días distintos cuentan junto con las visitas anteriores."
+ ],
+ "Convites anteriores continuam registrados. Novos convites não geram moedas.": [
+  "Previous invitations are recorded. New ones earn no coins.",
+  "Las invitaciones anteriores se conservan. Las nuevas no generan monedas."
+ ],
+ "Complete atividades patrocinadas em 7 dias diferentes. Visitas anteriores contam.": [
+  "Complete sponsored activities on 7 separate days. Past visits count.",
+  "Completa actividades patrocinadas en 7 días distintos. Las visitas anteriores cuentan."
+ ]
+});

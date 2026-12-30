@@ -96,7 +96,7 @@ Cada tarefa tem uma condição de conclusão. **Ativo** significa que existe có
 | --- | --- | --- |
 | C01 | Parcial · depende de S04 | Revisão de produtos já disponível para contas elegíveis. Adicionar disputas, avaliações, comissão por categoria e revisão de vendedores. |
 | C02 | Externo · depende de S05 | Validar pagamento, repasse e estorno. Uma confirmação repetida deve gerar um único lançamento. Não usar dinheiro real nesses testes. |
-| C03 | Externo | Manter o anúncio opcional em simulação. Exigir confirmação confiável, crédito único de chat sem transferência e preservação da cota ao pular. |
+| C03 | Parcial | Prévia opcional com 1 ponto de chat. A carteira separa anúncios, missões e pesquisas e confere resgates. Faltam verificadores, pagamento, distribuição de vagas e comprovantes do patrocinador. |
 | C04 | Pendente · depende de S04 e D02 | Alv Love com regras por idade, revisão de fichas e mundos públicos, recurso do criador e separação de conversas privadas. |
 
 ### 5 · Defesas por setor

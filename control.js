@@ -66,20 +66,6 @@ function storeProtection(p){
  return `<div class="toolActions">${toolsBtn('ticket','Denunciar produto','CircleAlert','report:'+p.key)}
  ${toolsBtn('hideProduct','Ocultar produto','EyeOff',p.key)}</div>`
 }
-function bonusPanel(){
- const b=session.calendar||{days:[],today:dayKey(),bonuses:[]};
- const [year,month]=b.today.split('-').map(Number),n=new Date(year,month,0).getDate(),prefix=b.today.slice(0,8);
- const reward=(type,heading,start,min,amount)=>{
-  const count=b.days.filter(d=>d>=start&&d<=b.today).length;
-  return line(heading,Math.min(count,min)+' / '+min+' '+t('dias')+' · +'+amount+' '+t('moedas'),b.bonuses.includes(type)?icon('Check','mint'):count>=min?toolsBtn('bonus','Resgatar','Gift',type):'')
- };
- return `<div class="hubGrid">
- ${card('Calendário de recompensas',`<p>Resgate a visita diária para marcar o dia. A semana começa na segunda.</p>
- <div class="calendar">${Array.from({length:n},(_,i)=>{
-  const day=prefix+String(i+1).padStart(2,'0');return `<span class="${b.days.includes(day)?'claimed':''} ${b.today===day?'today':''}">${i+1}</span>`
- }).join('')}</div>`,'CalendarDays')}
- ${card('Bônus de frequência',reward('week','Missão semanal',b.week,weeklyVisit.required,economy.week)+reward('month','Missão mensal',prefix+'01',20,economy.month)+line('Cupom promocional','Válido uma vez por conta.',toolsBtn('promo','Usar cupom','Ticket')),'Gift')}</div>`
-}
 function adminTools(){
  const p=session.panel;if(!session.admin||!p)return '';
  const cases=p.requests||[];
@@ -96,7 +82,7 @@ function founderEconomy(){
  </div><div>${card('Limite diário de IA',line('Todos os modelos',reais(p.todaySpend||0)+' / '+reais(p.limits['all-daily']||0),toolsBtn('budget','Definir limite','Gauge','all-daily'))+'<small>O limite diário soma os três modelos. Zero pausa novos gastos. Renova à meia-noite de Brasília.</small>','ShieldCheck')}
  ${card('Orçamento mensal de API',['Pulse','Dawn','Zenith'].map(n=>line('ALV '+n,reais(p.spending.find(s=>s.category===n)?.cents||0)+' / '+reais(p.limits[n]||0),toolsBtn('budget','Definir limite','Gauge',n))).join('')+'<small>APIs offline. Limite zero bloqueia novas reservas de custo.</small>')}
  ${card('Últimas despesas',p.expenses.map(e=>line(e.category+' · '+e.note,dateString(e.at),reais(e.cents))).join('')||emptyNote('Nenhuma despesa.'))}
- ${card('Cupons',toolsBtn('coupon','Novo cupom','Plus')+p.coupons.map(x=>line(x.code,x.reward+' moedas · '+x.used+'/'+x.cap,toolsBtn('stopCoupon','Encerrar','X',x.code))).join(''))}
+ ${card('Cupons',p.coupons.map(x=>line(x.code,x.reward+' moedas · '+x.used+'/'+x.cap,toolsBtn('stopCoupon','Encerrar','X',x.code))).join(''))}
  </div></div>`;
 }
 function reviewCase(key){
@@ -125,12 +111,9 @@ function controlAction(a,v){
   form(ticketKinds[action],`<label>Explique o motivo<textarea name="detail" minlength="5" maxlength="500" required></textarea></label><small>Não inclua dados pessoais ou bancários.</small>`,'Enviar',d=>mutateProfile('community',{action,target,detail:d.get('detail')}));break
  }
  case 'promo':if(gate())form('Usar cupom','<label>Código<input name="code" minlength="5" maxlength="24" required></label>','Resgatar',d=>mutateProfile('community',{action:'promo',code:d.get('code').trim().toUpperCase()}));break;
- case 'bonus':if(gate())mutateProfile('community',{action:'bonus',period:v});break;
  case 'decision':if(session.admin)reviewCase(v);break;
  case 'maintenance':confirmBox('Alterar manutenção?','Isso altera o acesso à loja para todos os usuários.',()=>manage('maintenance',{enabled:!session.panel?.limits.maintenance}));break;
  case 'stopCoupon':confirmBox('Encerrar cupom?',v,()=>manage('stopCoupon',{code:v}));break;
- case 'coupon':form('Criar cupom',`<label>Código<input required name="code" minlength="5" maxlength="24"></label>
- ${[['reward','Moedas',economy.coupon],['cap','Resgates',economy.uses],['days','Dias',365]].map(([k,title,max])=>`<label>${title}<input type="number" required name="${k}" min="1" max="${max}"></label>`).join('')}`,'Criar',d=>manage('coupon',{code:d.get('code').trim().toUpperCase(),reward:+d.get('reward'),cap:+d.get('cap'),days:+d.get('days')}));break;
  case 'expense':case 'budget':{
   const expense=a==='expense';
   form(expense?'Registrar despesa':v==='all-daily'?'Limite diário de IA':'Limite mensal · '+v,`${expense?'<label>Categoria<select name="category"><option>Infraestrutura</option><option>Pulse</option><option>Dawn</option><option>Zenith</option><option>Outros</option></select></label><label>Descrição<input name="note" required maxlength="100"></label>':''}

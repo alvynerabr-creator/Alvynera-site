@@ -79,7 +79,7 @@ function setContext(newValue){
   if(!temporary){scheduleDraft();saved=leaveDraft()}
   renderWorkspace();meter();return saved;
 }
-function contextEditor(fromWallet=false){
+function contextEditor(){
   chosenClips=structuredClone(contextNow().clips);
   const pool=[];
   for(const chat of state.chats.slice().sort(byTime)){
@@ -100,7 +100,6 @@ function contextEditor(fromWallet=false){
     const saved=setContext({note,clips:chosenClips});modal.close();msg.focus();
     if(applies&&(temporary||await saved)){
       if(changed)trackQuotaActivity('context');
-      if(!temporary)await goal('context',fromWallet);
     }
   });
   function paint(){
@@ -172,7 +171,7 @@ function bindPrompts(){
   };
   $('#findPrompt').oninput=paint;paint();
 }
-function editPrompt(p={},seed='',fromWallet=false){
+function editPrompt(p={},seed=''){
   form(p.id?'Editar prompt':'Salvar como prompt',`<label>Título<input name="name" maxlength="62" value="${esc(p.name||'')}" required autofocus></label>
     <label>Prompt<textarea rows="6" name="text" required maxlength="18000">${esc(p.text||seed)}</textarea></label>
     <small>Use {tema} ou {objetivo} para criar campos preenchíveis.</small>`,'Salvar',async data=>{
@@ -180,7 +179,7 @@ function editPrompt(p={},seed='',fromWallet=false){
       if(!text||!name)return toast('Preencha os campos.',true);
       const changed=!p.id||p.text!==text||p.name!==name;
       if(p.id)Object.assign(p,{name,text});else state.prompts.unshift({id:id(),name,text});
-      modal.close();capturePeaks(true);if(await save()){if(changed)trackQuotaActivity('prompt');toast('Prompt salvo.');await goal('prompt',fromWallet)}if(shopTab==='achievements'||shopTab==='titles'||shopTab==='hub')shopView();
+      modal.close();capturePeaks(true);if(await save()){if(changed)trackQuotaActivity('prompt');toast('Prompt salvo.');}if(shopTab==='achievements'||shopTab==='titles'||shopTab==='hub')shopView();
     })
 }
 function openTemplate(p){

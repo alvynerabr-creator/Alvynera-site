@@ -634,3 +634,62 @@ html[lang=es] .nav kbd{display:none}
 .contactHelp{line-height:1.5}
 #contactCode{letter-spacing:.25em;font-size:1.3rem;font-variant-numeric:tabular-nums;text-align:center}
 #contactResend{min-height:42px;margin-top:8px}
+
+/* Wallet and voluntary sponsorship placements */
+.alvWallet{width:100%;min-width:0;--wash:rgba(147,235,214,.09);font-size:1rem}
+.alvWallet p,.alvAd p{font-size:1rem;line-height:1.5;color:#bac9d8;margin:.25rem 0}
+.alvWallet h2,.alvWallet h3,.alvAd h3{margin:0;font-size:1.23rem}
+.alvWallet .marketTitle{align-items:center;justify-content:space-between}
+.alvWallet .marketTitle .btn{margin:0}
+.alvBalance,.alvNotice,.alvHead,.alvPayout,.alvFoot{display:flex;gap:1rem;align-items:center;justify-content:space-between}
+.alvBalance{padding:1.5rem 1.65rem;border:1px solid #98edda45;border-radius:1.35rem;background:radial-gradient(ellipse at 97% 145%,#19504c 2%,transparent 65%),linear-gradient(115deg,#173044,#102337)}
+.alvBalance>div:last-child{text-align:right}
+.alvBalance>div:last-child b{font-size:1.4rem}
+.alvBalance .coins{display:inline-flex;align-items:center;gap:.6rem;font:700 2.65rem/1.25 DM,system-ui;color:#ffe1a3}
+.alvBalance .coins svg{width:2rem;height:2rem}
+.alvBalance small,.alvBalance p,.alvWallet small,.alvAd small{display:block;color:#c4d6e3;font-size:.88rem}
+.alvTabs{display:flex;gap:1.65rem;align-items:stretch;border-bottom:1px solid var(--stroke);margin-top:1rem}
+.alvTabs button{color:var(--muted);min-height:3.4rem;font-size:1rem;border-radius:0;border-bottom:2px solid transparent}
+.alvTabs button[aria-pressed=true]{color:var(--mint);border-color:var(--mint);font-weight:700}
+.alvTabs b{background:var(--mint);color:#0d2531;border-radius:1rem;padding:1px 6px;font-size:.84rem}
+.alvEmpty,.alvPayout{padding:1.1rem 0 .5rem}
+.alvPayout{border-bottom:1px solid var(--stroke);flex-wrap:wrap}
+.alvPayout>div{flex:1 1 10rem;overflow-wrap:anywhere}
+.alvNotice{padding:1rem;border-radius:1rem;background:var(--hover);margin-top:1rem;justify-content:flex-start;flex-wrap:wrap}
+.alvNotice>div,.alvNotice>span{flex:1 1 13rem}
+.alvNotice>svg{color:var(--mint)}
+.alvAd{display:grid;grid-template-columns:minmax(150px,31%) 1fr;gap:1.25rem;align-items:stretch;padding:1rem;margin:.7rem 0;border-radius:1.25rem;background:#101f30;border:1px solid #a3c2df26}
+.alvFilm{position:relative;overflow:hidden;isolation:isolate;display:grid;place-content:center;border-radius:.85rem;min-height:9rem;background:linear-gradient(150deg,#08172b66,#0a172874),url(assets/aurora.webp) center /cover}
+.alvFilm span,.alvFilm:after,.alvFilm:before{content:'';width:83%;position:absolute;left:8.5%;height:46%;top:27%;border:1px solid #b1ffe0a1;transform:rotate(32deg);border-radius:50%;z-index:-1}
+.alvFilm:before{transform:rotate(-32deg)}
+.alvFilm:after{transform:rotate(90deg);border-color:#b1ffe04d}
+.alvFilm b{font:700 2rem Lora,serif;letter-spacing:.09em;color:#fff;text-shadow:0 3px 12px #000}
+.alvCopy small{color:var(--mint);font-weight:700;margin-bottom:.36rem}
+.alvCopy .primary,.alvCopy strong{margin-top:.65rem;display:inline-flex}
+.alvRules{border-bottom:1px solid var(--stroke);padding:1rem 0}
+.alvRules summary{cursor:pointer;color:var(--mint)}
+.alvRules p{margin-top:.8rem}
+.alvHistory{margin-top:1.6rem}
+.alvHead,.alvFoot{flex-wrap:wrap;gap:.8rem}
+.alvHead>div{display:flex;border:1px solid var(--stroke);border-radius:2rem;padding:3px;gap:3px}
+.alvHead button{border-radius:2rem;font-size:.9rem;min-height:2.4rem;padding:.4rem .84rem}
+.alvHead [aria-pressed=true]{background:var(--wash);color:var(--mint)}
+.alvHistory .ledger{margin-top:.8rem}
+.alvHistory .row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.alvHistory .row>b{font-variant-numeric:tabular-nums}
+.alvFoot{justify-content:flex-start;margin-top:1rem}
+.alvWallet .btn,.alvWallet .primary,.alvAd .primary{min-height:44px}
+@media(max-width:640px){
+ .alvBalance{flex-direction:column;align-items:flex-start;gap:.8rem;padding:1.15rem}
+ .alvBalance>div:last-child{display:flex;align-items:center;gap:.6rem;text-align:left}
+ .alvBalance>div:last-child b{font-size:1.05rem}
+ .alvBalance .coins{font-size:2rem}
+ .alvTabs{gap:.52rem;justify-content:space-between;flex-wrap:wrap}
+ .alvTabs button{font-size:.92rem;gap:4px}
+ .alvAd{grid-template-columns:1fr;gap:.9rem}
+ .alvFilm{min-height:7.7rem}
+ .alvFilm span,.alvFilm:after,.alvFilm:before{width:10rem;left:calc(50% - 5rem)}
+ .alvCopy button{width:100%;justify-content:center}
+ .alvNotice>svg{display:none}
+ .alvWallet .marketTitle{flex-direction:row;flex-wrap:wrap;gap:.6rem}
+}

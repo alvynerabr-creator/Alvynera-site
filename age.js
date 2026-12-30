@@ -10,7 +10,7 @@ function agePanel(){
  <div class="flex">${icon('ShieldCheck','mint')}<h3>Verificação de idade</h3></div>
  <div class="avsStatus ${done?'valid':''}"><span>${esc(t(info))}</span>${done?'<b>Verificada</b>':''}</div>
  <p>${t(done?'O site usa a faixa confirmada para aplicar as regras da sua conta.':'Novas verificações estão indisponíveis. Você pode aumentar a cota grátis sem verificar a idade.')}</p>
- <details><summary>Regras por idade</summary><p>Sem verificação ou até 12 anos, o fórum e a loja ficam bloqueados. Dos 13 aos 17, as compras em moedas exigem aprovação do responsável. Pagamentos em reais e anúncios exigem 18 anos.</p></details>
+ <details><summary>Regras por idade</summary><p>Sem verificação ou até 12 anos, o fórum e a loja ficam bloqueados. Dos 13 aos 17, as compras em moedas exigem aprovação do responsável. Anúncios opcionais exigem 16 anos e contatos confirmados. Pagamentos em reais, missões e pesquisas exigem 18 anos.</p></details>
  </section>`;
 }
 function simulatedAge(years,outcome,guardian){
@@ -22,7 +22,8 @@ function simulatedAge(years,outcome,guardian){
   ['Publicar no fórum',adult?'Permitido':teen?guardian?'Com autorização':'Precisa de responsável':'Bloqueado'],
   ['ALV Love',adult?'Quando disponível':teen?guardian?'Proteção juvenil':'Precisa de responsável':'Bloqueado'],
   ['Comprar com moedas',adult?'Permitido':teen?guardian?'Aprovação por compra':'Precisa de responsável':'Bloqueado'],
-  ['Pagamento em reais e anúncios',adult?'Quando disponíveis':'Bloqueado']
+  ['Pagamento em reais',adult?'Quando disponíveis':'Bloqueado'],
+  ['Anúncios opcionais',adult||group==='T16'?'Exige contatos confirmados':'Bloqueado']
  ]};
 }
 function ageLab(){
@@ -70,7 +71,7 @@ Object.assign(translations,{
  '16 e 17 anos':['Ages 16–17','De 16 a 17 años'],
  'O site usa a faixa confirmada para aplicar as regras da sua conta.':['The site uses your confirmed age range to apply account rules.','El sitio usa tu franja de edad confirmada para aplicar las reglas de tu cuenta.'],
  'Regras por idade':['Age rules','Reglas por edad'],
- 'Sem verificação ou até 12 anos, o fórum e a loja ficam bloqueados. Dos 13 aos 17, as compras em moedas exigem aprovação do responsável. Pagamentos em reais e anúncios exigem 18 anos.':['The forum and store require verified users aged 13 or older. Coin purchases at 13–17 require guardian approval. Ads and cash payments require age 18 or older.','El foro y la tienda requieren una edad verificada de al menos 13 años. De 13 a 17 años, las compras con monedas requieren aprobación del responsable. Los anuncios y los pagos en dinero requieren 18 años.'],
+ 'Sem verificação ou até 12 anos, o fórum e a loja ficam bloqueados. Dos 13 aos 17, as compras em moedas exigem aprovação do responsável. Anúncios opcionais exigem 16 anos e contatos confirmados. Pagamentos em reais, missões e pesquisas exigem 18 anos.':['The forum and store require verified users aged 13 or older. Coin purchases at 13–17 require guardian approval. Optional ads require age 16+ and confirmed contacts. Cash payments, missions and surveys require age 18+.','El foro y la tienda requieren una edad verificada de al menos 13 años. De 13 a 17 años, las compras con monedas requieren aprobación del responsable. Los anuncios opcionales requieren 16 años y contactos confirmados. Los pagos en dinero, las misiones y las encuestas requieren 18 años.'],
  'Simulador de idade':['Age simulator','Simulador de edad'],
  'Teste uma conta fictícia. A simulação não usa câmera, documentos ou créditos e não altera seu perfil.':['Test a fictional account. The simulation does not use your camera, documents or credits, or change your profile.','Prueba una cuenta ficticia. La simulación no usa cámara, documentos ni créditos y no cambia tu perfil.'],
  'Idade fictícia':['Test age','Edad ficticia'],

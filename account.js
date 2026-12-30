@@ -72,7 +72,7 @@ function familyPanel(me){
 }
 function referralPanel(){
   const code=profile().code;
-  return `<div class="surface"><h3>Indicar amigos</h3><p>Convide uma nova conta independente. Cada um recebe 25 moedas após a nova conta resgatar a visita em cinco dias diferentes. Até três indicações premiadas a cada 30 dias.</p>
+  return `<div class="surface"><h3>Indicar amigos</h3><p>Convites ajudam a apresentar a Alvynera. Eles não geram moedas.</p>
   <code class="invite">${esc(code)}</code>${actionBtn('copyInvite','Copiar link de convite','Copy','','btn provider')}
   ${!profile().referred?actionBtn('useInvite','Usar convite nos primeiros 7 dias','Ticket','','btn provider'):'<p>Convite registrado.</p>'}</div>`;
 }
@@ -233,11 +233,8 @@ function payChoice({sku,title,cost,only=false,creator=false,credit=0,cashOnly=fa
   }
 }
 function adPanel(){
-  if(!session.signed||band()!=='adult'){
-    show('Anúncio recompensado',`<div class="content"><h3>30 segundos · 1 ponto de teste</h3><p>Nenhum anúncio pago disponível. A campanha de teste exige conta com 18 anos ou mais e idade verificada.</p>
-    <p>${!session.signed?'Entre para participar. O saldo do visitante permanece em zero.':!profile()?'Esta função exige idade confirmada. Novas verificações estão indisponíveis.':'Esta campanha não está disponível para sua faixa etária.'}</p>
-    <div class="foot">${openAccount()}</div></div>`);return;
-  }
+  if(!session.signed||!session.sponsorship?.ads||session.sponsorship.paused||session.restriction)return;
+  const owner=session.vaultId;
   const done=activeQuota().demoChat===1;
   show('Anúncio recompensado',`<div class="content">
    <div class="houseAd">${logo}<h2>Conheça o ALV Pulse</h2><p id="adLine">Campanha interna da Alvynera · 30 segundos</p></div>
@@ -248,15 +245,16 @@ function adPanel(){
     b.disabled=true;
     try{
       const {ticket}=await api('ad',{start:true});
-      if(!modal.open||!b.isConnected)return;
-      let n=0;clearInterval(adTimer);
+      if(!modal.open||!b.isConnected||session.vaultId!==owner)return;
+      const expiry=Date.now()+295000;let n=0;clearInterval(adTimer);
       adTimer=setInterval(async()=>{
-        if(!modal.open||!b.isConnected){clearInterval(adTimer);return}
+        if(!modal.open||!b.isConnected||session.vaultId!==owner){clearInterval(adTimer);return}
+        if(Date.now()>expiry){clearInterval(adTimer);modal.close();toast('Prévia expirada. Tente novamente.',true);return}
         if(document.hidden)return;
         n++;$('#adTime').value=n;b.textContent=(30-n)+' s';
         $('#adLine').textContent=['O primeiro projeto independente da Alvynera.','A meta inicial financia pesquisa e testes.','Acompanhe o progresso em Apoiar o ALV Pulse.'][Math.min(2,Math.floor(n/10))];
         if(n>=30){
-          clearInterval(adTimer);try{const r=await api('ad',{ticket});if(!r.simulation)throw Error('Simulação inválida.');if(b.isConnected)modal.close();await refreshStore();toast('Crédito de teste confirmado para o chat.')}catch(err){toast(err.message,true)}
+          clearInterval(adTimer);try{const r=await api('ad',{ticket});if(session.vaultId!==owner)return;if(!r.simulation)throw Error('Simulação inválida.');if(b.isConnected)modal.close();await refreshStore();toast('Crédito de teste confirmado para o chat.')}catch(err){if(b.isConnected)modal.close();toast(err.message,true)}
         }
       },1000);
     }catch(e){b.disabled=false;toast(e.message,true)}

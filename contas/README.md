@@ -114,7 +114,7 @@ Documentação oficial do [consentimento Google](https://developers.google.com/w
 
 ## Moedas e insígnias
 
-O saldo inicia em zero. A visita paga de 5 a 15 moedas de teste, salvar um prompt pessoal paga 10 e aplicar contexto em conversa com histórico paga 10. A carteira acompanha os resgates por conta e dia de Brasília. As duas tarefas locais comunicam a conclusão sem enviar o conteúdo. Ainda são simulações e essa declaração do navegador precisa ser substituída por comprovação confiável antes de atribuir valor financeiro real. O anúncio de teste permanece separado e rende apenas crédito de chat.
+A carteira começa em zero. O saldo e os registros anteriores permanecem disponíveis. Veja [Campanhas e carteira](#campanhas-e-carteira) para as regras atuais.
 
 A primeira edição tem quatro imagens. O Atlas exige nível VII nas nove trilhas originais, incluindo a de apoio financeiro. As contagens de prompts, favoritos e cápsulas são locais. Em **Perfil → Insígnias**, sincronize as contagens antes de trocar de aparelho. Dados de moedas, produtos, convites e apoios vêm do servidor. As insígnias obtidas são guardadas por conta, independentemente de atualizações no catálogo. A exclusão da conta remove a coleção.
 
@@ -148,8 +148,8 @@ Aplique novamente o arquivo de estrutura do banco de sessões antes de usar a ve
 
 * A Biblioteca separa perfis por conta e mantém a memória desligada até o usuário ativá-la. O modo temporário ignora memórias. O modo visitante atual não abre dados antigos salvos no navegador. Faça um backup com senha ao trocar de endereço ou aparelho.
 * O envio e a importação de cópias são manuais. Não há compartilhamento automático de históricos. Uma cópia online por conta verificada é mantida, com limite de 12 MB. Memórias importadas começam pausadas. A senha da cópia não é enviada à loja.
-* No portal da equipe, o fundador pode registrar custos, definir limites de reserva de API por modelo, gerenciar cupons, aplicar manutenção e revisar solicitações. O valor após despesas depende dos gastos lançados. As APIs de inferência permanecem offline. Antes de conectá-las, use a reserva atômica de custo no servidor e concilie o valor efetivo após cada chamada.
-* Login e idade verificada são necessários para usar a carteira. As missões de conteúdo local registram o tipo da ação no servidor sem transferir os textos. Não atribua valor de saque às moedas. Essa validação não comprova que a pessoa realizou o trabalho ou que duas contas são de pessoas distintas.
+* No portal da equipe, o fundador pode registrar custos, definir limites de reserva de API por modelo, encerrar cupons em circulação, aplicar manutenção e revisar solicitações. O valor após despesas depende dos gastos lançados. As APIs de inferência permanecem offline. Antes de conectá-las, use a reserva atômica de custo no servidor e concilie o valor efetivo após cada chamada.
+* A carteira exige login. As permissões para participar de campanhas e para fazer compras são verificadas separadamente.
 * Reembolsos confirmados saem da receita e do ranking. Não há cobrança ativa nesta versão. Teste a integração real em ambiente apropriado antes de aceitar valores. A moderação dos personagens entrará em outra etapa.
 
 ## Versão 0.8
@@ -192,30 +192,32 @@ Em **Configurações → Privacidade**, **Ocultar tudo** fecha o perfil, esconde
 
 Use o [gateway.mjs](gateway.mjs) atualizado na origem de contas. Ele encaminha os filtros de busca e os identificadores de tópicos, imagens e perfis para a API.
 
-### Controle das moedas de teste
+## Campanhas e carteira
 
-| Fonte | Limite |
-| --- | --- |
-| Três missões diárias | De 25 a 35 moedas no total, conforme o valor da visita |
-| Cinco visitas na mesma semana | 25 moedas de bônus |
-| Vinte visitas no mesmo mês | 100 moedas de bônus |
-| Indicação | 25 para cada pessoa após cinco resgates de visita em dias distintos. Até três indicações premiadas por conta a cada 30 dias. |
-| Novos cupons | Até 100 moedas por resgate, 100 resgates por cupom e um resgate por conta |
+Abra [Financeiro → Moedas](https://alvynerabr-creator.github.io/Alvynera-site/#moedas) após entrar na conta. Cada 100 moedas valem R$ 1 em compras internas. Não há saque. O extrato filtra as últimas 100 movimentações por entrada ou saída, em horário de Brasília.
+
+| Ação | Condição | Resultado |
+| --- | --- | --- |
+| Assistir à prévia interna | A partir de 16 anos confirmados, e-mail e telefone verificados, navegador elegível | 1 ponto de teste para o chat por dia, sem moedas. Pular mantém a cota. |
+| Anúncio patrocinado | Mesmos requisitos, campanha financiada e conclusão confirmada pelo servidor | 40% em moedas, sem exigir 2FA |
+| Missão ou pesquisa | 18 anos ou mais, mesmos contatos, 2FA, identidade e cartão verificados, vaga e conclusão confirmada | 40% em moedas |
+| Visitas, convites e uso do chat | Inclui prompts, contextos e sequências de dias | Sem moedas. A progressão da cota gratuita é independente. |
+| Cupom anterior | Ainda válido, dentro do limite e sem uso pela mesma conta | Mantém o valor original. Emissão de novos cupons suspensa. |
+
+Em campanhas diretas, a verba é dividida pelo total de vagas. Cada bloco inteiro de R$ 0,05 por vaga reserva 2 moedas para o participante e R$ 0,03 para a plataforma. Frações restantes e vagas não concluídas ficam sem crédito. R$ 10 mil para 5 mil vagas correspondem a 80 moedas por conclusão. O cadastro de uma conta não reserva uma vaga.
+
+As campanhas pagas estão desativadas. A carteira só mostra o botão de recebimento quando houver confirmação válida. Não há coleta de cartão ou documento na carteira. A faixa antiga de 13 a 16 anos não comprova a idade mínima de 16. Novas verificações etárias estão indisponíveis.
+
+### Antes de ativar pagamentos de campanhas
+
+1. Integrar a verificação de idade e obter confirmações de identidade e cartão por serviço autorizado, sem receber imagens ou números no chat.
+2. Validar o contrato e a permissão para uso das moedas no marketplace, inclusive as regras para adolescentes. Manter a prévia separada da publicidade real.
+3. Integrar a confirmação de verba, a seleção das contas convidadas e o comprovante de conclusão no servidor. Exibir o patrocinador, o valor e as condições antes da participação.
+4. Testar em ambiente de homologação a conciliação, expiração, estorno, repetição de eventos e limite total. Não confiar no temporizador do navegador para liberar moedas.
 
 Nas vendas de produtos enviados a partir da versão 0.12, a loja retira 10% do preço em moedas de circulação, arredondando a retenção para baixo. Um produto de 150 moedas credita 135 ao vendedor. O desconto não incide sobre envios anteriores. Saldos, preços de assinaturas e itens já comprados foram preservados.
 
 A área de administração do fundador diferencia emissão, transferência ao vendedor, retirada de moedas e variação líquida dos últimos 30 dias. Essa medição não representa receita em reais. A avaliação de margem exige custos de uso e pagamentos confirmados.
-
-## Versão 0.13 · Visita diária progressiva
-
-Em **Financeiro → Moedas**, resgate a visita uma vez por dia. A semana vai de segunda a domingo, no horário de Brasília. O valor inicial é de 5 moedas por dia. A cada segunda, o servidor usa os registros de visita da conta para calcular o valor da nova semana.
-
-* Com pelo menos cinco resgates em dias diferentes, o valor diário aumenta em uma moeda, até 15.
-* Com um a quatro dias de resgate, o valor diário permanece igual.
-* Cada semana inteira sem nenhum resgate reduz o valor diário em uma moeda, até o mínimo de 5. O saldo acumulado fica intacto.
-* O bônus semanal de 25 moedas tem resgate separado. A progressão da visita independe dele. Os resgates antigos contam para a progressão sem alterar créditos já lançados.
-
-A décima semana seguida paga 14 moedas por visita. Ao completar as dez semanas, a próxima paga 15 por visita. Quem resgatou todos os 70 dias recebeu 665 moedas de visitas, fora os demais bônus.
 
 ### Proteções da versão 0.13
 
