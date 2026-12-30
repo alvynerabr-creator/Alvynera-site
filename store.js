@@ -177,7 +177,7 @@ async function refreshStore(alreadyChecked=false){
   if(unlocking)return;
   applyPlan();side();header();resize();if(!shopTab)render();
   if(shopTab==='login'&&!onSite)return;
-  if(shopTab&&!(shopTab==='campaigns'&&$('#cpForm')?.matches(':focus-within'))&&!(shopTab==='hub'&&(hubTab==='visibility'||$('#market')?.matches(':focus-within')))&&!$('#sellerForm')?.matches(':focus-within')&&!$('#sellerForm')?.dataset.dirty&&!$('#shopSearch')?.matches(':focus'))shopView();
+  if(shopTab&&!(shopTab==='finance'&&financePanel==='campaigns'&&$('#cpForm')?.matches(':focus-within'))&&!(shopTab==='hub'&&(hubTab==='visibility'||$('#market')?.matches(':focus-within')))&&!$('#sellerForm')?.matches(':focus-within')&&!$('#sellerForm')?.dataset.dirty&&!$('#shopSearch')?.matches(':focus'))shopView();
 }
 function applyPlan(){
   ensureModel();
@@ -209,7 +209,9 @@ function exitShop(){
 }
 function enterShop(tab,section=''){
   tab=destination(tab);
-  if(tab==='campaigns'&&shopTab!=='campaigns'&&currentDesk)currentDesk.data=null;
+  if(['finance','wallet','plans','campaigns'].includes(tab)){
+    openFinance(tab==='finance'?'':tab);tab='finance';
+  }
   if(tab==='login')currentDesk=null;
   if(tab==='security')return openHub('security');
   if(rec)return toast('Finalize o áudio primeiro.',true);
@@ -219,7 +221,7 @@ function enterShop(tab,section=''){
   side();if(isGuest())header();shopView();$('#market').scrollTop=0;
 }
 function shopView(){
-  const names={explore:'Explorar',profile:'Perfil',forum:'Fórum',login:'Entrar',hub:isSettingsHub()?hubPages[hubTab][0]:'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',plans:'Assinaturas',wallet:'Moedas',campaigns:'Campanhas',publish:'Publicar',admin:staffPanelName()};
+  const names={explore:'Explorar',profile:'Perfil',forum:'Fórum',login:'Entrar',hub:isSettingsHub()?hubPages[hubTab][0]:'Biblioteca',achievements:'Conquistas',badges:'Insígnias',titles:'Títulos',account:'Minha conta',finance:'Financeiro',limits:'Cota de uso',pulse:'ALV Pulse',market:'Loja',frames:'Molduras',publish:'Publicar',admin:staffPanelName()};
   document.title='Alvynera — '+t(names[shopTab]);
   $('#market').classList.toggle('loginPage',shopTab==='login');
   const top=session.signed?`<div class="marketBar">
@@ -237,10 +239,10 @@ function shopView(){
      ${session.signed?sectionTabs(names):''}
      ${accountError&&(shopTab!=='login'||config.host)?'<div class="notice">Falha ao carregar a conta. <button class="link" data-do="sync">Tentar de novo</button></div>':''}
      ${serverState?.maintenance&&['market','plans','wallet','finance','publish','limits','frames','pulse'].includes(shopTab)?'<div class="notice">Manutenção em andamento. Compras e publicações estão pausadas.</div>':''}
-     ${({explore:explorePage,profile:profilePage,forum:forumPage,login:accountPanel,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:()=>settingsLayout('account',identityPage()),finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,plans:planPage,wallet:walletPage,campaigns:campaignsPage,publish:publishPage,admin:adminPage})[shopTab]()}
+     ${({explore:explorePage,profile:profilePage,forum:forumPage,login:accountPanel,hub:hubPage,achievements:achievementsPage,badges:badgesPage,titles:titlesPage,account:()=>settingsLayout('account',identityPage()),finance:financePage,limits:limitPage,pulse:pulsePage,market:shopHome,frames:framesPage,publish:publishPage,admin:adminPage})[shopTab]()}
      </div>`);
   if(shopTab==='hub'){hubEvents();if(hubTab==='visibility')bindVisibility()}
-  if(shopTab==='campaigns')bindCampaignDesk();
+  if(shopTab==='finance')bindFinance();
   if(shopTab==='forum')bindForum();
   if(shopTab==='admin'&&session.staff?.job)bindStaffPortal();
   if(shopTab==='frames')bindFrames();
@@ -255,7 +257,7 @@ function shopView(){
 function shopHome(){
   return `<div class="marketTitle"><div><h1>Loja</h1><p>Itens avulsos para usar com qualquer plano.</p></div>
      ${session.signed&&profile()?.publish?'<button class="primary" data-do="publish">'+icon('Plus')+'Publicar produto</button>':''}</div>
-     <div class="shopTools"><div class="searchGoods">${icon('Search')}<input data-raw type="search" id="shopSearch" placeholder="${t('Buscar na loja')}" aria-label="${t('Buscar na loja')}" value="${esc(term)}"></div>
+     <div class="shopTools">${actionBtn('frames','Molduras','CircleUserRound')}<div class="searchGoods">${icon('Search')}<input data-raw type="search" id="shopSearch" placeholder="${t('Buscar na loja')}" aria-label="${t('Buscar na loja')}" value="${esc(term)}"></div>
      <select id="currencyFilter" aria-label="${t('Forma de pagamento')}">${[['all','Todos os preços'],['pure','Só moedas'],['both','Reais ou moedas'],['free','Grátis']].map(([v,l])=>`<option value="${v}" ${modeFilter===v?'selected':''}>${t(l)}</option>`).join('')}</select></div>
      <div id="filters">${(isGuest()?categories.slice(0,-2):categories).map((c,i)=>`<button data-do="category" data-v="${i}" aria-pressed="${category===c}">${t(c)}</button>`).join('')}</div>
      <p class="storeNote">${isGuest()?'Consulta pública. Compras e resgates exigem uma conta.':'Escolha reais ou moedas. A cobrança em reais aguarda a ativação do provedor.'}</p>
@@ -331,7 +333,7 @@ function detailsOf(p){
 function planPage(){
   if(isGuest())return accountPanel();
   const active=planId();
-  return `<div class="marketTitle"><div><h1>Assinaturas</h1><p>30 dias de acesso. Escolha uma forma de pagamento, sem misturar saldos.</p></div></div>
+  return `<div class="marketTitle"><div><h2>Assinaturas</h2><p>30 dias de acesso. Escolha uma forma de pagamento, sem misturar saldos.</p></div></div>
     <div class="notice">${icon('Info')}<span>Os modelos estão offline. As cotas são simuladas. Recomendamos continuar no plano gratuito por enquanto.</span></div>
     ${session.signed?`<div class="notice"><span>${!session.access?.primary?'A assinatura só pode ser alterada no navegador principal.':session.access.until>Date.now()?'Este navegador está autorizado até '+new Date(session.access.until).toLocaleTimeString(state.lang)+'.':'Confirme sua senha para autorizar alterações por 10 minutos.'}</span> <a class="link" href="/auth/protecao?plan=1">${session.access?.primary?'Confirmar acesso':'Ver segurança'}</a></div>`:''}
     <div class="plansGrid">${plans.map((p,i)=>`<div class="planBox level${i} ${active===i?'currentPlan':''}">
@@ -545,8 +547,13 @@ function storeAction(a,v,b){
     case 'testPlans':testPlans();break;
     case 'explore':case 'profile':case 'badges':case 'frames':case 'finance':case 'market':case 'plans':case 'wallet':case 'publish':case 'admin':enterShop(a);break;
     case 'campaigns':enterShop('campaigns');break;
+    case 'finPanel':financeAction(v);break;
     case 'campaignOptIn':case 'campaignOptOut':case 'campaignSkip':case 'campaignAccept':replyCampaign(a,v);break;
-    case 'sync':refreshStore();break;
+    case 'sync':
+     if(shopTab==='finance'&&financePanel==='campaigns'&&currentDesk){
+       currentDesk.data=null;currentDesk.error='';shopView();
+     }
+     refreshStore();break;
     case 'saveListing':saveDraftOffer(sellerValues()).then(ok=>{if(ok)shopView()}).catch(error);break;
     case 'dropDraft':confirmBox('Excluir rascunho','O arquivo do rascunho será removido.',async()=>{delete bank().pendingForm;await save();shopView()});break;
     case 'oldListing':{

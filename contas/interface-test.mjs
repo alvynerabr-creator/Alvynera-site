@@ -87,7 +87,7 @@ assert.doesNotMatch(get('#top').innerHTML,/Dawn|Zenith|quota/);
 assert.match(get('#side').innerHTML,/Procurar chat[\s\S]*Biblioteca[\s\S]*Explorar[\s\S]*id="quota"/);
 assert.doesNotMatch(get('#side').innerHTML,/data-do="(finance|forum|pulse|market|characters)"/);
 await click('explore');
-for(const action of ['forum','pulse','plans','finance','market','characters','frames'])assert(get('#market').innerHTML.includes('data-do="'+action+'"'));
+for(const action of ['forum','pulse','finance','market','characters','achievements'])assert(get('#market').innerHTML.includes('data-do="'+action+'"'));
 await click('profile');
 assert.match(get('#market').innerHTML,/Editar perfil/);
 assert.doesNotMatch(get('#market').innerHTML,/Comprar|Pagamento|R\$|data-do="(market|finance|wallet|plans|buyFrame)"/);

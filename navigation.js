@@ -7,7 +7,7 @@ const publicActions = new Set([
 ]);
 const collectionPages = ['achievements','badges','titles'];
 const inSettings = () => shopTab==='account'||(shopTab==='hub'&&isSettingsHub());
-const financePages = ['finance','wallet','plans','limits'];
+const financePages = ['finance','limits'];
 const isGuest = () => !session.signed;
 function destination(tab){
   if(isGuest())return publicPages.has(tab)?tab:'login';
@@ -64,10 +64,10 @@ document.addEventListener('change',e=>{
   render();
 });
 function sectionTabs(names){
-  const iconsByTab={achievements:'Award',badges:'Gem',titles:'Stars',finance:'ReceiptText',wallet:'Coins',plans:'Crown',limits:'Gauge'};
-  const tabs=[collectionPages,financePages].find(group=>group.includes(shopTab));
+  const iconsByTab={achievements:'Award',badges:'Gem',titles:'Stars'};
+  const tabs=collectionPages.includes(shopTab)?collectionPages:null;
   if(!tabs)return '';
-  const words={...names,finance:'Pagamentos'};
+  const words=names;
   return `<nav class="marketTabs">${tabs.map(k=>`<button ${k===shopTab?'class="active" aria-current="page"':''} data-do="${k}">${icon(iconsByTab[k])}${t(words[k])}</button>`).join('')}</nav>`;
 }
 function securityPage(){
@@ -86,16 +86,10 @@ function explorePage(){
     <div>${items.map(([action,ic,label,accent])=>actionBtn(action,label,ic,'','exploreItem '+accent)).join('')}</div>
   </section>`;
   const support=['pulse','Heart','Apoiar o ALV Pulse','c4'];
-  const plansLink=['plans','Crown','Planos','c0'];
   const title='<div class="marketTitle"><h1>Explorar</h1></div>';
   if(isGuest())return title+group('Alvynera',[['guestInfo','Gauge','Cota de uso','c3']]);
-  return title+group('Comunidade',[
-    ...(hasChar()?[['characters','MessageCircle','Personagens','c2']]:[]),
-    ['forum','MessageSquare','Fórum','c1'],support
-  ])+group('Coleção',[
-    ['achievements','Award','Conquistas','c0'],['badges','Gem','Insígnias','c3'],['titles','Stars','Títulos','c2']
-  ])+group('Loja e pagamentos',[
-    ['market','Store','Loja','c3'],['frames','CircleUserRound','Molduras','c2'],
-    ['wallet','Coins','Moedas','c0'],plansLink,['finance','WalletCards','Financeiro','c1'],['campaigns','Layers','Campanhas','c3']
-  ]);
+  const items=[...(hasChar()?[['characters','MessageCircle','Personagens']]:[]),
+    ['forum','MessageSquare','Fórum'],['achievements','Award','Coleção'],
+    ['market','Store','Loja'],['finance','WalletCards','Financeiro'],support];
+  return title+`<nav class="alvExplore" aria-label="${t('Explorar')}">${items.map(([key,ic,label])=>actionBtn(key,label,ic,'','alvDestination')).join('')}</nav>`;
 }

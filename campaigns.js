@@ -1,6 +1,6 @@
 'use strict';
 const planLabels={draft:'Rascunho',pending:'Em análise',approved:'Aguardando pagamento',declined:'Revisar proposta',cancelled:'Arquivada',funded:'Financiada'};
-const newPlanDraft=()=>({id:'',revision:0,brand:'',title:'',kind:'ad',budget:'10.000,00',slots:5000,days:14,minutes:5,rate:100});
+const newPlanDraft=()=>({id:'',revision:0,brand:'',title:'',kind:'ad',budget:'10.000,00',slots:800,days:14,minutes:5});
 const freshDesk=owner=>({owner,draft:newPlanDraft(),tab:'plan',data:null,loading:0,busy:false,notice:'',error:'',offline:false});
 let currentDesk=null;
 function deskState(){
@@ -9,57 +9,54 @@ function deskState(){
 }
 const deskButton=(action,label,id='',cls='btn')=>`<button type="button" class="${cls}" data-cp="${action}" data-key="${esc(id)}">${esc(t(label))}</button>`;
 function deskTerms(v){
- if(!v)return '';
- if(v.business)return `<p class="cpIntro"><span class="cpBadge">${t('Business ativo')}</span> ${t('Válido até')} ${esc(new Date(v.until).toLocaleDateString(state.lang,{timeZone:'America/Sao_Paulo'}))} · ${t('A verba de cada campanha é cobrada separadamente.')}</p>`;
- return `<div class="cpBusiness"><b>${t('Missões e pesquisas exigem Business')}</b>
- <p>${t('A assinatura é de quem contrata. Participar por convite é gratuito.')}</p>
+ if(!v||v.business)return '';
+ return `<p class="cpMeta">${t('Missões e pesquisas exigem Business')}</p>
  ${v.offers?.length?`<p>${t('Válido por 30 dias. Sem renovação automática.')} ${t('A verba de cada campanha é cobrada separadamente.')}</p>
- <div class="cpActions">${v.offers.map(p=>deskButton('subscribe',p.name+' · '+reais(p.cents),p.sku)).join('')}</div>`:''}</div>`;
+ <div class="cpActions">${v.offers.map(p=>deskButton('subscribe',p.name+' · '+reais(p.cents),p.sku)).join('')}</div>`:''}`;
 }
-function planPreview(d,places,error){
- const total=campaignInput(d.budget),slots=+d.slots;
- const task=d.kind!=='ad',valid=Number.isInteger(slots)&&slots>0&&slots<=1000000;
- const invalid=error||(!Number.isSafeInteger(total)||total<=0||total>100000000?'Confira a verba e o número de vagas.':
-  task&&places===0?'Aumente a verba para cobrir pelo menos uma vaga.':
-  task&&places===null?'Calculando vagas…':'');
- const excess=task&&valid&&places>0&&slots>places;
- return `<div class="cpReward"><span>${t(task?'Vagas recomendadas':'Vagas planejadas')}</span>
- ${invalid?`<b>${esc(t(invalid))}</b>`:`<strong>${task?num(places):valid?num(slots):'—'}</strong>`}
- ${task&&places>0&&!invalid?deskButton('apply','Usar recomendação','','btn'):''}</div>
- ${excess?`<p class="cpError">${t('Reduza as vagas ou aumente a verba para manter a recompensa mínima.')}</p>`:''}
- <div class="cpDetails">
- <div class="cpLine"><span>${t('Verba total')}</span><b>${Number.isSafeInteger(total)?reais(total):'—'}</b></div>
- <div class="cpLine"><span>${t('Idade mínima')}</span><b>${task?'18+':'16+'}</b></div>
- <p>${t(task?'O cálculo considera a verba e o tempo por pessoa. A seleção depende do público elegível e não garante respostas.':'A quantidade de convites depende do público elegível.')}</p>
- </div>`;
+function readPlaces(value){
+ const raw=String(value).trim();
+ return /^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw)?Number(raw.replaceAll('.','')):NaN;
+}
+function planPreview(d,quote,error){
+ const total=campaignInput(d.budget),slots=readPlaces(d.slots);
+ if(error)return '<p class="cpError">'+esc(t(error))+'</p>';
+ if(d.kind==='ad')return `<p>${t('A quantidade de convites depende do público elegível.')}</p>`;
+ if(!quote)return '<p>'+t('Calculando vagas…')+'</p>';
+ const {places,minimumCents,canRaise}=quote;
+ if(slots<=places)return `<div class="finFits">${icon('Check')}<span>${t('A verba cobre as vagas solicitadas.')} ${t('Limite pelo orçamento')} · <strong>${num(places)}</strong></span></div>`;
+ return `<div class="finAdjust">
+  <strong>${t('Verba insuficiente para')} ${num(slots)} ${t('vagas')}</strong>
+  <p>${t('Com essa verba cabem até')} <b>${num(places)}</b> ${t('pessoas')}. ${canRaise?t('Para manter a quantidade, faltam')+' <b>'+reais(minimumCents-total)+'</b>.':t('O total necessário supera o limite da campanha.')}</p>
+  <div class="cpActions">
+  ${places?deskButton('apply',t('Reduzir para')+' '+num(places)+' '+t('vagas')):''}
+  ${canRaise?deskButton('raise',t('Ajustar para')+' '+reais(minimumCents)):''}
+  </div></div>`;
 }
 function planEditor(d,desk){
- const input=(key,label,hint,options)=>`<label>${t(label)}<input name="${key}" value="${esc(d[key])}" placeholder="${esc(t(hint))}" ${options}></label>`;
  if(!desk.data.business&&d.kind!=='ad')desk.draft=d=newPlanDraft();
+ const field=(key,label,options)=>`<label>${t(label)}<input name="${key}" value="${esc(d[key])}" ${options} required></label>`;
  const kinds=[['ad','Anúncio'],['mission','Missão'],['survey','Pesquisa']];
- return `<div class="cpLayout"><div class="cpEditor">
- <form id="cpForm" autocomplete="off">
- <fieldset><legend>${t('Tipo de campanha')}</legend><div class="cpKinds">
- ${kinds.map(([key,name])=>`<label><input type="radio" name="kind" value="${key}" ${key!=='ad'&&!desk.data.business?'disabled':''} ${key===d.kind?'checked':''}><span>${t(name)}</span></label>`).join('')}
- </div></fieldset>
- <div class="cpFields">
- ${input('brand','Marca','Nome da empresa','maxlength="42" minlength="2" required')}
- ${input('title','Nome da campanha','Título para os participantes','maxlength="80" minlength="3" required')}
- ${input('budget','Verba total (R$)','10.000,00','inputmode="decimal" maxlength="15" required')}
- ${input('slots','Vagas','5000','type="number" inputmode="numeric" min="1" max="1000000" step="1" required')}
- ${input('days','Duração em dias','14','type="number" inputmode="numeric" min="1" max="90" step="1" required')}
- ${input('minutes','Minutos por pessoa','5','type="number" inputmode="numeric" min="1" max="120" step="1" required')}</div>
- <div id="cpMini" class="cpLine" aria-live="polite"></div>
- <p>${t('Use apenas nomes públicos, sem contatos, documentos ou links.')}</p>
- <div class="cpActions"><button class="primary" type="submit">${t(d.id?'Salvar alterações':'Salvar rascunho')}</button>
- ${deskButton('clear','Novo rascunho','','link')}</div>
- </form>
- <p class="cpHelp">${t('Salvar não cobra nem publica. Para enviar à análise, use a conta de um adulto com e-mail, telefone e autenticação em duas etapas confirmados no navegador principal.')}</p>
+ return `<form id="cpForm" autocomplete="off">
+ <div class="finForm">
+  <label>${t('Tipo de campanha')}<span class="finSelect"><select name="kind">
+  ${kinds.map(([key,name])=>`<option value="${key}" ${key!=='ad'&&!desk.data.business?'disabled':''} ${key===d.kind?'selected':''}>${t(name)}</option>`).join('')}
+  </select>${icon('ChevronDown')}</span></label>
+  ${field('minutes','Minutos por pessoa','type="number" inputmode="numeric" min="1" max="120" step="1"')}
+  ${field('days','Duração em dias','type="number" min="1" max="90" step="1" inputmode="numeric"')}
  </div>
- <section class="cpEstimate"><h2>${t('Alcance estimado')}</h2><div id="cpValues" aria-live="polite"></div>
- <label class="cpRate"><span class="cpLine">${t('Conclusões previstas')}<output id="cpRateLabel">${d.rate}%</output></span>
- <input type="range" name="rate" min="0" max="100" step="1" value="${d.rate}"></label>
- <p id="cpCount"></p></section></div>`;
+ <div class="finForm pair">
+  ${field('budget','Verba total (R$)','maxlength="15" inputmode="decimal"')}
+  ${field('slots','Vagas','maxlength="10" inputmode="numeric"')}
+ </div>
+ <div id="cpValues" role="status" aria-live="polite"></div>
+ <div class="finForm pair">
+  ${field('brand','Marca','maxlength="42" minlength="2"')}
+  ${field('title','Nome da campanha','maxlength="80" minlength="3"')}
+ </div>
+ <div class="cpActions"><button class="primary" type="submit" disabled>${t(d.id?'Salvar alterações':'Salvar rascunho')}</button>
+ ${d.id?deskButton('clear','Cancelar','','link'):''}
+ <small>${t(desk.data.checkout?'Salvar não cobra nem publica.':'Cobranças desativadas.')}</small></div></form>`;
 }
 function planRow(p,review,v){
  const btn=(a,l,cls)=>deskButton(a,l,p.id,cls);
@@ -81,26 +78,24 @@ function campaignsPage(){
  const s=deskState(),v=s.data,owner=!!session.founder;
  if(!owner&&s.tab==='review')s.tab='plan';
  if(!s.offline&&v?.review&&!(session.access?.staffUntil>Date.now()+serverOffset)){v.review=false;v.queue=[]}
- const nav=(key,name,count)=>`<button type="button" data-cp="tab" data-key="${key}" aria-pressed="${s.tab===key}">${t(name)}${count?' <b>'+num(count)+'</b>':''}</button>`;
  const review=s.tab==='review',rows=(review?v?.queue:v?.mine)||[];
+ const choices=[['plan',s.draft.id?'Editar':'Nova campanha'],['mine','Minhas propostas']];
+ if(owner)choices.push(['review','Análise']);
  return `<section class="cpDesk" id="cpDesk" aria-busy="${s.busy}">
- <div class="marketTitle"><h1>Campanhas</h1>${deskButton('reload','Atualizar')}</div>
- <div class="cpTabs">${nav('plan','Planejar')}${nav('mine','Minhas propostas',v?.mine.filter(x=>x.status!=='cancelled').length)}${owner?nav('review','Análise',v?.queue.length):''}</div>
- ${s.offline?'<p>'+t('Demonstração offline. Os dados são fictícios e somem ao fechar a página.')+'</p>':''}
- ${!review?deskTerms(v):''}
- ${!review&&v&&!v.checkout?'<p class="cpIntro">'+t('A cobrança de campanhas está indisponível. Salvar ou enviar para análise é gratuito.')+'</p>':''}
+ <div class="finLine"><span class="cpMeta">${v?.business?'Business · '+t('Válido até')+' '+dateString(v.until):t('Campanhas')}</span>
+ ${financeSelect('cpMode','Campanhas',s.tab,choices)}</div>
+ ${!review&&s.tab==='plan'?deskTerms(v):''}
  <div id="cpNote" role="status" class="${s.error?'cpError':''}">${esc(t(s.error||s.notice))}</div>
- ${!v?(s.error?'':'<p>'+t('Carregando propostas…')+'</p>'):
+ ${!v?(s.error?deskButton('reload','Atualizar'):'<p>'+t('Carregando propostas…')+'</p>'):
   s.tab==='plan'?planEditor(s.draft,s):
   review&&!v.review?'<p>'+t('Confirme o acesso no Portal da equipe e atualize esta página.')+'</p>':
-  `<div class="cpListIntro">${review?t('A aprovação não libera verba. As propostas são exibidas por ordem de envio.'):deskButton('new','Nova proposta','','primary')}</div>
-  <div class="cpList">${rows.length?rows.map(p=>planRow(p,review,v)).join(''):'<p>'+t(review?'Nenhuma proposta aguardando análise.':'Nenhuma proposta salva.')+'</p>'}</div>`}
+  `<div class="cpList">${rows.length?rows.map(p=>planRow(p,review,v)).join(''):'<p>'+t(review?'Nenhuma proposta aguardando análise.':'Nenhuma proposta salva.')+'</p>'}</div>`}
  </section>`;
 }
 function bindCampaignDesk(){
  const el=$('#cpDesk');if(!el||!el.addEventListener)return;
  const s=deskState(),d=s.draft;
- const live=()=>s===currentDesk&&session.signed&&s.owner===session.vaultId&&shopTab==='campaigns';
+ const live=()=>s===currentDesk&&session.signed&&s.owner===session.vaultId&&shopTab==='finance'&&financePanel==='campaigns';
  const repaint=()=>{if(live())shopView()};
  const report=(text,error=false)=>{
   s.error=error?text:'';s.notice=error?'':text;
@@ -109,66 +104,72 @@ function bindCampaignDesk(){
  const reload=async()=>{
    const attempt=s.loading=Symbol();if(s.error)report('');
    try{const data=await api('campaigns');if(live()&&attempt===s.loading){s.data=data;repaint()}}
-   catch(e){if(live()&&attempt===s.loading)report(e.message,true)}
+   catch(e){if(live()&&attempt===s.loading){report(e.message,true);repaint()}}
    finally{if(attempt===s.loading)s.loading=0}
  };
  const save=async(data)=>{
   if(!live()||s.busy)return;
-  s.busy=true;el.setAttribute('aria-busy','true');el.querySelectorAll('input,button').forEach(b=>b.disabled=true);
+  s.busy=true;el.setAttribute('aria-busy','true');el.querySelectorAll('input,button,select').forEach(b=>b.disabled=true);
   try{
     await api('campaigns',data);if(!live())return;
     if(data.action==='save'){s.draft=newPlanDraft();s.tab='mine'}
     if(s.draft.id&&data.id===s.draft.id)s.draft=newPlanDraft();
     report(({save:'Rascunho salvo.',submit:'Proposta enviada para análise.',cancel:'Proposta arquivada.',approve:'Proposta aprovada. Pagamento pendente.',decline:'Revisão solicitada.'})[data.action]);
-    s.data=null;await reload();
+    s.data=null;if(live())await reload();
   }catch(e){if(live())report(e.message,true)}
   finally{s.busy=false;if(live())repaint()}
  };
- let places=null,quoteKey='',timer,error='';
+ const mode=el.querySelector('#cpMode');
+ if(mode)mode.onchange=()=>{
+   if(s.busy||!live())return;
+   s.tab=mode.value;report('');
+   if(s.tab!=='plan'){
+     s.data=null;s.loading=0;
+   }
+   repaint();
+ };
+ let quote=null,quoteKey='',timer,error='',sequence=0;
  const update=()=>{
-   const task=d.kind!=='ad',cents=campaignInput(d.budget),minutes=+d.minutes;
+   const task=d.kind!=='ad',cents=campaignInput(d.budget),minutes=+d.minutes,slots=readPlaces(d.slots);
    const field=el.querySelector('input[name="minutes"]');
    field.closest('label').hidden=!task;field.disabled=!task;
-   const key=[d.kind,cents,minutes].join('/');
+   const key=[d.kind,cents,minutes,slots].join('/');
    if(key!==quoteKey){
-    quoteKey=key;clearTimeout(timer);places=null;error='';
-    if(task){
-      if(!Number.isSafeInteger(cents)||cents<5||cents>100000000||!Number.isInteger(minutes)||minutes<1||minutes>120){
-        error='Revise o tempo por pessoa, a verba e as vagas da proposta.';
-      }else timer=setTimeout(async()=>{
-        if(!live()||!el.isConnected||key!==quoteKey)return;
-        try{
-          const value=await api('campaigns',{action:'estimate',kind:d.kind,cents,minutes});
-          if(!live()||!el.isConnected||key!==quoteKey)return;
-          if(!Number.isSafeInteger(value.places)||value.places<0)throw Error(t('Atualize para tentar de novo.'));
-          places=value.places;
-        }catch(e){
-          if(!live()||!el.isConnected||key!==quoteKey)return;
-          error=e.message;
-        }
-        update();
-      },430);
-    }
+    quoteKey=key;clearTimeout(timer);quote=null;error='';
+    const ticket=++sequence;
+    if(!Number.isSafeInteger(cents)||cents<5||cents>99999999||!Number.isInteger(slots)||slots<1||slots>1000000||
+       (task&&(!Number.isInteger(minutes)||minutes<1||minutes>120))){
+       error='Revise o tempo por pessoa, a verba e as vagas da proposta.';
+    }else if(task)timer=setTimeout(async()=>{
+      const active=()=>live()&&el.isConnected&&ticket===sequence;
+      if(!active())return;
+      try{
+        const data=await api('campaigns',{action:'estimate',kind:d.kind,cents,minutes,slots});
+        if(!active())return;
+        if(!Number.isSafeInteger(data.places)||data.places<0||!Number.isSafeInteger(data.minimumCents)||data.minimumCents<=0||
+         typeof data.canRaise!=='boolean'||(data.places>=slots)!==(data.minimumCents<=cents))throw Error(t('Atualize para tentar de novo.'));
+        quote=data;
+      }catch(e){
+        if(!active())return;
+        error=e.message;
+      }
+      update();
+    },300);
    }
-   const slots=+d.slots;
-   const valid=Number.isSafeInteger(cents)&&cents>=5&&cents<=100000000&&Number.isInteger(slots)&&slots>=1&&slots<=1000000&&(!task||places>=slots);
-   el.querySelector('#cpValues').innerHTML=planPreview(d,places,error);
-   el.querySelector('#cpMini').innerHTML=task?(error?esc(t(error)):places>0?`<span>${t('Vagas recomendadas')} · <b>${num(places)}</b></span>${deskButton('apply','Usar recomendação')}`:t(places===0?'Aumente a verba para cobrir pelo menos uma vaga.':'Calculando vagas…')):'';
-   el.querySelector('#cpRateLabel').textContent=d.rate+'%';
-   el.querySelector('#cpCount').textContent=valid?num(Math.floor(slots*d.rate/100))+' / '+num(slots)+' '+t('vagas'):'';
-   el.querySelector('button[type="submit"]').disabled=!valid;
+   el.querySelector('#cpValues').innerHTML=planPreview(d,quote,error);
+   el.querySelector('button[type="submit"]').disabled=!!error||s.busy||(task&&(!quote||quote.places<slots));
  };
- if(s.tab==='plan'&&s.data&&$('#cpForm')){
+ if(s.tab==='plan'&&s.data&&el.querySelector('#cpForm')){
   update();
   el.addEventListener('input',e=>{
-    if(Object.hasOwn(d,e.target.name)&&!['revision','id'].includes(e.target.name)){
-      d[e.target.name]=e.target.value;
-      if(!['title','brand','days'].includes(e.target.name))update();
-    }
+   if(Object.hasOwn(d,e.target.name)&&!['revision','id'].includes(e.target.name)){
+     d[e.target.name]=e.target.value;
+     if(!['title','brand','days'].includes(e.target.name))update();
+   }
   });
-  $('#cpForm').addEventListener('submit',e=>{
+  el.querySelector('#cpForm').addEventListener('submit',e=>{
    e.preventDefault();if(s.busy||el.querySelector('button[type="submit"]').disabled)return;
-   const cents=campaignInput(d.budget),slots=+d.slots;
+   const cents=campaignInput(d.budget),slots=readPlaces(d.slots);
    save({action:'save',id:d.id,revision:d.revision,brand:d.brand.trim(),title:d.title.trim(),kind:d.kind,cents,slots,days:+d.days,minutes:d.kind==='ad'?0:+d.minutes});
   });
  }
@@ -190,16 +191,17 @@ function bindCampaignDesk(){
   const btn=e.target.closest('button[data-cp]');if(!btn||s.busy||!live())return;
   const {cp:a,key}=btn.dataset;
   report('');
-  if(a==='apply'&&places>0){d.slots=places;el.querySelector('[name=slots]').value=places;update();return}
+  if(a==='apply'&&quote?.places>0){d.slots=quote.places;el.querySelector('[name=slots]').value=d.slots;update();return}
+  if(a==='raise'&&quote?.canRaise){d.budget=reais(quote.minimumCents).slice(3);el.querySelector('[name=budget]').value=d.budget;update();return}
   if(a==='subscribe'){pay(s.data?.offers.find(q=>q.sku===key));return}
   if(a==='reload'){reload();return}
-  if(a==='tab'){s.tab=key;if(key==='review')s.data=null;repaint();return}
-  if(a==='clear'||a==='new'){s.tab='plan';s.draft=newPlanDraft();repaint();return}
+
+  if(a==='clear'){s.tab='mine';s.draft=newPlanDraft();repaint();return}
   const p=(s.tab==='review'?s.data?.queue:s.data?.mine)?.find(r=>r.id===key);
   if(!p)return;
   if(a==='pay'){pay(p);return}
   if(a==='edit'){
-   s.draft={id:p.id,revision:p.revision,brand:p.brand,title:p.title,kind:p.kind,slots:p.slots,budget:(p.cents/100).toFixed(2).replace('.',','),days:p.days,minutes:p.minutes||5,rate:100};
+   s.draft={id:p.id,revision:p.revision,brand:p.brand,title:p.title,kind:p.kind,slots:p.slots,budget:(p.cents/100).toFixed(2).replace('.',','),days:p.days,minutes:p.minutes||5};
    s.tab='plan';repaint();return
   }
   if(!['submit','cancel','approve','decline'].includes(a))return;

@@ -194,7 +194,7 @@ Use o [gateway.mjs](gateway.mjs) atualizado na origem de contas. Ele encaminha o
 
 ## Campanhas e carteira
 
-Abra [Financeiro → Moedas](https://alvynerabr-creator.github.io/Alvynera-site/#moedas) após entrar na conta. Moedas são de uso interno, sem saque nem troca por dinheiro. O extrato filtra as últimas 100 movimentações por entrada ou saída, em horário de Brasília.
+Abra [Financeiro](https://alvynerabr-creator.github.io/Alvynera-site/#financeiro) após entrar na conta. Moedas são de uso interno, sem saque nem troca por dinheiro. O mesmo extrato reúne as movimentações em moedas e os pedidos em reais, em horário de Brasília. O filtro permite ver somente as entradas, as saídas ou os pagamentos em reais. Os antigos atalhos de moedas, planos e campanhas abrem o painel correspondente no Financeiro.
 
 | Ação | Condição | Resultado |
 | --- | --- | --- |
@@ -210,7 +210,7 @@ As campanhas pagas estão desativadas. A carteira só mostra o botão de recebim
 
 ### Como planejar e analisar
 
-1. Em **Explorar → Campanhas**, escolha o formato. Para missões e pesquisas, o servidor verifica a assinatura Business e recomenda vagas conforme o orçamento e os minutos por pessoa. O prazo da campanha é informado em dias. A estimativa não garante respostas.
+1. Em **Explorar → Financeiro → Campanhas**, escolha o formato. Para missões e pesquisas, o servidor verifica a assinatura Business e recomenda vagas conforme o orçamento e os minutos por pessoa. O prazo da campanha é informado em dias. Se a verba for insuficiente, ajuste a quantidade de vagas ou o orçamento. O sistema informa o total necessário antes de qualquer alteração. A estimativa não garante respostas.
 2. Salvar não gera cobrança. A área **Minhas propostas** permite editar, arquivar e enviar propostas. O envio exige conta adulta, e-mail e telefone confirmados, autenticador e navegador principal. A equipe não aprova uma proposta própria.
 3. A assinatura e cada campanha têm pedidos separados. Quando disponível, o checkout da campanha só abre após aprovação e verificação do público elegível. O servidor confirma o pagamento antes da seleção. Não há renovação automática.
 4. Na carteira, **Preferências de convites** permite adesão por 30 dias no navegador principal, com uma inscrição por conta e por navegador. É possível interromper novos convites. Missões e pesquisas exigem a confirmação de identidade e cartão. Um convite mostra a marca, a recompensa e o prazo antes da decisão. Recusar mantém a cota. Aceitar não gera moedas.
